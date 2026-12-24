@@ -25,7 +25,7 @@
       "sha256": "ec6926ed0cf2b5a33e7f21a4a77d102dd6ea61bffc2774a9bfc2ecb0096e8365"
     },
     "heldout_real": {
-      "path": "data/derived/heldout_real_v3.jsonl",
+      "path": "tests/fixtures/heldout_real_v3.jsonl",
       "rows": 111,
       "sha256": "8bb27589b15e64fa96d2d4fc38fca2609197d56f1fd96c03aa849c66cee958c0",
       "never_used_to_build_pvd": true
@@ -979,73 +979,73 @@
       },
       {
         "id": "heldout_real:00a377d9534b31ca",
-        "source": "data/derived/heldout_real_v3.jsonl",
+        "source": "tests/fixtures/heldout_real_v3.jsonl",
         "before": "अति राम्रो लाग्यो मलाई तफिलिम हेरेको जस्तो मजा आयो next part को पर्खाइमा छु",
         "after": "अति राम्रो लाग्यो मलाई तफिलिम हेरेको जस्तो मजा आयो next part को पर्खाइमा छु"
       },
       {
         "id": "heldout_real:00df7dd6054eb235",
-        "source": "data/derived/heldout_real_v3.jsonl",
+        "source": "tests/fixtures/heldout_real_v3.jsonl",
         "before": "s k t को सेवा दैलेखबाट पाउन सकिन्छ कि सकिँदैन जानकारी पाय अाभारि हुने छु",
         "after": "s का t को सेवा दैलेखबाट पाउन सकिन्छ कि सकिँदैन जानकारी पाय अभारि हुने छु"
       },
       {
         "id": "heldout_real:00b94f15f374a7a2",
-        "source": "data/derived/heldout_real_v3.jsonl",
+        "source": "tests/fixtures/heldout_real_v3.jsonl",
         "before": "याे कस्तो पत्रकार हो प्रश्न सोध्ने ठाउँमा आफै kp लाई bhachan trf लागिराछ",
         "after": "याे कस्तो पत्रकार हो प्रश्न सोध्ने ठाउँमा आफै kp लाई bhachan तर्फ लागिराछ"
       },
       {
         "id": "heldout_real:004ee43c5a4725e5",
-        "source": "data/derived/heldout_real_v3.jsonl",
+        "source": "tests/fixtures/heldout_real_v3.jsonl",
         "before": "खतरा parnk विचरा यो भाइले कुटे मात्रै खाइयो लास्टमा त यो भएपनि डढाइराको",
         "after": "खतरा parnk विचरा यो भाइले कुटे मात्रै खाइयो लास्टमा त यो भएपनि डढाइराको"
       },
       {
         "id": "heldout_real:00bd0da5843d8011",
-        "source": "data/derived/heldout_real_v3.jsonl",
+        "source": "tests/fixtures/heldout_real_v3.jsonl",
         "before": "घोडा को क्यारिकेचर त खत्रा छ त सम्राट दाइ को थापा दाइ फेरि घोडाआआ रेlol",
         "after": "घोडा को क्यारिकेचर त खत्रा छ त सम्राट दाइ को थापा दाइ फेरि घोडाआआ रेlol"
       },
       {
         "id": "heldout_real:00929ec5c72d01b7",
-        "source": "data/derived/heldout_real_v3.jsonl",
+        "source": "tests/fixtures/heldout_real_v3.jsonl",
         "before": "टीका को दिन मा सुन्ने कोई हुनुन्छ?? Being away from home is really sad.",
         "after": "टीका को दिन मा सुन्ने कोई हुनुन्छ?? Being away from home is really sad."
       },
       {
         "id": "heldout_real:00ea12c2948edd0f",
-        "source": "data/derived/heldout_real_v3.jsonl",
+        "source": "tests/fixtures/heldout_real_v3.jsonl",
         "before": "सारै राम्रो songs अनि त्यो भन्दा राम्रो भिडियो छ गाउँ घर कि सम्राई लागि",
         "after": "सारै राम्रो songs अनि त्यो भन्दा राम्रो भिडियो छ गाउँ घर कि सम्राई लागि"
       },
       {
         "id": "heldout_real:00018a930f7b6de1",
-        "source": "data/derived/heldout_real_v3.jsonl",
+        "source": "tests/fixtures/heldout_real_v3.jsonl",
         "before": "म लगभग 4 वर्षको हुदा uploaded भाको रैछ मैले सधै घरमा बिहान radio मा सुन्ने गर्थे आज पहिलो चोटी युटुबमा सुने। ((playlist ma save & vidmate download गरे हैत सधैं सधैं सुन्नलाई )) Radhe Radhe",
         "after": "म लगभग ४ वर्षको हुदा uploaded भाको रैछ मैले सधै घरमा बिहान radio मा सुन्ने गर्थे आज पहिलो चोटी युटुबमा सुने। ((playlist ma save & vidmate download गरे हैत सधैं सधैं सुन्नलाई )) Radhe Radhe"
       },
       {
         "id": "heldout_real:0072579f3bbe3f3b",
-        "source": "data/derived/heldout_real_v3.jsonl",
+        "source": "tests/fixtures/heldout_real_v3.jsonl",
         "before": "पर्खिदा पर्खिदा आस मरिसकेको थियो अब alish Rai ले pranks गर्न छोड्यो भन्ने लागेको थियो तर धेरै समयपछि देख्न पाइयो सारै खुशी लागेको छ। अब आउने भिडियो चाँडै हेर्न पाऊँ भन्ने आशा राख्दछु।",
         "after": "पर्खिदा पर्खिदा आस मरिसकेको थियो अब alish Rai ले pranks गर्न छोड्यो भन्ने लागेको थियो तर धेरै समयपछि देख्न पाइयो सारै खुशी लागेको छ। अब आउने भिडियो चाँडै हेर्न पाऊँ भन्ने आशा राख्दछु।"
       },
       {
         "id": "heldout_real:00f5fe96df995f29",
-        "source": "data/derived/heldout_real_v3.jsonl",
+        "source": "tests/fixtures/heldout_real_v3.jsonl",
         "before": "गित असाद्धै राम्रो छ हार्दिक बधाई छ यस गितका सम्पूर्णन टिमलाई ( तर यो artist ले यो सारी उभो तानेर के सन्देश दिन खोज्या होला ) ? )",
         "after": "गित असाद्धै राम्रो छ हार्दिक बधाई छ यस गितका सम्पूर्णन टिमलाई ( तर यो artist ले यो सारी उभो तानेर के सन्देश दिन खोज्या होला ) ? )"
       },
       {
         "id": "heldout_real:00ea7088769cc39f",
-        "source": "data/derived/heldout_real_v3.jsonl",
+        "source": "tests/fixtures/heldout_real_v3.jsonl",
         "before": "इतिहास मै पहिलो पटक आफ्नो पार्टी भन्दा बढ़ी देशलाइ माया गर्ने नेता देश ले पाएको छ!! अबको पांच बर्ष पछि यों कमेन्ट हेर्दा देशमा धेरै बिकाश भैसकेको हुने छ!! Jay Balen sarkar Jay nepal",
         "after": "इतिहास मै पहिलो पटक आफ्नो पार्टी भन्दा बढ़ी देशलाइ माया गर्ने नेता देश ले पाएको छ!! अबको पांच बर्ष पछि यों कमेन्ट हेर्दा देशमा धेरै बिकाश भैसकेको हुने छ!! Jay Balen sarkar Jay नेपाल"
       },
       {
         "id": "heldout_real:007ab4fb51ff155e",
-        "source": "data/derived/heldout_real_v3.jsonl",
+        "source": "tests/fixtures/heldout_real_v3.jsonl",
         "before": "नमस्ते सर मेरो NTC को सिम मसंग छ तर कुनैपनि नेट्वोर्क छैन के गर्नु पर्छ झर्को नमानि मलाई कुनै उपाए भए बताएदिनु होला ।",
         "after": "नमस्ते सर मेरो NTC को सिम मसंग छ तर कुनैपनि नेट्वोर्क छैन के गर्नु पर्छ झर्को नमानि मलाई कुनै उपाए भए बताएदिनु होला ।"
       }

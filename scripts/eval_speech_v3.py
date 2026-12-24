@@ -60,7 +60,7 @@ DEFAULT_MIXED_50 = ROOT / "tests" / "fixtures" / "mixed_sentences_50.txt"
 DEFAULT_WORDLIST = ROOT / "nepglish_norm" / "data" / "english_wordlist.txt"
 DEFAULT_SLR143_DIR = ROOT / "data" / "raw" / "speech" / "slr143"
 DEFAULT_SLR54 = ROOT / "data" / "raw" / "corpus" / "slr54_utt_spk_text.tsv"
-DEFAULT_HELDOUT = ROOT / "data" / "derived" / "heldout_real_v3.jsonl"
+DEFAULT_HELDOUT = ROOT / "tests" / "fixtures" / "heldout_real_v3.jsonl"
 DEFAULT_OUT = ROOT / "benchmarks" / "speech_v3.json"
 
 EVAL_TOKEN_RE = re.compile(r"[\u0900-\u097f]+|[A-Za-z0-9]+(?:['\u2019][A-Za-z0-9]+)*|[^\s]")
@@ -715,7 +715,7 @@ def _pre_tts_readiness_pairs(
         pairs.append(
             {
                 "id": f"heldout_real:{row.get('row_id', index)}",
-                "source": "data/derived/heldout_real_v3.jsonl",
+                "source": "tests/fixtures/heldout_real_v3.jsonl",
                 "before": row["input"],
                 "after": pre_tts_normalize(row["input"]).text,
             }
@@ -864,7 +864,7 @@ def build_report(
     else:
         real_coverage = {
             "performed": False,
-            "reason": "held-out real sample not available (run scripts/build_corpus_pairs_v3.py)",
+            "reason": "held-out real fixture not available (tests/fixtures/heldout_real_v3.jsonl)",
         }
 
     probe_results: list[dict[str, Any]] = []
