@@ -13,11 +13,13 @@ Decisions: D6 (English wordlist guard runs before phonetic coding), D7
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import lru_cache
 from importlib import resources
 
+from nepglish_norm.bigram_context import BigramModel, choose_bigram_candidate, load_bigram_model
 from nepglish_norm.phonetic_code import phonetic_code
 from nepglish_norm.preeti_convert import is_preeti, preeti_to_unicode
 from nepglish_norm.tokenizer import Token, tokenize
@@ -35,6 +37,7 @@ RULE_ENGLISH = "english_wordlist"
 RULE_BELOW = "below_threshold"
 RULE_MISS = "pvd_miss"
 RULE_CONTEXT = "context"
+RULE_CORPUS_CONTEXT = "corpus_context"
 
 LONG_TEXT_THRESHOLD = 50_000
 """Inputs longer than this many characters are processed in chunks (D16)."""
@@ -43,6 +46,8 @@ CHUNK_SIZE = 10_000
 """Maximum characters per chunk for long inputs (split at whitespace)."""
 
 _WORDLIST_COMMENT_PREFIX = "#"
+_POSSESSIVE_RE = re.compile(r"^[A-Za-z]+['\u2019]s$")
+_DEVA_WORD_RE = re.compile(r"^[\u0900-\u097f]+$")
 
 
 @lru_cache(maxsize=1)
@@ -60,12 +65,17 @@ def _load_english_wordlist() -> frozenset[str]:
 
 
 def _is_english_word(token: str) -> bool:
-    """Return True when ``token`` is in the shipped English wordlist.
+    """Return True when ``token`` is protected by the English guard.
 
-    Curly apostrophes are normalized to straight apostrophes for lookup so
-    ``don’t`` matches the wordlist entry ``don't``.
+    Curly apostrophes are normalized to straight apostrophes for wordlist
+    lookup so ``don’t`` matches ``don't``. Latin possessive tokens matching
+    ``<letters>'s`` / ``<letters>’s`` (e.g. ``Ram's``, ``account’s``) are
+    protected regardless of the stem (D27).
     """
-    return token.lower().replace("\u2019", "'") in _load_english_wordlist()
+    normalized = token.lower().replace("\u2019", "'")
+    if normalized in _load_english_wordlist():
+        return True
+    return bool(_POSSESSIVE_RE.fullmatch(token))
 
 
 @lru_cache(maxsize=1)
@@ -189,8 +199,9 @@ class Replacement:
         candidates: Weighted PVD candidates for the token's phonetic code.
         confidence: Weight of the top candidate (``0.0`` when none).
         rule: Which rule decided the outcome: ``"pvd"``,
-            ``"english_wordlist"``, ``"below_threshold"``, ``"pvd_miss"``, or
-            ``"context"`` (opt-in context tie-breaker, D22).
+            ``"english_wordlist"``, ``"below_threshold"``, ``"pvd_miss"``,
+            ``"context"`` (opt-in curated cues, D22), or ``"corpus_context"``
+            (opt-in real-corpus bigram/surface scorer, D28).
     """
 
     original: str
@@ -227,12 +238,43 @@ def _empty_result(text: str) -> NormalizationResult:
     )
 
 
+def _context_devanagari(text: str, pvd: VariantDictionary) -> str | None:
+    """Map a neighbouring token to a Devanagari context key for the corpus scorer.
+
+    Devanagari tokens are returned as-is; English-wordlisted and non-alphabetic
+    tokens return ``None``; Latin tokens use the active PVD at threshold, and
+    fall back to shuddha's Roman-to-Devanagari conversion when single-token valid.
+    """
+    stripped = text.strip()
+    if not stripped:
+        return None
+    if _DEVA_WORD_RE.fullmatch(stripped):
+        return stripped
+    if not (stripped.isascii() and stripped.isalpha()):
+        return None
+    if _is_english_word(stripped):
+        return None
+    code = phonetic_code(stripped)
+    candidates = pvd.lookup(code)
+    if candidates and candidates[0][1] >= CONFIDENCE_THRESHOLD:
+        return candidates[0][0]
+    try:
+        import shuddha
+
+        converted = shuddha.roman_to_unicode(stripped).strip()
+    except Exception:
+        return None
+    return converted if _DEVA_WORD_RE.fullmatch(converted) else None
+
+
 def _decide_latin(
     token: Token,
     pvd: VariantDictionary,
     confidence_threshold: float,
     *,
     context_disambiguate: bool = False,
+    corpus_context: bool = False,
+    bigram_model: BigramModel | None = None,
     prev_text: str | None = None,
     next_text: str | None = None,
 ) -> tuple[str, Replacement, bool]:
@@ -251,6 +293,27 @@ def _decide_latin(
     code = phonetic_code(token.text)
     candidates = pvd.lookup(code)
     confidence = candidates[0][1] if candidates else 0.0
+    if candidates and corpus_context and bigram_model is not None:
+        prev_dev = _context_devanagari(prev_text, pvd) if prev_text is not None else None
+        next_dev = _context_devanagari(next_text, pvd) if next_text is not None else None
+        chosen_context = choose_bigram_candidate(
+            bigram_model,
+            code=code,
+            token_text=token.text,
+            candidates=candidates,
+            prev_dev=prev_dev,
+            next_dev=next_dev,
+        )
+        if chosen_context is not None:
+            selected_weight = dict(candidates).get(chosen_context, 0.0)
+            replacement = Replacement(
+                original=token.text,
+                chosen=chosen_context,
+                candidates=candidates,
+                confidence=selected_weight,
+                rule=RULE_CORPUS_CONTEXT,
+            )
+            return chosen_context, replacement, False
     if candidates and confidence >= confidence_threshold:
         chosen = candidates[0][0]
         replacement = Replacement(
@@ -293,11 +356,13 @@ def _normalize_prepared(
     confidence_threshold: float,
     *,
     context_disambiguate: bool = False,
+    corpus_context: bool = False,
 ) -> NormalizationResult:
     """Normalize already-repaired/Preeti-converted text."""
     tokens = tokenize(text)
     if not tokens:
         return _empty_result(text)
+    bigram_model = load_bigram_model() if corpus_context else None
     pieces: list[str] = []
     replacements: list[Replacement] = []
     unresolved: list[str] = []
@@ -313,6 +378,8 @@ def _normalize_prepared(
             pvd,
             confidence_threshold,
             context_disambiguate=context_disambiguate,
+            corpus_context=corpus_context,
+            bigram_model=bigram_model,
             prev_text=tokens[index - 1].text if index > 0 else None,
             next_text=tokens[index + 1].text if index + 1 < len(tokens) else None,
         )
@@ -359,6 +426,7 @@ def normalize(
     pvd: VariantDictionary | None = None,
     confidence_threshold: float = CONFIDENCE_THRESHOLD,
     context_disambiguate: bool = False,
+    corpus_context: bool = False,
 ) -> NormalizationResult:
     """Normalize mixed NepGlish text into canonical Devanagari + English.
 
@@ -370,6 +438,9 @@ def normalize(
     unresolved with its candidates). With ``context_disambiguate=True`` (opt-in,
     default off), below-threshold tokens may be resolved by the hand-curated
     surface/bigram cues in ``data/context_cues.json`` (rule ``"context"``).
+    With ``corpus_context=True`` (opt-in, default off), the real-corpus-trained
+    bigram/surface model in ``data/context_bigrams_v3.json`` may resolve D20
+    collision codes (rule ``"corpus_context"``) before the threshold check.
     Reconstruct the text with original spacing and punctuation. The default
     path is idempotent on its own output.
 
@@ -377,7 +448,8 @@ def normalize(
         text: Input NepGlish text.
         pvd: Variant dictionary to use; defaults to the shipped seed PVD.
         confidence_threshold: Minimum top-candidate weight to replace a token.
-        context_disambiguate: Opt-in context tie-breaker (default ``False``).
+        context_disambiguate: Opt-in curated context tie-breaker (default ``False``).
+        corpus_context: Opt-in real-corpus bigram/surface scorer (default ``False``).
 
     Returns:
         A :class:`NormalizationResult`.
@@ -394,6 +466,7 @@ def normalize(
             resolved_pvd,
             confidence_threshold,
             context_disambiguate=context_disambiguate,
+            corpus_context=corpus_context,
         )
 
     # D16: long inputs are chunked after whole-text repair/Preeti conversion.
@@ -409,6 +482,7 @@ def normalize(
             resolved_pvd,
             confidence_threshold,
             context_disambiguate=context_disambiguate,
+            corpus_context=corpus_context,
         )
         text_parts.append(result.text)
         replacements.extend(result.replacements)

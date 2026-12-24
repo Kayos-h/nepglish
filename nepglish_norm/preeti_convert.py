@@ -14,6 +14,8 @@ from nepglish_norm.unicode_repair import repair_unicode
 
 MIN_SIGNATURE_HITS_PER_100_CHARS = 2.0
 MAX_ENGLISH_WORD_RATIO = 0.5
+WEAK_SIGNATURES = frozenset({"lz", "ef", "sf", "df", "zf", "vf", "xf"})
+"""Alpha-pair signatures that can occur in English/Romanized chat (e.g. plz, before)."""
 
 # 24 curated Preeti glyph signatures: combinations of Preeti glyph letters and
 # Preeti-only marks (matras ] } f, virama \, reph {, ra |, and the special
@@ -79,7 +81,16 @@ def is_preeti(text: str) -> bool:
     """
     if not text:
         return False
-    hits = sum(text.count(signature) for signature in PREETI_SIGNATURES)
+    matched = [signature for signature in PREETI_SIGNATURES if signature in text]
+    # Guard against repeated single-substring false positives in Romanized or
+    # English chat (e.g. repeated "plz" matching only the weak "lz" signature).
+    # A lone weak alpha-pair signature is not enough; structural marks (], }, {,
+    # \, |, «, ¿, ÷, ¡) and non-weak pairs like "cf" still count on their own.
+    if not matched:
+        return False
+    if len(matched) == 1 and matched[0] in WEAK_SIGNATURES:
+        return False
+    hits = sum(text.count(signature) for signature in matched)
     if hits == 0:
         return False
     hits_per_100_chars = hits * 100.0 / max(len(text), 1)

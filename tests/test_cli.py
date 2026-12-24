@@ -131,6 +131,20 @@ def test_normalize_context_flag(capsys: pytest.CaptureFixture[str]) -> None:
     assert pani["chosen"] == "पानी"
 
 
+def test_normalize_corpus_context_flag(capsys: pytest.CaptureFixture[str]) -> None:
+    rc = main(["normalize", "--corpus-context", "pani ko bottle"])
+    captured = capsys.readouterr()
+    assert rc == 0
+    assert captured.out.strip() == "पानी को bottle"
+    rc = main(["normalize", "--json", "--corpus-context", "pani ko bottle"])
+    captured = capsys.readouterr()
+    assert rc == 0
+    payload = json.loads(captured.out)
+    pani = next(r for r in payload["replacements"] if r["original"] == "pani")
+    assert pani["rule"] == "corpus_context"
+    assert pani["chosen"] == "पानी"
+
+
 def test_normalize_file_and_out(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

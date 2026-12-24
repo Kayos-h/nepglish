@@ -80,6 +80,11 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="enable the opt-in curated context tie-breaker (default: off)",
     )
+    normalize_parser.add_argument(
+        "--corpus-context",
+        action="store_true",
+        help="enable the opt-in real-corpus bigram/surface context scorer (default: off)",
+    )
 
     pvd_parser = subparsers.add_parser(
         "pvd",
@@ -153,7 +158,11 @@ def _cmd_normalize(args: argparse.Namespace) -> int:
         source = args.file.read_bytes().decode("utf-8")
     else:
         source = str(args.text)
-    result = normalize(source, context_disambiguate=bool(args.context))
+    result = normalize(
+        source,
+        context_disambiguate=bool(args.context),
+        corpus_context=bool(args.corpus_context),
+    )
     if args.json:
         output_text = json.dumps(_result_to_dict(result), ensure_ascii=False, indent=2) + "\n"
         if args.out is not None:

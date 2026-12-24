@@ -141,3 +141,24 @@ def test_messy_preeti_false_positive_guard_on_english_with_ef() -> None:
         "Kindly share the refund statement before noon.",
     ):
         assert is_preeti(sentence) is False
+
+
+def test_repeated_single_signature_in_chat_is_not_preeti() -> None:
+    # Real-corpus regression: repeated "plz" contains only the weak "lz"
+    # signature (one distinct signature type); it must not be treated as Preeti
+    # even though the English-word ratio is lowered by slang tokens.
+    text = (
+        "Korean home room tour plz plz plz plz plz plz plz plz plz plz plz plz "
+        "plz plz plz plz plz plz plz plz plz plz lots of love from nepal, chitwan"
+    )
+    assert is_preeti(text) is False
+    assert is_preeti("plz plz plz plz plz help me with my account balance") is False
+
+
+def test_preeti_weak_signature_guard_constants() -> None:
+    from nepglish_norm.preeti_convert import WEAK_SIGNATURES
+
+    assert {"lz", "ef", "sf", "df", "zf", "vf", "xf"} <= set(WEAK_SIGNATURES)
+    # Non-weak signatures such as "cf" and structural marks still count alone.
+    for text in ("cfh ahf/ hfG5'", "wGojfb tkfO{+nfO{", "gd:t], s:tf] 5<"):
+        assert is_preeti(text) is True
