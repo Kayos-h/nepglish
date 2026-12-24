@@ -177,7 +177,7 @@ def _cmd_pvd_stats(args: argparse.Namespace) -> int:
     coverage = confident / total_codes if total_codes else 0.0
     sys.stdout.write(f"PVD size: {pvd.size()} entries across {total_codes} codes\n")
     sys.stdout.write(
-        f"Confident-code coverage: {coverage * 100.0:.1f}% "
+        f"Confident-code coverage: {coverage * 100.0:.2f}% "
         f"({confident}/{total_codes} codes with top weight >= {CONFIDENCE_THRESHOLD:.2f})\n"
     )
     return EXIT_OK

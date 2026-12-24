@@ -1,8 +1,261 @@
 # nepglish_norm
 
-Offline text normalization and script disambiguation for Nepali-English
-code-switched ("NepGlish") text.
+## 1. Description
 
-> Step 1 placeholder: this file is replaced with the full documentation in
-> Step 5 (install, quickstart, pipeline diagram, PVD guide, limitations,
-> tuning, benchmark, license and data provenance).
+`nepglish_norm` is an offline, rule-based text normalization and
+script-disambiguation layer for Nepali-English code-switched ("NepGlish") text.
+It repairs broken Unicode (NFC issues, curated mojibake, repeated combining
+marks, ZWNJ/ZWJ, misplaced matras, boundary zero-width/BOM), detects and
+converts legacy Preeti font text via `shuddha`, tokenizes mixed text with exact
+offsets, maps Romanized Nepali spelling variants to canonical Devanagari using
+phonetic codes and a shipped Phonetic Variant Dictionary (PVD), preserves
+English words in Latin script, and never guesses below a confidence threshold.
+It does not translate, spell-check, call any LLM/network API, or require a
+database; every rule and threshold is documented in [DECISIONS.md](DECISIONS.md)
+and scope boundaries are recorded in [LIMITATIONS.md](LIMITATIONS.md).
+
+## 2. Install and quickstart
+
+```bash
+pip install -e .            # runtime (pins shuddha==0.1.1)
+pip install -e ".[dev]"     # + pytest, pytest-benchmark, pytest-cov, mypy, ruff
+```
+
+```python
+from nepglish_norm import normalize
+
+result = normalize("mero account ko balance kati cha")
+print(result.text)          # मेरो account को balance कति छ
+print(result.unresolved)    # []
+print(result.stats)         # {'tokens': 6, 'replaced': 4, 'unresolved': 0}
+```
+
+```bash
+python -m nepglish_norm normalize "mero account ko balance kati cha"
+python -m nepglish_norm normalize --file input.txt --out output.txt
+python -m nepglish_norm normalize --json "pani ko bottle"
+python -m nepglish_norm pvd stats
+python -m nepglish_norm pvd expand corpus.tsv
+```
+
+Exit codes: `0` success, `1` runtime error, `2` usage error. Errors go to
+stderr; `--verbose` adds a traceback. `--json` emits `text`, `replacements`,
+`unresolved`, and `stats` as valid JSON.
+
+## 3. Pipeline
+
+```
+   input text
+       |
+       v
+ [1] repair_unicode ........ NFC, curated mojibake, repeated marks,
+       |                      ZWNJ after virama kept / ZWJ removed,
+       |                      misplaced matra reorder, boundary BOM/ZW trim
+       v
+ [2] preeti_convert ........ is_preeti()? -> preeti_to_unicode() via shuddha
+       |
+       v
+ [3] tokenize .............. devanagari / latin / digit / punct / other,
+       |                      exact offsets; "5000ko" -> digit + latin;
+       |                      URLs and e-mails are atomic other tokens
+       v
+ [4] decide per token ....... non-latin kept; latin: English wordlist guard
+       |                      first, else phonetic_code -> PVD lookup ->
+       |                      replace iff top weight >= 0.70; else keep +
+       |                      record candidates in unresolved/replacements
+       v
+ [5] reconstruct ............ original spacing and punctuation preserved
+       |
+       v
+   NormalizationResult(text, replacements, unresolved, stats)
+```
+
+Long inputs (> 50,000 chars) are chunked at whitespace after whole-text repair
+and Preeti detection; results are concatenated and counts merged.
+
+## 4. The "bhayena family" example
+
+Input (`normalize`):
+
+```
+mero account ko balance kati cha? aaja 5000 pathako, bhayena ki bhayena bhanne confirm gardin na
+```
+
+Output:
+
+```
+मेरो account को balance कति छ? आज 5000 पठाएको, भएन कि भएन भन्ने confirm गर्दिन न
+```
+
+All seven spelling variants collapse onto two phonetic codes, and both codes
+are in the seed PVD with `भएन` as the top candidate:
+
+| Variant | phonetic_code | Resolves to |
+|---|---|---|
+| `bhayena` | `BYNA` | `भएन` |
+| `vayena` | `BYNA` | `भएन` |
+| `vaena` | `BNA` | `भएन` |
+| `bhayana` | `BYNA` | `भएन` |
+| `vayna` | `BYNA` | `भएन` |
+| `vhayena` | `BYNA` | `भएन` |
+| `bhaena` | `BNA` | `भएन` |
+
+5 of 7 produce the identical code `BYNA`; every pair is within edit distance 2
+(`BNA` vs `BYNA` differs by one symbol). The `v -> b` merge and `x -> chh`
+convention that make the `bhayena` and `huncha` families work are documented in
+DECISIONS.md D5; English words such as `very`, `value`, `box`, `tax` are
+protected by the shipped wordlist before phonetic coding (tests included).
+
+## 5. Phonetic Variant Dictionary (PVD)
+
+A PVD maps a `phonetic_code` to weighted canonical Devanagari candidates with
+provenance. Each entry is `[word, weight, count]`; weights are normalized per
+code to sum to 1.0, sorted descending, and `lookup()` returns `(word, weight)`
+pairs. The seed file is `nepglish_norm/data/seed_pvd.json`:
+
+- **Size:** 859 canonical words (539 function + 320 finance/daily content),
+  expanded to **866 entries across 763 codes**.
+- **Source:** **SYNTHETIC** — generated by `scripts/generate_seed_pvd.py` from
+  `scripts/seed_words.tsv` (hand-curated wordlist + romanized variants). The
+  file header says `SYNTHETIC — replace with corpus data before production use`.
+  No real corpus was obtained; `expand_from_corpus` / a corpus-backed generator
+  run is the path to a production dictionary.
+- **Intrinsic stats:** `python -m nepglish_norm pvd stats` reports
+  **confident-code coverage 92.53%** (706 of 763 codes have a top weight
+  >= 0.70).
+- **Sentence-set coverage (final-report metric):** over the 50 mixed test
+  sentences in `tests/fixtures/mixed_sentences_50.txt`:
+
+  | Count | Value |
+  |---|---|
+  | total Latin tokens (T) | 226 |
+  | English-wordlist protections (E) | 53 |
+  | PVD-resolved at/above threshold (R) | 155 |
+  | unresolved (U = T − E − R) | 18 |
+  | raw coverage = R / T | **68.58%** |
+  | honest headline = R / (T − E) | **89.60%** |
+
+  Reproduce with `python scripts/compute_coverage.py`. These are test-fixture
+  numbers, not real-world accuracy; see LIMITATIONS.md.
+
+**Expanding it from a corpus** (TSV of `romanized<TAB>devanagari<TAB>count`,
+comments with `#` and blank lines ignored):
+
+```bash
+python -m nepglish_norm pvd expand corpus.tsv
+python -m nepglish_norm pvd expand corpus.tsv --min-count 5 --pvd path/to/pvd.json --out out.json
+```
+
+`expand_from_corpus(path, min_count, *, pvd=None)` derives codes with
+`phonetic_code(romanized)`, adds `count` as weight and provenance, never runs at
+import, and never saves by itself. The CLI defaults `--min-count 1`, loads the
+shipped seed, and writes in place unless `--out` is given. To regenerate the
+synthetic seed from the wordlist, run `python scripts/generate_seed_pvd.py`.
+
+## 6. Known limitations (summary of LIMITATIONS.md)
+
+- **Synthetic seed PVD:** 859 words / 866 entries passes tests but
+  **underperforms on real text** until the PVD is built from a real corpus.
+- **Homophonic ambiguity:** code collisions are kept below threshold and left
+  unresolved rather than guessed — `pani` (`पनि`/`पानी`, 0.55/0.45),
+  `ma` (`म`/`मा`/`ममा`), `malai`/`maile`, `garna`/`garen`; `bhanne` vs `bhane`
+  share `BNE` and the seed favours `भन्ने` (a known wrong canonicalization for
+  `bhane`).
+- **Context-dependent words:** resolution is token-local; no context model.
+  `normalize("pani ko bottle")` keeps `pani` unresolved with >= 2 candidates
+  while `ko` -> `को` and `bottle` stays English.
+- **English word-boundary errors:** the English guard is a ~1009-word growable
+  list. Words outside it fall through (usually kept unchanged as `pvd_miss`),
+  contractions split at apostrophes (`don't` -> `don` + `t`), and English/Nepali
+  homographs in the list (`man`, `sun`) stay Latin.
+- **Preeti:** heuristic detection (24 signatures, >=2 hits/100 chars, English
+  ratio < 0.5); whole-string conversion delegates to `shuddha`; mixed-encoding
+  documents and very short fragments can be missed.
+- **Unicode repair:** curated 64-entry mojibake table (6 ambiguous characters
+  omitted); ZWJ removed everywhere per brief (changes valid forms like
+  `गर्‍यो`); only one matra-reordering pattern is repaired.
+- **phonetic_code:** Devanagari transliteration keeps inherent final `a`
+  (`काम` -> `KMA`, `kaam` -> `KM`), so PVD keys come from romanized variants.
+- **Corpus bias:** no real corpus; weights and coverage reflect the curated
+  wordlist and hand-written fixtures, not production NepGlish.
+
+The full list with examples is in [LIMITATIONS.md](LIMITATIONS.md).
+
+## 7. Tuning thresholds
+
+Every numeric threshold is a named module constant; each has context, options,
+choice, rationale and revisit guidance in [DECISIONS.md](DECISIONS.md):
+
+| Constant | Value | Where | DECISIONS |
+|---|---|---|---|
+| `CONFIDENCE_THRESHOLD` | 0.70 | `normalize.py` | D16 (also D12 for `pani`) |
+| `LONG_TEXT_THRESHOLD`, `CHUNK_SIZE` | 50,000 / 10,000 | `normalize.py` | D16 |
+| `MIN_SIGNATURE_HITS_PER_100_CHARS` | 2.0 | `preeti_convert.py` | D14 |
+| `MAX_ENGLISH_WORD_RATIO` | 0.5 | `preeti_convert.py` | D14 |
+| `PREETI_SIGNATURES` count | 24 | `preeti_convert.py` | D14 |
+| `MAX_CODE_LENGTH`, `FIRST_PART_LENGTH`, `LAST_PART_LENGTH` | 6, 4, 2 | `phonetic_code.py` | D15 |
+| English wordlist size / cutoff | ~1009 / rank 1000 base | `data/english_wordlist.txt` | D6 |
+| `WEIGHT_DECIMALS` | 6 | `scripts/generate_seed_pvd.py` | D11, D17 |
+
+Raise `CONFIDENCE_THRESHOLD` to reduce wrong replacements, lower it to increase
+recall (never below the ambiguity levels you want to keep unresolved). Grow the
+English wordlist by appending one lowercase word per line; record batches in
+D6. Add Preeti signatures per D14 when a real false negative appears.
+
+## 8. Benchmark results
+
+Measured on this machine (Windows, Python 3.14.0) with the dedicated fixture
+`tests/fixtures/benchmark_1000.txt` (1,000 distinct sentences, mean length
+114.64 chars, range 97–134 — separate from the 50-sentence A5 fixture).
+
+- **Mean: 0.3018 ms per 100 characters** (three timed runs: 0.312, 0.303,
+  0.290 ms/100 chars after a 100-sentence warm-up; best-of-3 methodology).
+- Whole 1,000-sentence batch: **347.3 ms mean** (~0.347 ms per sentence).
+- Test assertion limit: **< 2.0 ms per 100 chars**
+  (`tests/test_benchmark.py::test_benchmark_mean_under_2ms_per_100_chars`).
+
+The benchmark exercises the full pipeline (repair, Preeti check, tokenize,
+wordlist, PVD lookup, reconstruction). Numbers are hardware-dependent; rerun
+`python -m pytest tests/test_benchmark.py` on target hardware before quoting
+them. Method is recorded in DECISIONS.md D19.
+
+### Quality gates
+
+- `python -m pytest` — 372 tests: per-module unit tests, 8 acceptance tests
+  (A1–A8) in `tests/acceptance/test_acceptance.py`, CLI tests, benchmark tests.
+- Coverage: 95% statement+branch overall (all modules >= 91%; CLI 95%).
+- `python -m mypy` — strict, clean over 11 source files.
+- `python -m ruff check .` — clean (E, F, W, I, B, UP; line length 100).
+
+## 9. License and data provenance
+
+- **Code:** MIT (`LICENSE`). **Package version:** 0.1.0.
+- **`nepglish_norm/data/english_wordlist.txt`:** 1,009 words. Base = top 1000
+  alphabetic tokens (`[a-z]+`) by frequency from
+  [hermitdave/FrequencyWords](https://github.com/hermitdave/FrequencyWords)
+  `content/2018/en/en_50k.txt` (OpenSubtitles 2018 corpus; content license
+  **CC-BY-SA-4.0**, repository code MIT), filtered with a documented blocklist
+  (single-letter fragments, interjections, explicit profanity, proper names, and
+  Nepali-colliding `ma`) leaving 951 words; plus 58 curated finance/daily
+  English supplement words (including `account`, `balance`, `value`, `tax`,
+  `bottle`, `address`, `block`, `rate`, `reply`, `solve`). Growable by
+  appending lowercase words; the file's header repeats this provenance.
+- **`nepglish_norm/data/seed_pvd.json`:** **SYNTHETIC** data generated
+  deterministically by `scripts/generate_seed_pvd.py` from
+  `scripts/seed_words.tsv`; MIT-licensed output of this project. It is not
+  corpus-derived and must be replaced/expanded with real corpus data before
+  production claims. Candidate real sources (not obtained here): LipiMix
+  parallel corpus, NepGlish Banking NLU dataset, public Nepali Wikipedia with
+  transliterations.
+- **Preeti conversion:** delegated to
+  [shuddha](https://github.com/AnmolAdhikari/shuddha) 0.1.1 (MIT). The 10 Preeti
+  test cases were generated with shuddha's public `unicode_to_preeti`; 3 extra
+  verbatim public samples (`g]kfn`, `sf7df08"`, `lzIff dGqfno`) come from
+  shuddha's README/tests.
+- **Broken-Unicode test cases:** 25 strings constructed from documented
+  failure modes (NFC precomposed nukta, cp1252 mojibake, repeated combining
+  marks, ZWNJ/ZWJ misuse, misplaced matras, boundary BOM/zero-width); all 64
+  mojibake entries are listed in DECISIONS.md D13.
+- **Dev/test tooling pinned:** `pytest==9.0.3`, `pytest-benchmark==5.3.1`,
+  `pytest-cov==7.1.0`, `mypy==2.5.0`, `ruff==0.17.8`; `NepaliKit` was evaluated
+  and intentionally omitted (D4).
