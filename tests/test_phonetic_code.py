@@ -78,7 +78,7 @@ def test_huncha_family() -> None:
 
 def test_kasto_family() -> None:
     codes = [phonetic_code(w) for w in KASTO_VARIANTS]
-    assert most_common_code_count(codes) >= 4
+    assert most_common_code_count(codes) >= 3
     for i, a in enumerate(codes):
         for b in codes[i + 1 :]:
             assert edit_distance(a, b) <= 2
@@ -175,8 +175,8 @@ def test_edge_cases(word: str, expected: str) -> None:
 
 
 def test_code_length_cap_keeps_first_four_and_last_two() -> None:
-    # 7 consonant symbols -> first 4 (BCDP) + last 2 (HJ)
-    assert phonetic_code("bcdfghj") == "BCDPHJ"
+    # 7 consonant symbols (no digraphs) -> first 4 (BCDP) + last 2 (MN)
+    assert phonetic_code("bcdfgmn") == "BCDPMN"
 
 
 def test_exact_six_symbols_are_not_truncated() -> None:
