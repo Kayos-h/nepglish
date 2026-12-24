@@ -31,25 +31,30 @@ Nepal Academy Brihat Sabdakosh (MIT JSON, bikashpadhikari).
 **Holdout separation:** rows whose SHA-256 of
 `row_group:row_index:text` (Boredoom) or `slr54:line_number:text` (SLR54)
 starts with `00` are excluded from every PVD/context/wordlist training pass.
-This yields 3,129 held-out rows (Boredoom 2,534; SLR54 595); 111 are selected
+This yields 3,129 held-out rows (Boredoom 2,534; SLR54 595); 113 are selected
 deterministically into `data/derived/heldout_real_v3.jsonl` and its frozen,
 committed copy `tests/fixtures/heldout_real_v3.jsonl` (40 clean
-Devanagari, 40 Latin, 20 mixed, 11 pure-English-heavy).
+Devanagari, 42 Latin, 20 mixed, 11 pure-English-heavy). The base selection is
+40/11/20/40; two extra held-out Latin rows are deterministically gap-filled
+from the same holdout pool so the real-sentence D20 audit covers GRN (`garana`)
+and MLE (`maile`) in addition to M, HN, GRKO, PNI (gap tokens must not be in
+the English guard or the FrequencyWords en_50k list).
 
 ## Derived artifacts (real-corpus, committed)
 
 | Path | Built by | Rows / size | SHA-256 | Notes |
 |---|---|---:|---|---|
 | `data/derived/corpus_pairs_v3.tsv` (gitignored) | `scripts/build_corpus_pairs_v3.py` | 32,212 pair rows / 9,685 codes | `d60b45c01f80c37dd5055ffb595373eba49aaed39ab492e0b3e6f78cd88e8931` | Evidence = Devanagari token frequency + shuddha-mapped Romanized token frequency (validated against Brihat or ≥5 observed Devanagari count); held-out rows excluded. |
-| `data/derived/corpus_pair_stats.json` (gitignored) | same | 21,010 bytes | `3bdf404f7a08e3caf55421a755390d5e3eaab383fd4250bf85232e75edc52b6a` | Intake + pair stats + D20 collision evidence breakdown. |
-| `data/derived/heldout_real_v3.jsonl` (gitignored) and frozen copy **`tests/fixtures/heldout_real_v3.jsonl`** (committed) | same | 111 rows / 60,797 bytes | `8bb27589b15e64fa96d2d4fc38fca2609197d56f1fd96c03aa849c66cee958c0` | Never used to build the PVD/context model; rows carry source/license; expected set only for clean Devanagari (40, MIT/IRIISNEPAL via Boredoom17) and pure English-heavy rows (11, CC BY 4.0/YouTube via Boredoom17); Latin (40) and mixed (20) rows are CC BY 4.0 YouTube comments with `expected=null` (readiness/coverage only). Frozen fixture copy makes held-out evaluation reproducible without re-downloading raw corpus. |
+| `data/derived/corpus_pair_stats.json` (gitignored) | same | 21,193 bytes | `e1c6b9107e5d80108ba2784af7559ebcafa7774a74e6bf6f4c53617a19a7ef42` | Intake + pair stats + D20 collision evidence breakdown + heldout D20 gap metadata. |
+| `data/derived/heldout_real_v3.jsonl` (gitignored) and frozen copy **`tests/fixtures/heldout_real_v3.jsonl`** (committed) | same | 113 rows / 61,360 bytes | `ff43b568afea07edc162bc48b56a250f8d672f7db67b8029c4777dc1117e2970` | Never used to build the PVD/context model; rows carry source/license; expected set only for clean Devanagari (40, MIT/IRIISNEPAL via Boredoom17) and pure English-heavy rows (11, CC BY 4.0/YouTube via Boredoom17); Latin (42, incl. 2 D20 gap rows) and mixed (20) rows are CC BY 4.0 YouTube comments with `expected=null` (readiness/coverage only). Frozen fixture copy makes held-out evaluation reproducible without re-downloading raw corpus. |
 | **`data/pvd_corpus_v3.json`** (committed) | `scripts/build_pvd_from_corpus.py data/derived/corpus_pairs_v3.tsv --source ... --license ...` | 32,212 entries / 9,685 codes / 2,755,561 bytes | `37884703afbef5c8353f4afa5a96d59cca98838cb2f866dc3bbe6d61dd587ba7` | Real-corpus PVD (CC BY-SA 4.0 derived data; attribution above). Not the package default. |
 | **`data/wordlist_additions_v3.tsv`** (committed) | `scripts/expand_wordlist_v3.py` | 48 tokens / 4,611 bytes | `626676ea470f0367bdf2717170d9bf2f685861e76e46091d6334df0a39b664b9` | Observed false-positive English tokens converted in real corpus (training split), FrequencyWords-ranked; per-token counts/conversions. Added to `english_wordlist.txt` (1,265 → 1,313 tokens; curated additions MIT; collection inherits CC-BY-SA-4.0 via base). |
 | **`nepglish_norm/data/context_bigrams_v3.json`** (committed) | `scripts/train_context_bigrams_v3.py` | 6 codes / 106 surface mappings / 354,005 bytes | `b3e458b8251e8aeda535b179c84dbeb12b18ccf90bb5fd5304749873c7ab7aad` | Real Devanagari bigram + Romanized surface statistics for D20 codes; CC BY-SA 4.0 derived statistics. |
 
 Provenance embedded in each derived JSON is also stored in its own `source` /
-`license` fields. Re-running the three scripts on the same raw intake reproduces
-the committed hashes (given the committed wordlist/seed state).
+`license` fields. Re-running the intake/pair/PVD/wordlist/training scripts on
+the same raw intake (and the same committed wordlist/seed state) reproduces the
+committed hashes.
 
 ## Speech intake (Phase 2, v0.3.0)
 

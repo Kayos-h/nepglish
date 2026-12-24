@@ -52,7 +52,7 @@ def test_heldout_real_fixture_structure_and_licenses() -> None:
         for line in HELDOUT.read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
-    assert len(rows) == 111
+    assert len(rows) == 113
     counts: dict[str, int] = {}
     for row in rows:
         counts[row["category"]] = counts.get(row["category"], 0) + 1
@@ -66,7 +66,7 @@ def test_heldout_real_fixture_structure_and_licenses() -> None:
     assert counts == {
         "real_devanagari": 40,
         "real_english_heavy": 11,
-        "real_latin": 40,
+        "real_latin": 42,
         "real_mixed": 20,
     }
 
@@ -110,7 +110,10 @@ def test_v3_report_variants_and_real_corpus_sections(v3_report: dict[str, object
         "corpus_pvd_default",
         "corpus_pvd_corpus_context",
     }
-    assert variants["seed_corpus_context"]["token_accuracy"] == 1.0
+    assert variants["seed_corpus_context"]["token_accuracy"] == 0.994083
+    assert variants["seed_corpus_context"]["sentence_exact_match_rate"] == 0.971429
+    assert variants["seed_corpus_context"]["coverage"]["context_resolved"] == 8
+    assert variants["seed_corpus_context"]["coverage"]["unresolved_total"] == 2
     assert variants["seed_default"]["false_normalization_rate"] == 0.0
     for payload in variants.values():
         assert payload["false_normalization_rate"] == 0.0
@@ -120,9 +123,12 @@ def test_v3_report_variants_and_real_corpus_sections(v3_report: dict[str, object
     assert mixed_variants["seed_default"]["false_normalization_rate"] == 0.0
 
     real = v3_report["real_corpus_evaluation"]["heldout_real"]  # type: ignore[index]
-    assert real["rows"] == 111
+    assert real["rows"] == 113
     assert real["expected_subset_rows"] == 51
-    assert real["readiness_subset_rows"] == 60
+    assert real["readiness_subset_rows"] == 62
+    assert real["expected_subset_is_noop"] is True
+    assert "no-op preservation only" in real["expected_subset_role"]
+    assert "expected=null" in real["headline_metric"]
     assert "NOT Romanized disambiguation accuracy" in real["expected_subset_note"]
     real_variants = real["variants"]
     for payload in real_variants.values():
@@ -135,8 +141,8 @@ def test_v3_report_variants_and_real_corpus_sections(v3_report: dict[str, object
         assert "token_accuracy" not in readiness
     seed_cov = real_variants["seed_default"]["readiness_subset"]["coverage"]
     corpus_cov = real_variants["corpus_pvd_default"]["readiness_subset"]["coverage"]
-    assert seed_cov["honest_coverage"] == 0.34275
-    assert corpus_cov["honest_coverage"] == 0.468927
+    assert seed_cov["honest_coverage"] == 0.352632
+    assert corpus_cov["honest_coverage"] == 0.478947
     assert corpus_cov["honest_coverage"] > seed_cov["honest_coverage"]
 
 
@@ -151,6 +157,16 @@ def test_v3_report_pvd_wordlist_and_assets(v3_report: dict[str, object]) -> None
     assert corpus_pvd["default_in_package"] is False
     assert "CC BY-SA 4.0" in corpus_pvd["license"]
     assert corpus_pvd["sha256"] == hashlib.sha256(CORPUS_PVD.read_bytes()).hexdigest()
+    # Confidence inflation is exposed: singleton codes get automatic weight 1.0.
+    assert corpus_pvd["min_count"] == 1
+    assert corpus_pvd["singleton_codes"] == 3759
+    assert corpus_pvd["singleton_confident_codes"] == 3759
+    assert corpus_pvd["confident_codes"] == 6543
+    assert corpus_pvd["confident_codes_excluding_singletons"] == 2784
+    assert corpus_pvd["confident_code_coverage"] == 0.675581
+    assert corpus_pvd["confident_code_coverage_excluding_singletons"] == 0.287455
+    assert "not calibrated probabilities" in corpus_pvd["confidence_caveat"]
+    assert "pani ko bottle" in corpus_pvd["homograph_notes"]["PNI"]
     wordlist = v3_report["wordlist"]  # type: ignore[index]
     assert wordlist["reference_words"] == 1313
     assert wordlist["additions_v3"]["rows"] == 48
@@ -182,14 +198,25 @@ def test_v3_report_d20_audit(v3_report: dict[str, object]) -> None:
             assert example["tokens"]
             assert set(example["outputs"]) == {
                 "seed_default",
+                "seed_corpus_context",
                 "corpus_pvd_default",
                 "corpus_pvd_corpus_context",
             }
             assert set(example["token_decisions"]) == set(example["outputs"])
+        assert bucket["heldout_rows"] >= 1
+        assert bucket["heldout_gap"] is False
+    assert audit["heldout_coverage_complete"] is True
+    assert audit["zero_occurrence_buckets"] == []
     assert buckets["M"]["heldout_occurrences"] >= 1
     assert buckets["PNI"]["heldout_variant_rules"]["corpus_pvd_default"]["rules"]["pvd"] >= 1
-    assert buckets["GRN"]["heldout_occurrences"] == 0  # honest: absent from frozen fixture
-    assert buckets["MLE"]["heldout_occurrences"] == 0
+    assert buckets["GRN"]["heldout_occurrences"] >= 1
+    assert buckets["MLE"]["heldout_occurrences"] >= 1
+    assert (
+        buckets["MLE"]["heldout_variant_rules"]["seed_corpus_context"]["rules"][
+            "corpus_context"
+        ]
+        == 1
+    )
 
 
 def test_v3_report_speech_and_comparison(v3_report: dict[str, object]) -> None:

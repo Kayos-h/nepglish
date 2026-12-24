@@ -64,6 +64,18 @@ def test_pre_tts_digits_rupees_and_symbols() -> None:
     assert pre_tts_normalize("mero naam ❤️+ ramro cha").text == "मेरो नाम राम्रो छ"
 
 
+def test_pre_tts_symbol_stripping_uses_documented_unicode_categories() -> None:
+    from nepglish_norm.speech_norm import SPEECH_SYMBOL_CATEGORIES
+
+    assert SPEECH_SYMBOL_CATEGORIES == frozenset({"So", "Sk", "Sm", "Sc"})
+    # Category-based policy: math/currency/modifier symbols are blanked, while
+    # punctuation such as % (Po) is retained.
+    assert pre_tts_normalize("mero phone $500 + ₹200 = 700").text == (
+        "मेरो phone ५०० रुपैयाँ २०० ७००"
+    )
+    assert pre_tts_normalize("mero rate 10% cha").text == "मेरो rate १०% छ"
+
+
 def test_pre_tts_collapses_whitespace_and_keeps_danda() -> None:
     assert pre_tts_normalize("  mero \t naam \n ho  ").text == "मेरो नाम हो"
     assert pre_tts_normalize("mero naam ।").text == "मेरो नाम ।"

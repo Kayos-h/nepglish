@@ -4,11 +4,16 @@ Two opt-in modes built on the core :func:`nepglish_norm.normalize` pipeline:
 
 - ``pre_tts_normalize``: Romanized/code-mixed Nepali -> speakable Devanagari +
   preserved English words; converts times/digits to Devanagari digits, expands
-  ``₹`` to ``रुपैयाँ``, strips emoji/symbol characters and collapses whitespace.
-  English contractions are kept as protected single English tokens.
+  ``₹`` to ``रुपैयाँ``, strips Unicode symbol categories ``So``/``Sk``/``Sm``/
+  ``Sc`` (emoji, modifiers, math symbols such as ``+``/``=``, other currency
+  symbols) plus variation selectors, and collapses whitespace. This is a
+  deliberate category-based policy for TTS input; punctuation such as ``%``
+  (category ``Po``) is retained. English contractions are kept as protected
+  single English tokens.
 - ``post_asr_normalize``: cleans raw ASR transcript spacing and Unicode /
   punctuation quirks (extra spaces, tabs/newlines, spaces before ASCII
   punctuation, fullwidth punctuation), and runs the core normalization pipeline.
+  A single space before the Devanagari danda ``।`` is intentionally preserved.
 """
 
 from __future__ import annotations
@@ -25,6 +30,9 @@ from nepglish_norm.normalize import (
 from nepglish_norm.variant_dictionary import VariantDictionary
 
 SpeechMode = Literal["pre_tts", "post_asr"]
+
+SPEECH_SYMBOL_CATEGORIES = frozenset({"So", "Sk", "Sm", "Sc"})
+"""Unicode categories stripped by pre_tts after ₹ is expanded to रुपैयाँ."""
 
 _ASCII_TO_DEVA_DIGITS = str.maketrans("0123456789", "०१२३४५६७८९")
 _DEVA_TO_ASCII_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
@@ -49,15 +57,12 @@ def _replace_time(match: re.Match[str]) -> str:
 
 
 def _strip_non_speech_symbols(text: str) -> str:
-    """Replace emoji, symbol, currency and variation-selector chars with spaces."""
+    """Replace emoji/symbol/math/currency/modifier chars and variation selectors."""
     out: list[str] = []
     for ch in text:
         category = unicodedata.category(ch)
         codepoint = ord(ch)
-        if (
-            category in {"So", "Sk", "Sm", "Sc"}
-            or 0xFE00 <= codepoint <= 0xFE0F
-        ):
+        if category in SPEECH_SYMBOL_CATEGORIES or 0xFE00 <= codepoint <= 0xFE0F:
             out.append(" ")
         else:
             out.append(ch)

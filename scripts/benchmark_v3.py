@@ -76,7 +76,12 @@ D20_CODES = ("M", "HN", "GRN", "GRKO", "PNI", "MLE")
 REAL_CATEGORIES = ("real_devanagari", "real_english_heavy", "real_latin", "real_mixed")
 REAL_EXPECTED_CATEGORIES = frozenset({"real_devanagari", "real_english_heavy"})
 REAL_READINESS_CATEGORIES = frozenset({"real_latin", "real_mixed"})
-AUDIT_VARIANTS = ("seed_default", "corpus_pvd_default", "corpus_pvd_corpus_context")
+AUDIT_VARIANTS = (
+    "seed_default",
+    "seed_corpus_context",
+    "corpus_pvd_default",
+    "corpus_pvd_corpus_context",
+)
 
 
 @dataclass(frozen=True)
@@ -640,6 +645,7 @@ def _d20_audit(
             and corpus_top[0][1] >= threshold,
             "heldout_rows": data["rows"],
             "heldout_occurrences": data["occurrences"],
+            "heldout_gap": data["rows"] == 0,
             "heldout_english_guarded_occurrences": data["english_guarded_occurrences"],
             "heldout_variant_rules": {
                 name: {
@@ -650,14 +656,21 @@ def _d20_audit(
             },
             "examples": candidate_examples[:4],
         }
+    zero_buckets = [code for code in D20_CODES if audit[code]["heldout_rows"] == 0]
     return {
         "codes": list(D20_CODES),
         "audit_variants": list(AUDIT_VARIANTS),
         "threshold": threshold,
+        "zero_occurrence_buckets": zero_buckets,
+        "heldout_coverage_complete": not zero_buckets,
         "note": (
             "Real held-out sentences containing Latin tokens whose phonetic code is one "
             "of the six D20 collision codes. No expected canonical output is asserted for "
-            "these lines; decisions are shown to audit collision behavior honestly."
+            "these lines; decisions are shown to audit collision behavior honestly. "
+            "The frozen fixture gap-fills deterministic held-out Latin rows for GRN and "
+            "MLE (non-English tokens not in the FrequencyWords en_50k list) so all six "
+            "codes have at least one real-sentence example; any bucket still without "
+            "rows sets heldout_gap=true and is listed in zero_occurrence_buckets."
         ),
         "buckets": audit,
     }
@@ -926,10 +939,40 @@ def build_report(
     corpus_entries = corpus_payload.get("entries", {})
     corpus_codes = list(corpus_entries.keys()) if isinstance(corpus_entries, dict) else []
     corpus_confident = 0
+    singleton_codes = 0
+    singleton_confident = 0
+    confident_excluding_singletons = 0
     for code in corpus_codes:
         candidates = corpus_pvd.lookup(code)
-        if candidates and candidates[0][1] >= CONFIDENCE_THRESHOLD:
+        raw_items = corpus_entries.get(code, []) if isinstance(corpus_entries, dict) else []
+        is_singleton = isinstance(raw_items, list) and len(raw_items) == 1
+        if is_singleton:
+            singleton_codes += 1
+        top_confident = bool(candidates) and candidates[0][1] >= CONFIDENCE_THRESHOLD
+        if top_confident:
             corpus_confident += 1
+            if is_singleton:
+                singleton_confident += 1
+            else:
+                confident_excluding_singletons += 1
+    corpus_provenance = corpus_payload.get("provenance", {})
+    min_count = (
+        corpus_provenance.get("min_count")
+        if isinstance(corpus_provenance, dict)
+        else None
+    )
+    pni_candidates = _raw_pvd_candidates(corpus_payload, "PNI")
+    pni_note = ""
+    if pni_candidates:
+        top_word = pni_candidates[0]["word"]
+        top_weight = pni_candidates[0]["weight"]
+        pni_note = (
+            f"PNI corpus top is {top_word} at share {top_weight} "
+            f"(pani -> पनि majority frequency); in a water context such as "
+            "'pani ko bottle' corpus_pvd_default can be confidently wrong. "
+            "The seed PVD keeps pani unresolved by design; opt-in corpus_context "
+            "corrects this case from neighbor evidence."
+        )
     seed_info = {
         "path": _display(seed_pvd_path),
         "version": seed_payload.get("version"),
@@ -958,7 +1001,25 @@ def build_report(
         "confident_code_coverage": round(corpus_confident / len(corpus_codes), 6)
         if corpus_codes
         else 0.0,
+        "min_count": min_count,
+        "singleton_codes": singleton_codes,
+        "singleton_confident_codes": singleton_confident,
+        "confident_codes_excluding_singletons": confident_excluding_singletons,
+        "confident_code_coverage_excluding_singletons": round(
+            confident_excluding_singletons / len(corpus_codes), 6
+        )
+        if corpus_codes
+        else 0.0,
         "default_in_package": False,
+        "confidence_caveat": (
+            "confident_codes counts codes whose top weight >= 0.70. Weights are normalized "
+            "frequency shares, not calibrated probabilities: single-candidate codes "
+            "automatically receive weight 1.0, and high-frequency homographs can exceed "
+            "0.70 (e.g. PNI). Read confident_code_coverage together with "
+            "confident_code_coverage_excluding_singletons, singleton_codes and min_count; "
+            "treat this PVD as corpus frequency evidence, not certainty."
+        ),
+        "homograph_notes": {"PNI": pni_note} if pni_note else {},
         "note": (
             "Real-corpus PVD is additive; the package default remains the synthetic seed "
             "PVD because the real-corpus PVD is evaluated separately here and does not "
@@ -1084,6 +1145,15 @@ def build_report(
                 "threshold": default_threshold,
                 "variants": real_variants,
                 "seed_remains_default": True,
+                "expected_subset_is_noop": True,
+                "expected_subset_role": (
+                    "no-op preservation only (expected == input for clean Devanagari and "
+                    "pure English-heavy rows); not Romanized disambiguation accuracy"
+                ),
+                "headline_metric": (
+                    "readiness_subset.honest_coverage and false_normalization_rate on "
+                    "real_latin/real_mixed rows (expected=null, no accuracy claim)"
+                ),
                 "expected_subset_note": (
                     "For real_devanagari and real_english_heavy rows the frozen expected "
                     "text equals the input, so expected-subset accuracy 1.0 measures clean "

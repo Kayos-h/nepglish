@@ -26,8 +26,8 @@
     },
     "heldout_real": {
       "path": "tests/fixtures/heldout_real_v3.jsonl",
-      "rows": 111,
-      "sha256": "8bb27589b15e64fa96d2d4fc38fca2609197d56f1fd96c03aa849c66cee958c0",
+      "rows": 113,
+      "sha256": "ff43b568afea07edc162bc48b56a250f8d672f7db67b8029c4777dc1117e2970",
       "never_used_to_build_pvd": true
     },
     "slr143": {
@@ -305,16 +305,16 @@
     },
     "real_code_mixed_holdout": {
       "performed": true,
-      "rows": 60,
-      "total_latin": 672,
-      "english_guarded": 141,
-      "pvd_resolved": 182,
+      "rows": 62,
+      "total_latin": 715,
+      "english_guarded": 145,
+      "pvd_resolved": 201,
       "context_resolved": 0,
-      "unresolved_total": 349,
-      "unresolved_below_threshold": 52,
-      "unresolved_pvd_miss": 297,
-      "raw_coverage": 0.270833,
-      "honest_coverage": 0.34275,
+      "unresolved_total": 369,
+      "unresolved_below_threshold": 63,
+      "unresolved_pvd_miss": 306,
+      "raw_coverage": 0.281119,
+      "honest_coverage": 0.352632,
       "rows_with_symbol_chars_before": 0,
       "rows_with_symbol_chars_after": 0,
       "idempotence_rate": 1.0,
@@ -325,10 +325,18 @@
         },
         {
           "token": "ma",
-          "count": 7
+          "count": 8
         },
         {
           "token": "pani",
+          "count": 7
+        },
+        {
+          "token": "geet",
+          "count": 6
+        },
+        {
+          "token": "ta",
           "count": 6
         },
         {
@@ -340,16 +348,16 @@
           "count": 5
         },
         {
-          "token": "geet",
-          "count": 5
-        },
-        {
           "token": "lai",
           "count": 4
         },
         {
-          "token": "ta",
+          "token": "thik",
           "count": 4
+        },
+        {
+          "token": "thikai",
+          "count": 3
         },
         {
           "token": "allah",
@@ -358,18 +366,10 @@
         {
           "token": "aur",
           "count": 3
-        },
-        {
-          "token": "kp",
-          "count": 2
-        },
-        {
-          "token": "radhe",
-          "count": 2
         }
       ],
       "false_normalization": {
-        "reference_english_tokens": 140,
+        "reference_english_tokens": 144,
         "missing_english_tokens": 0,
         "false_normalization_rate": 0.0,
         "missing_examples": []
@@ -1061,7 +1061,7 @@
     "synthetic_noise_rows": 100,
     "synthetic_noise_normalized_cer": 0.0,
     "pre_tts_gold_fnr": 0.0,
-    "pre_tts_real_latin_honest_coverage": 0.34275,
+    "pre_tts_real_latin_honest_coverage": 0.352632,
     "feature_probes_passed": "8/8",
     "post_asr_pairs": 40,
     "pre_tts_pairs": 44,

@@ -295,10 +295,31 @@ def build_pair_rows(
     return rows, stats
 
 
+def load_common_english(path: Path) -> frozenset[str]:
+    """Load lowercase English tokens from the bounded FrequencyWords en_50k intake."""
+    words: set[str] = set()
+    if not path.exists():
+        return frozenset()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        parts = line.split()
+        if parts:
+            words.add(parts[0].lower())
+    return frozenset(words)
+
+
 def select_heldout_rows(
     holdout_rows: list[CorpusRow],
-) -> tuple[list[dict[str, Any]], dict[str, int]]:
-    """Select a deterministic 100+ sentence held-out real evaluation sample."""
+    *,
+    common_english: frozenset[str] = frozenset(),
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Select a deterministic 100+ sentence held-out real evaluation sample.
+
+    Beyond the fixed category quotas, deterministically gap-fill one held-out
+    Latin/mixed row for any D20 collision code (M, HN, GRN, GRKO, PNI, MLE) not
+    exercised by the base selection, so the real-sentence D20 audit covers all
+    six codes. Gap rows come from the same SHA-256 holdout pool (never used for
+    training) and always carry ``expected: null``.
+    """
     eligible_clean_dev: list[CorpusRow] = []
     eligible_latin: list[CorpusRow] = []
     eligible_mixed: list[CorpusRow] = []
@@ -350,6 +371,65 @@ def select_heldout_rows(
     add(eligible_english, "real_english_heavy", 20, True)
     add(eligible_mixed, "real_mixed", 20, False)
     add(eligible_latin, "real_latin", 40, False)
+
+    def latin_codes(text: str) -> set[str]:
+        codes: set[str] = set()
+        for token in tokenize(text):
+            if token.script != "latin" or not token.text.isascii() or not token.text.isalpha():
+                continue
+            if _is_english_word(token.text):
+                continue
+            lowered = token.text.lower()
+            if 2 <= len(lowered) <= 24:
+                code = phonetic_code(lowered)
+                if code in COLLISION_CODES:
+                    codes.add(code)
+        return codes
+
+    def has_non_common_token(text: str, code: str) -> bool:
+        for token in tokenize(text):
+            if token.script != "latin" or not token.text.isascii() or not token.text.isalpha():
+                continue
+            lowered = token.text.lower()
+            if not (2 <= len(lowered) <= 24) or phonetic_code(lowered) != code:
+                continue
+            if _is_english_word(token.text) or lowered in common_english:
+                continue
+            return True
+        return False
+
+    covered_codes: set[str] = set()
+    selected_ids = {str(item["row_id"]) for item in selected}
+    for item in selected:
+        covered_codes |= latin_codes(str(item["input"]))
+    gap_pool = sorted(eligible_latin + eligible_mixed, key=lambda item: item.key)
+    gap_filled: list[str] = []
+    for code in COLLISION_CODES:
+        if code in covered_codes:
+            continue
+        for row in gap_pool:
+            row_id = hashlib.sha256(row.key.encode("utf-8")).hexdigest()[:16]
+            if row_id in selected_ids:
+                continue
+            codes = latin_codes(row.text)
+            if code not in codes or not has_non_common_token(row.text, code):
+                continue
+            category = "real_latin" if row.script == "latin" else "real_mixed"
+            selected.append(
+                {
+                    "input": row.text,
+                    "expected": None,
+                    "category": category,
+                    "source": row.source,
+                    "license": row.license,
+                    "origin": row.origin,
+                    "row_id": row_id,
+                }
+            )
+            selected_ids.add(row_id)
+            covered_codes |= codes
+            gap_filled.append(code)
+            break
     counts = Counter(str(item["category"]) for item in selected)
     available = {
         "real_devanagari": len(eligible_clean_dev),
@@ -357,10 +437,12 @@ def select_heldout_rows(
         "real_mixed": len(eligible_mixed),
         "real_latin": len(eligible_latin),
     }
-    stats = {
+    stats: dict[str, Any] = {
         "selected_total": len(selected),
         **{f"selected_{key}": counts.get(key, 0) for key in available},
         **{f"available_{key}": value for key, value in available.items()},
+        "d20_gap_filled_codes": gap_filled,
+        "d20_covered_codes": sorted(covered_codes),
     }
     return selected, stats
 
@@ -390,7 +472,10 @@ def main(argv: list[str] | None = None) -> int:
             brihat_words,
         )
         rows, pair_stats = build_pair_rows(dev_counts, roman_counts, brihat_words)
-        heldout_rows, heldout_stats = select_heldout_rows(holdout_rows)
+        heldout_rows, heldout_stats = select_heldout_rows(
+            holdout_rows,
+            common_english=load_common_english(raw_dir / "en_50k.txt"),
+        )
         out_dir.mkdir(parents=True, exist_ok=True)
         pairs_path = out_dir / "corpus_pairs_v3.tsv"
         with pairs_path.open("w", encoding="utf-8", newline="\n") as handle:
