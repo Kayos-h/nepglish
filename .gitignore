@@ -12,6 +12,8 @@ dist/
 .venv/
 .benchmarks/
 
-# Local real-corpus intake: keep the README, ignore data files.
+# Local real-corpus intake: keep docs, ignore data files; derived intermediates ignored.
 data/raw/*
 !data/raw/README.md
+!data/raw/PROVENANCE.md
+data/derived/
