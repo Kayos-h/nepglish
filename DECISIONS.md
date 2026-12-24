@@ -739,3 +739,231 @@ are referenced from code comments and docstrings.
   instead of pretending context resolves it.
 - **How to revisit:** Grow the wordlist (record batches here); add
   contraction/domain regression cases if new boundaries appear.
+
+## D26. Bounded real-corpus intake, real-corpus PVD, and held-out real fixture (v3)
+
+- **Context:** v3 required a real-corpus PVD with honest provenance, measured
+  coverage/weights, D20 collision tracking, and a fresh held-out real sample
+  (100+ sentences) never used to build the PVD, while keeping downloads bounded
+  and raw files out of git.
+- **Intake (bounded):** `scripts/intake_real_corpus_v3.py` downloads and hashes
+  (a) OpenSLR SLR54 `utt_spk_text.tsv` (157,905 rows, CC BY-SA 4.0), (b) Brihat
+  Sabdakosh JSON gz (123,371 headwords, MIT), (c) FrequencyWords `en_50k.txt`
+  (50,000 tokens, content CC-BY-SA-4.0), and (d) six row groups (50, 53, 55,
+  56, 57, 58; 654,816 rows) of Boredoom17/Nepali-Corpus `nepali_corpus_full.parquet`
+  via HTTP range requests (HF revision
+  `be2b638c2802f4587614c34bd4f7cff430276412`; per-row licenses MIT / CC BY-SA
+  4.0 / CC BY 4.0). The full 5.3 GB parquet and ~27.5 GB IRIIS CSV were **not**
+  downloaded. Every URL/license/size/row count/SHA-256 is in
+  `data/raw/PROVENANCE.md`; raw data is gitignored.
+- **Holdout predicate:** a row is held out iff SHA-256 of
+  `row_group:row_index:text` (Boredoom) or `slr54:line_number:text` (SLR54)
+  starts with `"00"`; 3,129 rows are held out and excluded from all PVD,
+  context-model and wordlist-additions training.
+- **Pair/PVD construction:** `scripts/build_corpus_pairs_v3.py` counts
+  Devanagari token frequencies and Romanized token frequencies (Romanized tokens
+  converted via `shuddha.roman_to_unicode` and accepted only if valid in Brihat
+  or observed Devanagari count >=5; max 15 candidates/code), producing 32,212
+  pair rows across 9,685 codes (`corpus_pairs_v3.tsv`, heldout excluded).
+  `scripts/build_pvd_from_corpus.py` (existing v2 tool, mandatory
+  `--source`/`--license`) turns it into `data/pvd_corpus_v3.json`: 32,212
+  entries, 9,685 codes, 2,755,561 bytes, SHA-256 `37884703...`, license
+  CC BY-SA 4.0 derived, `min_count=1`. 6,543 codes have top weight >=0.70
+  (67.56%), but **3,759 are single-candidate codes that automatically get
+  weight 1.0**; excluding singletons the confident count is 2,784 / 28.75%.
+  `benchmark_v3.py` exposes `min_count`, singleton counts, confident-excluding-
+  singleton coverage, a confidence caveat and a PNI homograph note; weights are
+  frequency shares, not calibrated probabilities.
+- **Why the seed stays default:** on the synthetic gold fixture the corpus PVD
+  scores Token Acc 0.928994 / EM 0.80 vs seed 0.970414 / 0.871429, and its
+  majority-frequency `pani -> पनि` (0.956) can be confidently wrong in a water
+  context. v3 therefore keeps `seed_pvd.json` SYNTHETIC as default and treats
+  the corpus PVD/context scorer as additive, opt-in artifacts. On the real
+  held-out Latin/mixed rows corpus PVD raises honest coverage from 0.352632 to
+  0.478947 (English FNR 0.0 for all variants).
+- **Frozen held-out fixture:** `tests/fixtures/heldout_real_v3.jsonl` (113
+  rows, SHA-256 `ff43b568...`) is a committed frozen copy of
+  `data/derived/heldout_real_v3.jsonl` so evaluation is reproducible without raw
+  downloads: 40 clean Devanagari (MIT/IRIISNEPAL via Boredoom17; expected ==
+  input), 11 pure English-heavy (CC BY 4.0/YouTube; expected == input), 42 Latin
+  and 20 mixed (CC BY 4.0/YouTube; expected = null). Base selection is
+  40/11/20/40; two extra Latin rows are deterministically gap-filled from the
+  same holdout pool for GRN (`garana`) and MLE (`maile`) so all six D20 codes
+  are covered (gap tokens must not be in the English guard or en_50k). The
+  51 expected rows are a **no-op preservation check**, not disambiguation
+  accuracy; the report marks `expected_subset_is_noop: true` and leads with
+  readiness coverage/FNR on the 62 `expected=null` rows.
+- **Licenses:** derived PVD/context assets are CC BY-SA 4.0; held-out fixture
+  contains only MIT and CC BY 4.0 rows (attribution in PROVENANCE). Raw
+  Boredoom/SLR54/Brihat/en_50k files and derived intermediates stay gitignored.
+- **How to revisit:** rebuild corpus PVD with a larger `--min-count` or a
+  calibrated confidence scheme; build a real Romanized gold set with canonical
+  labels before promoting any corpus PVD/context setting to default.
+
+## D27. English-guard additions, possessive guard, and Preeti weak-signature fix (v3)
+
+- **English guard additions (48):** `scripts/expand_wordlist_v3.py` scans the
+  real-corpus training rows for English tokens wrongly converted, validates
+  candidates against FrequencyWords en_50k ranks, and writes per-token
+  provenance (`token`, observed converted/total counts, frequency rank, observed
+  Devanagari, rule breakdown) to `data/wordlist_additions_v3.tsv` (48 rows,
+  SHA-256 `626676ea...`). The wordlist grows 1,265 -> **1,313 tokens**; no
+  additions came from held-out rows. Observed false positives such as `plz` are
+  protected; core Nepali tokens remain outside the guard.
+- **Possessive guard:** `normalize._POSSESSIVE_RE = ^[A-Za-z]+['’]s$` protects
+  English-style possessives (`Ram's`, `Ram’s`, including curly apostrophe) as
+  protected English tokens, consistent with contraction tokenization (D25).
+  Tests cover straight/curly possessives, contractions, and `mero naam Ram's ho`.
+- **Preeti weak signatures:** real-corpus comments containing repeated `plz`
+  matched only the `lz` signature and were converted to gibberish Devanagari.
+  `preeti_convert.WEAK_SIGNATURES = {lz, ef, sf, df, zf, vf, xf}`; a lone
+  distinct weak alpha-pair signature is rejected, while structural marks
+  (`]`, `}`, `{`, `\`, `|`, `«`, `¿`, `÷`, `¡`) and non-weak pairs (`cf`, ...)
+  still qualify alone. Hits/100 >=2.0 and English ratio <0.5 are unchanged.
+  This restored v2 gold Preeti accuracy and fixed the real-corpus false
+  positive (regression tests in `test_preeti_convert.py`).
+- **Unicode-repair idempotence:** real held-out text exposed
+  `अाभारि -> अभाारि` in one pass (a reordered matra collided with an identical
+  matra on the cluster). `repair_unicode` now alternates
+  `_reorder_misplaced_matras` and `_collapse_combining_marks` until no more
+  events occur, making one call idempotent (also for multiple misplaced matras
+  such as `िाक -> किा`); regression tests cover these cases.
+- **Known residual:** `male` is not in the guard (codes `MLE` and is an
+  English/Nepali homograph); en_50k includes some Nepali-homograph tokens
+  (`pani`, `ma`, `hun`), so frequency lists are used only for D20 gap-selection
+  filtering, not as the guard itself.
+
+## D28. Opt-in real-corpus bigram/surface context scorer (v3)
+
+- **Training:** `scripts/train_context_bigrams_v3.py` trains on non-holdout rows
+  for the six D20 collision codes `M, HN, GRN, GRKO, PNI, MLE`; candidate sets
+  are the top 15 PVD candidates per code; Devanagari left/right counts (top
+  120), attached-prev counts (top 300 for `मा` via words ending `मा`), totals,
+  and Romanized surface mappings validated against Brihat/dev-count >=5. Output
+  `nepglish_norm/data/context_bigrams_v3.json` (106 surface mappings, SHA-256
+  `b3e458...`, CC BY-SA 4.0 derived, source contains no "synthetic" label).
+- **Model loading:** `load_bigram_model()` returns deeply read-only mappings
+  (`MappingProxyType`), cached by resolved absolute path + `(mtime_ns, size)`;
+  replacing the file invalidates the entry, and callers cannot mutate shared
+  cached state. Lazy-loaded only when `corpus_context=True`.
+- **Decision rule (revised after Judge round 1):** earlier scoring used a
+  smoothed log-probability surface term (0.5) that penalized absent candidates
+  and could pick `म` for `HK ma chu`/`playlist ma save`. Final rule:
+  1. **Contextual path:** candidates with left/right count >= `MIN_BIGRAM_COUNT=3`
+     or attached-prev evidence compete on `PRIOR_WEIGHT=0.2 * log(weight)` +
+     `BIGRAM_WEIGHT=3.0 * log1p(count)` + `ATTACH_WEIGHT=0.5 * log1p(attached)`
+     plus `SURFACE_WEIGHT=0.05 * log1p(surface_count)`, with an extra
+     `SURFACE_NON_TOP_WEIGHT=0.5` when the surface-mapped candidate is not the
+     PVD top (this lets spelling-specific `hoina -> होइन` beat a noisy `हुन`
+     neighbor bigram). Top must lead by `MIN_MARGIN=0.5`.
+  2. **Surface-only fallback:** with no contextual evidence, an exact-spelling
+     mapping may choose only a **non-top** candidate that beats the top
+     candidate's prior by `MIN_MARGIN` using
+     `SURFACE_FALLBACK_WEIGHT=0.15`. This resolves `hoina -> होइन`,
+     `maile -> मैले` (seed), `gareko -> गरेको` (seed), but leaves `ma` and
+     `playlist ma save` unresolved instead of guessing the majority spelling
+     `म`. A lone top-mapped surface spelling never overrides the threshold.
+  3. **Threshold relationship:** a context choice may have PVD weight <0.70
+     because its evidence is contextual + margin-gated, not a unigram
+     confidence claim (`corpus_context` runs before the unigram threshold in
+     `_decide_latin`). This is documented, opt-in, and never the default.
+- **Measured (seed PVD):** gold Token Acc 0.994083 / EM 0.971429 / CER 0.004219
+  (8 context tokens; 2 gold rows left unresolved: `ma bholi bank aauchu`,
+  `malai bhannu hola`—conservative); 50-sentence mixed honest coverage
+  unchanged 0.905028, 12 context tokens; real held-out readiness honest
+  coverage 0.352632 (12 context tokens), FNR 0.0. With corpus PVD: gold
+  0.949704 / 0.842857, real readiness honest 0.475439 (10 context tokens),
+  FNR 0.0. Regression tests explicitly cover `HK ma chu -> HK मा छु`,
+  `playlist ma save` unresolved, `ma` alone unresolved, `Hoina sabai thikai cha
+  -> होइन सबै thikai छ`, and `pani ko bottle -> पानी को bottle`.
+- **Cost:** cached model load adds about 0.34 ms per 100 chars when enabled
+  (measured mean 0.513075 vs 0.174525 ms/100 chars in the final run; earlier
+  runs ~0.44-0.53 vs ~0.17-0.26 depending on host load); default path unchanged.
+- **Stale/cache safety:** `_load_bigram_model_cached(path, mtime_ns, size)` with
+  maxsize 8; tests cover immutability (`TypeError` on mutation) and cache
+  invalidation on replaced file content.
+
+## D29. Speech/voice text bridge and evaluation (v3)
+
+- **Scope:** text normalization only (`nepglish_norm/speech_norm.py`); no ASR,
+  TTS, audio model, or audio dependency is bundled or run. CLI
+  `normalize --speech-mode {pre_tts,post_asr}` routes to
+  `normalize_for_speech`; invalid mode raises `ValueError` (CLI usage error 2).
+- **`pre_tts_normalize`:** runs core `normalize`, converts digit times
+  `(\d{1,2}):(\d{2})` with optional `बजे`/`baje` to `H बजे [M मिनेट]` (00 ->
+  `H बजे`), converts Arabic digits to Devanagari digits, expands `₹` to
+  `रुपैयाँ`, blanks Unicode categories `So/Sk/Sm/Sc` plus variation selectors
+  `FE00-FE0F`, and collapses whitespace. The category policy is deliberate:
+  `+`, `=`, `$`, `€`, `°` are blanked for TTS; `%` (`Po`) stays. Output is
+  idempotent on real inputs; English words/contractions preserved; Preeti, ZWJ,
+  mojibake inputs are handled by the core pipeline first.
+- **`post_asr_normalize`:** runs core `normalize`, maps fullwidth punctuation
+  `，。！？；：｡` to ASCII/Devanagari equivalents, collapses tabs/newlines/spaces,
+  and removes spaces before ASCII `[,.!?;:]`. A single space before `।` is left
+  intact (SLR143 convention varies; collapsing `छ  ।` -> `छ ।` is safe, but
+  rewriting to `छ।` would invent a typography choice not required by the brief).
+- **Evaluation (`scripts/eval_speech_v3.py`):** reads SLR143 transcripts (675
+  rows, CC BY-NC-SA 4.0, evaluation-only) and SLR54 held-out split (595 rows,
+  CC BY-SA 4.0), plus the frozen gold/mixed/heldout fixtures. Results:
+  SLR143 post-ASR drift CER 0.000633 / WER 0.000320 (95.85% unchanged, 100%
+  idempotent, FNR 0); SLR54 holdout drift CER 0.000283 / WER 0.005239 (99.50%
+  unchanged, 100% idempotent, FNR 0); 100-row **synthetic** ASR-style noise
+  (labeled SYNTHETIC, not real ASR) raw CER 0.111776 / WER 0.330692 -> 0.0 / 0.0
+  after cleaning; pre-TTS gold FNR 0, mixed50 honest coverage 0.905028, real
+  held-out Latin/mixed honest coverage 0.352632, FNR 0, idempotence 100%;
+  8/8 labeled feature probes; 40 post-ASR + 44 pre-TTS before/after pairs.
+- **Audio checks:** `check_audio_tools()` probes whisper, faster-whisper,
+  piper, espeak-ng. None is installed in this environment, so
+  `audio_checks.performed=false`, `metrics_claimed=null`, and the reason lists
+  the checked tools; raw archive/WAVs stay gitignored. No audio metrics are
+  claimed.
+- **Raw intake / licenses:** `scripts/intake_speech_v3.py` streaming-downloads
+  SLR143 `male-female-data.tgz` (173,442,380 bytes, SHA-256 `c915cf2b...`),
+  verifies size+SHA-256, extracts only `MaleVoice.tsv` (109 rows, SHA
+  `137cfa3c...`) and `FemaleVoice.tsv` (566 rows, SHA `0555ceac...`) by basename
+  (no archive path traversal), and writes a manifest. SLR54/SLR43 audio shards
+  were not downloaded (bounded scope; SLR54 transcripts reused).
+
+## D30. v3 benchmark, D20 collision audit, Judge loop, and versioning
+
+- **Harness:** `scripts/benchmark_v3.py` reuses v2 metric helpers/definitions
+  (via `scripts/benchmark_v2.py`) and keeps `accuracy.default`,
+  `accuracy.context_on`, `coverage.gold_eval`, `latency`, `threshold_sweep`
+  v2-compatible; adds `accuracy.variants` (seed default, seed+curated,
+  seed+corpus_context, corpus PVD default, corpus PVD+corpus_context),
+  `threshold_sweep_corpus_pvd`, `latency.variants`,
+  `real_corpus_evaluation`, `d20_collision_audit`, embedded `speech` report,
+  `v1_v2_v3_comparison`, and `delta_v2_v3`. v1/v2 reports are untouched.
+- **Default metrics preserved:** v3 default Token Acc 0.970414, Sentence EM
+  0.871429, CER 0.024714, WER 0.029586, FNR 0.0, gold coverage T/E/R/U
+  195/125/60/10 (raw 0.307692, honest 0.857143) exactly equal v2.
+- **D20 audit:** all six codes now have real held-out examples
+  (`heldout_coverage_complete: true`): M 7 rows/8 occurrences, HN 1, GRN 1,
+  GRKO 1, PNI 7, MLE 1. Audit reports seed/corpus candidate lists, four variant
+  rules/chosen counts, up to 4 full-sentence examples per bucket, and honest
+  disagreement flags. No expected canonical output is asserted for these
+  unlabeled real rows.
+- **Adversarial Judge loop:** separate read-only Judge subagent pass reviewed
+  accuracy/honesty, D20, speech, hygiene and robustness. Round 1 (crashed once
+  with host runtime, then retried) confirmed: tautological expected-subset
+  clarity, GRN/MLE zero-coverage gap, corpus_context wrong `ma` picks and
+  threshold bypass, corpus PVD singleton confidence inflation, mutable/stale
+  bigram cache, broad symbol stripping, and pending docs. Fixes committed in
+  `734b0bc` and docs here:
+  1. context-first scoring + non-top spelling bonus + non-top surface-only
+     guard; regressions for `HK ma chu`, `playlist ma save`, `hoina`
+  2. GRN/MLE gap-filled held-out rows (111 -> 113 fixture rows), audit
+     `heldout_gap`/`zero_occurrence_buckets`/coverage-complete flags
+  3. `expected_subset_is_noop`, `expected_subset_role`, `headline_metric`
+  4. corpus PVD `min_count`, singleton counts, non-singleton confident coverage,
+     confidence caveat, PNI homograph note
+  5. immutable `MappingProxyType` models + fingerprint-keyed cache + tests
+  6. documented `SPEECH_SYMBOL_CATEGORIES` policy + tests
+  7. README/LIMITATIONS/DECISIONS v3 docs (this section)
+- **Versioning:** package version 0.3.0 (`pyproject.toml`, `__init__.__version__`,
+  reports); branchless commits per Phase; no timestamps in deterministic
+  reports/artifacts except measured latency/environment fields.
+- **How to revisit:** run `python scripts/benchmark_v2.py` for the frozen v2
+  harness, `python scripts/benchmark_v3.py` for v3, and
+  `python scripts/eval_speech_v3.py` for speech; re-run Judge after any rule or
+  data change.

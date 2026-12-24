@@ -1,23 +1,52 @@
-# nepglish_norm (v2)
+# nepglish_norm (v3)
 
 ## 1. Description
 
 `nepglish_norm` is an offline, rule-based text normalization and
 script-disambiguation layer for Nepali-English code-switched ("NepGlish") text
-(package version **0.2.0**; v1 baseline commit `99237ce`). It repairs broken
-Unicode (NFC issues, curated mojibake, repeated combining marks, ZWNJ/ZWJ,
-misplaced matras, boundary zero-width/BOM), detects and converts legacy Preeti
-font text via `shuddha`, tokenizes mixed text with exact offsets (keeping
-apostrophe-internal English contractions as single tokens), maps Romanized
-Nepali spelling variants to canonical Devanagari using phonetic codes and a
-Phonetic Variant Dictionary (PVD), preserves English words in Latin script, and
-never guesses below a confidence threshold. v2 adds final inherent-`a` (D20)
-alignment across Devanagari/Romanized scripts, an expanded English guard, a
-provenance-logged real-corpus PVD ingestion script, an opt-in context
-tie-breaker (default off), a held-out gold evaluation fixture and separated
-accuracy / coverage / latency benchmarks. It does not translate, spell-check,
-call any LLM/network API, or require a database; every rule and threshold is
-documented in [DECISIONS.md](DECISIONS.md), and scope boundaries are in
+(package version **0.3.0**; v1 baseline commit `99237ce`, v2 `7cbe6ff`). It
+repairs broken Unicode (NFC issues, curated mojibake, repeated combining marks,
+ZWNJ/ZWJ, misplaced matras, boundary zero-width/BOM), detects and converts
+legacy Preeti font text via `shuddha`, tokenizes mixed text with exact offsets
+(keeping apostrophe-internal English contractions as single tokens), maps
+Romanized Nepali spelling variants to canonical Devanagari using phonetic codes
+and a Phonetic Variant Dictionary (PVD), preserves English words in Latin
+script (including possessives such as `Ram's`), and never guesses below a
+confidence threshold.
+
+**v2** added final inherent-`a` (D20) alignment, an expanded English guard, a
+provenance-logged real-corpus PVD ingestion script, an opt-in curated context
+tie-breaker (default off), and the held-out `gold_eval_v2.jsonl` accuracy /
+coverage / latency benchmark.
+
+**v3 (0.3.0)** adds:
+
+- **Bounded real-corpus intake and a real-corpus PVD**
+  (`data/pvd_corpus_v3.json`: 32,212 entries / 9,685 codes) with full
+  provenance in [data/raw/PROVENANCE.md](data/raw/PROVENANCE.md). The shipped
+  default remains the explicitly **SYNTHETIC** seed PVD (`seed_pvd.json`); the
+  corpus PVD and its opt-in bigram/surface context scorer
+  (`corpus_context=True` / `--corpus-context`) are additive and evaluated
+  separately.
+- **48 new English-guard tokens** observed as false-positive conversions in the
+  real corpus training split (`data/wordlist_additions_v3.tsv`; wordlist
+  1,265 -> **1,313** tokens) plus possessive (`Ram's`) protection.
+- **Speech/voice text bridge** (`speech_norm.py`): `pre_tts_normalize`,
+  `post_asr_normalize`, `normalize_for_speech`, and CLI
+  `--speech-mode {pre_tts,post_asr}`. No ASR/TTS model is bundled or invoked at
+  runtime; the bridge normalizes text before TTS or after ASR.
+- **Frozen held-out real fixture** `tests/fixtures/heldout_real_v3.jsonl`
+  (113 real sentences never used to build the PVD/context/wordlist assets),
+  a real-sentence **D20 collision audit** covering M, HN, GRN, GRKO, PNI, MLE,
+  and a `scripts/benchmark_v3.py` report alongside v1/v2
+  (`benchmarks/v3_report.json`).
+- **Speech evaluation** `scripts/eval_speech_v3.py` +
+  `benchmarks/speech_v3.json` over OpenSLR SLR143 transcripts (675 rows,
+  CC BY-NC-SA 4.0, evaluation-only) and the SLR54 held-out split (595 rows).
+
+It does not translate, spell-check, call any LLM/network API at runtime, or
+require a database. Every rule and threshold is documented in
+[DECISIONS.md](DECISIONS.md); scope boundaries are in
 [LIMITATIONS.md](LIMITATIONS.md).
 
 ## 2. Install and quickstart
@@ -28,15 +57,31 @@ pip install -e ".[dev]"     # + pytest, pytest-benchmark, pytest-cov, mypy, ruff
 ```
 
 ```python
-from nepglish_norm import normalize
+from nepglish_norm import (
+    normalize,
+    normalize_for_speech,
+    pre_tts_normalize,
+    post_asr_normalize,
+)
 
 result = normalize("mero account ko balance kati cha")
 print(result.text)          # मेरो account को balance कति छ
 print(result.unresolved)    # []
 print(result.stats)         # {'tokens': 6, 'replaced': 4, 'unresolved': 0}
 
-# opt-in curated context tie-breaker for ambiguous buckets (D22):
+# opt-in curated context tie-breaker for ambiguity buckets (D22, default off):
 normalize("pani ko bottle", context_disambiguate=True).text  # पानी को bottle
+
+# opt-in real-corpus bigram/surface scorer (D28, default off):
+normalize("pani ko bottle", corpus_context=True).text        # पानी को bottle
+normalize("HK ma chu", corpus_context=True).text             # HK मा छु
+
+# speech text bridge (D29): no audio/ASR/TTS inference is performed
+pre_tts_normalize("aaja 10:30 baje meeting cha 😊").text
+# 'आज १० बजे ३० मिनेट meeting छ'
+post_asr_normalize("mero naam , ram ho .").text
+# 'मेरो नाम, राम हो.'
+normalize_for_speech("mero phone 5000 ho", mode="pre_tts").text
 ```
 
 ```bash
@@ -44,6 +89,9 @@ python -m nepglish_norm normalize "mero account ko balance kati cha"
 python -m nepglish_norm normalize --file input.txt --out output.txt
 python -m nepglish_norm normalize --json "pani ko bottle"
 python -m nepglish_norm normalize --context "pani ko bottle"
+python -m nepglish_norm normalize --corpus-context "pani ko bottle"
+python -m nepglish_norm normalize --speech-mode pre_tts "mero phone 5000 ho"
+python -m nepglish_norm normalize --speech-mode post_asr "mero naam , ram ho ."
 python -m nepglish_norm pvd stats
 python -m nepglish_norm pvd expand corpus.tsv
 ```
@@ -60,26 +108,25 @@ stderr; `--verbose` adds a traceback. `--json` emits `text`, `replacements`,
        v
  [1] repair_unicode ........ NFC, curated 64-entry cp1252 mojibake,
        |                      repeated combining marks, ZWNJ after virama
-       |                      kept / ZWJ removed, misplaced matra reorder,
-       |                      boundary BOM/zero-width trim
+       |                      kept / ZWJ removed, misplaced matra reorder
+       |                      to a fixpoint + collapse, boundary BOM/zero-width trim
        v
  [2] preeti_convert ........ is_preeti()? -> preeti_to_unicode() via shuddha
-       |
+       |                      (lone weak alpha-pair signatures such as "lz" rejected)
        v
  [3] tokenize .............. devanagari / latin / digit / punct / other,
        |                      exact offsets; "5000ko" -> digit + latin;
-       |                      internal ' / ’ contractions stay one latin token
-       |                      (don't, don’t); 'pani' -> punct + latin + punct;
-       |                      URLs and e-mails are atomic other tokens
+       |                      internal ' / ’ contractions stay one latin token;
+       |                      'pani' -> punct + latin + punct; URLs/emails atomic
        v
  [4] decide per token ....... non-latin kept; latin: English wordlist guard
-       |                      first (1265 words, contractions + domain terms),
-       |                      else phonetic_code -> PVD lookup ->
+       |                      first (1313 words, contractions, domain terms,
+       |                      possessives), else phonetic_code -> PVD lookup ->
        |                      replace iff top weight >= 0.70; else keep +
        |                      record candidates in unresolved/replacements.
-       |                      Optional (context_disambiguate=True): curated
-       |                      surface/bigram cues may resolve below-threshold
-       |                      buckets (rule "context").
+       |                      Optional context_disambiguate=True (curated cues)
+       |                      or corpus_context=True (real-corpus bigram/surface
+       |                      scorer; evidence-gated, see D28).
        v
  [5] reconstruct ............ original spacing and punctuation preserved
        |
@@ -89,6 +136,19 @@ stderr; `--verbose` adds a traceback. `--json` emits `text`, `replacements`,
 
 Long inputs (> 50,000 chars) are chunked at whitespace after whole-text repair
 and Preeti detection; results are concatenated and counts merged.
+
+**Speech bridge (`speech_norm.py`, D29, opt-in):**
+
+- `pre_tts_normalize`: runs the core pipeline, converts `10:30` / `10:30 baje`
+  to `१० बजे ३० मिनेट` (whole hours `10:00` -> `१० बजे`), converts Arabic digits
+  to Devanagari digits, expands `₹` to `रुपैयाँ`, blanks Unicode categories
+  `So`/`Sk`/`Sm`/`Sc` (emoji, modifiers, math symbols such as `+`/`=`, other
+  currency symbols) plus variation selectors, and collapses whitespace.
+  Punctuation such as `%` is retained.
+- `post_asr_normalize`: runs the core pipeline, maps fullwidth punctuation
+  (`，。！？；：｡`), collapses tabs/newlines/whitespace runs, and removes spaces
+  before ASCII `[,.!?;:]`. A single space before the Devanagari danda `।` is
+  intentionally preserved.
 
 ## 4. The "bhayena family" example
 
@@ -125,61 +185,67 @@ convention are documented in DECISIONS.md D5; the D20 schwa alignment makes
 `HNC`. English words such as `very`, `value`, `box`, `tax` are protected by the
 shipped wordlist before phonetic coding (tests included).
 
-## 5. Phonetic Variant Dictionary (PVD)
+## 5. Phonetic Variant Dictionaries (PVD) and wordlist
 
 A PVD maps a `phonetic_code` to weighted canonical Devanagari candidates with
 provenance. Each entry is `[word, weight, count]`; weights are normalized per
 code to sum to 1.0, sorted descending, and `lookup()` returns `(word, weight)`
-pairs. The shipped seed file is `nepglish_norm/data/seed_pvd.json`:
+pairs.
+
+### 5.1 Shipped default: synthetic seed PVD
+
+`nepglish_norm/data/seed_pvd.json` remains the package default and is
+explicitly **SYNTHETIC**:
 
 - **Size:** 859 canonical words (539 function + 320 finance/daily content),
-  expanded to **866 entries across 735 codes** after v2 D20 regeneration.
-- **Source:** **SYNTHETIC** — generated by `scripts/generate_seed_pvd.py` from
-  `scripts/seed_words.tsv` (hand-curated wordlist + romanized variants). The
-  file header says `SYNTHETIC — replace with corpus data before production use`.
-  **No real corpus is present in `data/raw/`** (checked by the benchmark); the
-  shipped PVD remains explicitly SYNTHETIC.
+  expanded to **866 entries across 735 codes** after D20 regeneration.
+- **Source:** generated by `scripts/generate_seed_pvd.py` from
+  `scripts/seed_words.tsv`; file header says `SYNTHETIC — replace with corpus
+  data before production use`.
 - **Intrinsic stats:** `python -m nepglish_norm pvd stats` reports
   **confident-code coverage 91.43%** (672 of 735 codes have a top weight
   >= 0.70; v1: 92.53%, 706/763).
-- **Sentence-set coverage (reproducible with `scripts/compute_coverage.py` and
-  `scripts/benchmark_v2.py`):**
+- **Sentence-set coverage (default path, reproducible with
+  `scripts/benchmark_v2.py` / `scripts/benchmark_v3.py`):**
 
   | Set | T (Latin) | E (English guard) | R (PVD ≥0.70) | U (below / miss) | Raw R/T | Honest R/(T−E) |
   |---|---|---|---|---|---|---|
-  | v1 50-sentence mixed fixture | 226 | 53 | 157 | 16 (12 / 4) | **69.47%** | **90.75%** |
-  | v2 held-out gold fixture (70 rows) | 195 | 125 | 60 | 10 (10 / 0) | **30.77%** | **85.71%** |
+  | v2 50-sentence mixed fixture (1265 wordlist) | 226 | 53 | 157 | 16 (12 / 4) | **69.47%** | **90.75%** |
+  | v3 default, 50-sentence mixed fixture (1313 wordlist) | 235 | 56 | 162 | 17 (13 / 4) | **68.94%** | **90.50%** |
+  | v2/v3 held-out gold fixture (70 rows) | 195 | 125 | 60 | 10 (10 / 0) | **30.77%** | **85.71%** |
 
-  The gold raw number is low because 15 English-heavy rows contribute many
+  Gold raw coverage is low because 15 English-heavy rows contribute many
   English-guarded tokens by design; read raw and honest together. These are
   fixture numbers, not real-world accuracy; see LIMITATIONS.md.
-  Command: `python scripts/compute_coverage.py` (defaults to the 50-sentence
-  mixed set).
 
-**Real-corpus ingestion pipeline (v2, D23):**
+### 5.2 Additive real-corpus PVD (v3, not default)
 
-```bash
-python scripts/build_pvd_from_corpus.py data/raw/my_corpus.jsonl \
-    --out data/derived/pvd_from_corpus.json \
-    --source "exact dataset name, version and subset description" \
-    --license "exact license identifier and attribution"
-```
+`data/pvd_corpus_v3.json` (2,755,561 bytes, SHA-256
+`37884703afbef5c8353f4afa5a96d59cca98838cb2f866dc3bbe6d61dd587ba7`, license
+**CC BY-SA 4.0**, derived from real corpora listed in
+[data/raw/PROVENANCE.md](data/raw/PROVENANCE.md)):
 
-- Inputs (UTF-8): `.jsonl` objects with `romanized`, `devanagari`, optional
-  positive `count` (default 1) and optional `source`/`license`; `.tsv`/`.txt`
-  rows `romanized<TAB>devanagari[<TAB>count]` (`#` comments / blank lines
-  ignored).
-- `--source` and `--license` are mandatory and written into output metadata
-  along with each input's SHA-256, format, row/observation counts, and observed
-  per-row source/license strings. Output is deterministic (no timestamps) and
-  loads with `VariantDictionary.load`.
-- Local corpus files belong in `data/raw/` (git-ignored except its README).
-  Because none were provided, the working ingestion script is tested on the
-  clearly labeled `tests/fixtures/sample_corpus.jsonl` (`TEST FIXTURE
-  (SYNTHETIC — NOT A REAL CORPUS)`, CC0-1.0); the main PVD stays SYNTHETIC.
-  Compare any corpus PVD side-by-side with the synthetic seed before switching.
-
-**Incremental expansion** (TSV of `romanized<TAB>devanagari<TAB>count`):
+- **Size:** 32,212 entries across 9,685 codes; **6,543 confident codes**
+  (67.56% at top weight >= 0.70) when singletons are counted, but **3,759
+  single-candidate codes automatically receive weight 1.0**; excluding
+  singletons, confident coverage is **2,784 codes / 28.75%**. `min_count` is 1.
+- **How built:** `scripts/intake_real_corpus_v3.py` -> bounded raw intake
+  (654,816 Boredoom17/Nepali-Corpus rows from six parquet row groups, 157,905
+  SLR54 utterances, 123,371 Brihat headwords, 50,000 en_50k tokens) ->
+  `scripts/build_corpus_pairs_v3.py` builds `(romanized, devanagari, count)`
+  evidence from Devanagari token frequency plus shuddha-mapped Romanized token
+  frequency validated against Brihat or >=5 observed Devanagari occurrences ->
+  `scripts/build_pvd_from_corpus.py` with mandatory `--source`/`--license`.
+  Rows selected by the SHA-256 prefix-`00` holdout predicate are excluded from
+  all training counts.
+- **Honest caveat:** weights are normalized frequency shares, not calibrated
+  probabilities. High-frequency homographs can exceed 0.70 (e.g. `PNI`:
+  `पनि` 0.956 vs `पानी` 0.033), so `corpus_pvd_default` maps `pani` in
+  `pani ko bottle` to `पनि`; the seed PVD leaves `pani` unresolved by design.
+  The corpus PVD scores lower than the seed on the synthetic gold fixture
+  (Token Acc 0.928994 vs 0.970414), so **the default stays the seed PVD**;
+  the corpus PVD is an additive, opt-in evaluation artifact.
+- **Incremental expansion** (TSV of `romanized<TAB>devanagari<TAB>count`):
 
 ```bash
 python -m nepglish_norm pvd expand corpus.tsv
@@ -191,47 +257,125 @@ python -m nepglish_norm pvd expand corpus.tsv --min-count 5 --pvd path/to/pvd.js
 at import, and never saves by itself. Regenerate the synthetic seed with
 `python scripts/generate_seed_pvd.py`.
 
-## 6. Known limitations (summary of LIMITATIONS.md)
+### 5.3 Opt-in real-corpus context scorer (v3, default off)
 
-- **Synthetic seed PVD:** 859 words / 866 entries (735 codes) passes tests and
-  the flagships but **underperforms on real text** until the PVD is built from
-  a real corpus; no real corpus is shipped.
-- **Homophonic ambiguity & D20 collisions:** code collisions are left
-  unresolved below threshold rather than guessed. `pani` (`PNI`: `पनि`/`पानी`,
-  0.55/0.45); `ma` (`M`: `म`/`मा`/`ममा`); `malai`/`maile` (`MLE`);
-  `garna`/`garen` (`GRN`); `haina`/`hoina`/`huna`/`hun` (`HN`);
-  `gareko`/`garieko` (`GRKO`). `bhanne`/`bhane`/`banne` share `BNE` and the
-  seed favours `भन्ने` (`bhane` is a known wrong canonicalization).
-- **Context-dependent words:** default resolution is token-local (no context
-  model). `normalize("pani ko bottle")` keeps `pani` unresolved with >= 2
-  candidates while `ko` -> `को` and `bottle` stays English. The opt-in
-  `context_disambiguate=True` / `--context` path uses **SYNTHETIC hand-curated**
-  surface/bigram cues (`data/context_cues.json`, MIT) aimed at `ma`, `pani`,
-  `malai`/`maile`, `garna`, `haina`; it is **off by default** (fast path
-  untouched) and its gold-set gain is curated, not a real-traffic claim.
-- **English word-boundary errors:** the English guard is a 1265-word growable
-  list. Words outside it fall through (usually kept unchanged as `pvd_miss`);
-  English/Nepali homographs in the list (`man`, `sun`) stay Latin and are
-  documented here + in LIMITATIONS.md (regression-tested); `ma` was removed from
-  the list on purpose. Internal straight/curly contractions (`don't`, `don’t`)
-  are now single protected tokens; quote-wrapped tokens (`'pani'`) split into
-  punct/latin/punct, and possessive forms like `Ram's` are single tokens not in
-  the wordlist.
-- **Preeti:** heuristic detection (24 signatures, >=2 hits/100 chars, English
-  ratio < 0.5); whole-string conversion delegates to `shuddha`; mixed-encoding
-  documents and very short fragments can be missed.
-- **Unicode repair:** curated 64-entry mojibake table (6 ambiguous characters
-  omitted); ZWJ removed everywhere per brief — valid forms like `गर्‍यो` become
-  `गर्यो` (regression-tested); only one matra-reordering pattern is repaired.
-- **phonetic_code:** D20 aligns final short-`a`, but code collisions increase
-  (`हुन्`/`होइन`/`होइनन्`/`हुन` -> `HN`); Devanagari transliteration retains
-  non-final inherent `a`, so PVD keys come from romanized variants.
-- **Corpus bias:** no real corpus; weights and coverage reflect the curated
-  wordlist, hand-written fixtures, and the held-out gold set authored here.
+`nepglish_norm/bigram_context.py` loads
+`nepglish_norm/data/context_bigrams_v3.json` (6 D20 codes, 106 surface
+mappings, 354,005 bytes, SHA-256 `b3e458...`, CC BY-SA 4.0 derived
+statistics), trained from the training split only by
+`scripts/train_context_bigrams_v3.py`. It is deeply read-only, cached by
+resolved path + file fingerprint, and invoked only with
+`corpus_context=True` / `--corpus-context`. Decision rules (D28):
+
+1. **Contextual path:** candidates with Devanagari left/right/attached-neighbor
+   evidence compete on prior + log-count context score + a small spelling
+   bonus; non-top spelling-mapped candidates get an extra spelling bonus.
+   Top must lead by `MIN_MARGIN = 0.5`.
+2. **Surface-only fallback:** with no contextual evidence, an exact-spelling
+   mapping may select a candidate only if it is **not** the PVD top candidate
+   and beats the top candidate's prior by `MIN_MARGIN`. Thus `hoina` ->
+   `होइन` can resolve, while `ma` and `playlist ma save` stay unresolved rather
+   than guessing the majority-spelling `म`.
+3. Context choices may have PVD weight below 0.70 because their evidence is
+   contextual, not unigram; this is opt-in and measured separately.
+
+Example: `normalize("HK ma chu", corpus_context=True)` -> `HK मा छु`;
+`normalize("playlist ma save", corpus_context=True)` -> unchanged/unresolved;
+`normalize("pani ko bottle", pvd=corpus_pvd, corpus_context=True)` ->
+`पानी को bottle`.
+
+### 5.4 English wordlist (1,313 tokens)
+
+`nepglish_norm/data/english_wordlist.txt` = 951 FrequencyWords base tokens
+(CC-BY-SA-4.0) + 314 v1/v2 curated additions (MIT) + **48 v3 additions** from
+observed false-positive English conversions in the real-corpus training split
+(`data/wordlist_additions_v3.tsv`, SHA-256 `626676ea...`, per-token counts /
+conversion rules / FrequencyWords rank recorded). Curated additions are MIT;
+the collection inherits CC-BY-SA-4.0 via the base. Possessive forms
+(`Ram's`/`Ram’s`) are protected by a dedicated guard. Homographs `man` and
+`sun` stay in the list and are documented in LIMITATIONS.md.
+
+## 6. Real-corpus evaluation and D20 audit (v3)
+
+The frozen held-out fixture `tests/fixtures/heldout_real_v3.jsonl` (113 rows:
+40 clean Devanagari MIT, 11 pure English-heavy CC BY 4.0, 42 Latin CC BY 4.0,
+20 mixed CC BY 4.0; SHA-256 `ff43b568...`) comes from the SHA-256 holdout pool
+and was never used for PVD/context/wordlist training. The two extra Latin rows
+deterministically gap-fill GRN (`garana`) and MLE (`maile`) so all six D20
+codes have real-sentence audit evidence.
+
+**Important honesty boundary:** for the 51 clean Devanagari/English rows the
+frozen `expected` text equals the input, so `expected_subset` accuracy 1.0 is a
+**no-op preservation / English-protection check, not Romanized disambiguation
+accuracy** (`expected_subset_is_noop: true` in the report). The 62
+Latin/mixed rows have `expected: null` and are scored only for coverage,
+English FNR and idempotence.
+
+| Variant (threshold 0.70) | Gold Token Acc | Gold EM | Gold CER | Gold FNR | Real readiness honest cov | Real readiness FNR | Gold context-resolved |
+|---|---|---|---|---|---|---|---|
+| seed default (shipped) | **0.970414** | **0.871429** | **0.024714** | 0.0 | 0.352632 | 0.0 | 0 |
+| seed + curated context | 1.000000 | 1.000000 | 0.0 | 0.0 | 0.352632 | 0.0 | 10 |
+| seed + corpus context | 0.994083 | 0.971429 | 0.004219 | 0.0 | 0.352632 | 0.0 | 8 |
+| corpus PVD default | 0.928994 | 0.800000 | 0.069319 | 0.0 | 0.478947 | 0.0 | 0 |
+| corpus PVD + corpus context | 0.949704 | 0.842857 | 0.053044 | 0.0 | 0.475439 | 0.0 | 8 |
+
+Corpus PVD raises real-text token coverage (seed 201/715 resolved vs corpus 273,
+honest 0.352632 -> 0.478947) while remaining below seed accuracy on the
+synthetic gold fixture; seed remains the default. All variants keep English
+FNR at 0.0.
+
+**D20 collision audit on real held-out sentences** (report section
+`d20_collision_audit`, `heldout_coverage_complete: true`): M (7 rows/8
+occurrences; `corpus_context` resolves 7, leaves `playlist ma save` unresolved),
+HN (1: `Hoina` -> `होइन` under both context variants, not `हुन`), GRN (1:
+`garana`; corpus PVD confidently maps to `गर्न`), GRKO (1: `gareko`; seed
+context resolves `गरेको`), PNI (7: corpus PVD maps all 7 `pani` -> `पनि`;
+corpus context overrides the water/frequency case as demonstrated in unit
+tests), MLE (1: `maile`; seed context resolves `मैले`, corpus PVD leaves it
+below threshold). Full outputs and per-token decisions are in
+`benchmarks/v3_report.json`.
+
+## 7. Known limitations (summary of LIMITATIONS.md)
+
+- **Synthetic default PVD vs real corpus PVD:** the shipped default is still
+  the 866-entry synthetic seed. A real-corpus PVD (32,212 entries) is shipped
+  additively, but its frequency-share confidence is inflated by 3,759
+  singleton codes and majority-skewed homographs, and it underperforms the seed
+  on the gold fixture; it is not the default. Real held-out Romanized rows lack
+  gold canonical labels, so only coverage/FNR are measured there.
+- **Homophonic ambiguity & D20 collisions:** code collisions stay unresolved
+  below threshold on the default path. `pani` (`PNI`: `पनि`/`पानी` 0.55/0.45);
+  `ma` (`M`: `म`/`मा`/`ममा`); `malai`/`maile` (`MLE`); `garna`/`garen` (`GRN`);
+  `haina`/`hoina`/`huna`/`hun` (`HN`); `gareko`/`garieko` (`GRKO`).
+  `bhanne`/`bhane`/`banne` share `BNE` and the seed favours `भन्ने`.
+- **Context-dependent words:** default resolution is token-local. Opt-in
+  curated `--context` (SYNTHETIC cues) reaches 1.0 on gold; opt-in
+  `--corpus-context` is evidence-gated and conservative (0.994083 gold Token
+  Acc; no-context `ma` stays unresolved; noisy corpus bigrams can still err,
+  e.g. corpus context uses `होइन` spelling evidence over a noisy `हुन` bigram).
+  Neither is default.
+- **English word-boundary errors:** the English guard is a 1,313-token growable
+  list. English/Nepali homographs in the list (`man`, `sun`) stay Latin;
+  `male` remains outside the guard (a known homograph limitation). Words
+  outside the list fall through (usually kept unchanged as `pvd_miss`).
+- **Preeti:** heuristic detection (24 signatures, weak single-signature guard,
+  >=2 hits/100 chars, English ratio < 0.5); mixed-encoding documents and very
+  short fragments can be missed.
+- **Unicode repair:** curated 64-entry mojibake table (ambiguous characters
+  omitted); ZWJ removed everywhere (`गर्‍यो` -> `गर्यो`); matra reorder runs to
+  a fixpoint and collapses new duplicates.
+- **Speech bridge:** text-only; no ASR/TTS/audio models are bundled or run.
+  `post_asr_normalize` preserves a single space before `।`; `pre_tts_normalize`
+  blanks all `So/Sk/Sm/Sc` symbols by category. Audio round-trip checks are
+  skipped and explicitly reported as not performed when no local ASR/TTS
+  runtime is installed.
+- **Corpus licenses:** real-corpus PVD/context statistics are derived CC
+  BY-SA 4.0; SLR143 speech transcripts are CC BY-NC-SA 4.0 (evaluation-only,
+  raw files gitignored).
 
 Full list with examples is in [LIMITATIONS.md](LIMITATIONS.md).
 
-## 7. Tuning thresholds
+## 8. Tuning thresholds and constants
 
 Every numeric threshold is a named module constant; each has context, options,
 choice, rationale and revisit guidance in [DECISIONS.md](DECISIONS.md):
@@ -240,16 +384,20 @@ choice, rationale and revisit guidance in [DECISIONS.md](DECISIONS.md):
 |---|---|---|---|
 | `CONFIDENCE_THRESHOLD` | 0.70 | `normalize.py` | D16, D21 (sweep) |
 | `context_disambiguate` | False (opt-in) | `normalize.py`, CLI `--context` | D22 |
+| `corpus_context` | False (opt-in) | `normalize.py`, CLI `--corpus-context` | D28 |
+| `SURFACE_WEIGHT` / `SURFACE_NON_TOP_WEIGHT` / `SURFACE_FALLBACK_WEIGHT` | 0.05 / 0.5 / 0.15 | `bigram_context.py` | D28 |
+| `BIGRAM_WEIGHT` / `ATTACH_WEIGHT` / `PRIOR_WEIGHT` / `MIN_MARGIN` | 3.0 / 0.5 / 0.2 / 0.5 | `bigram_context.py` | D28 |
+| `MIN_BIGRAM_COUNT` / `MIN_CANDIDATE_TOTAL` | 3 / 500 | `bigram_context.py` | D28 |
 | `LONG_TEXT_THRESHOLD`, `CHUNK_SIZE` | 50,000 / 10,000 | `normalize.py` | D16 |
-| `MIN_SIGNATURE_HITS_PER_100_CHARS` | 2.0 | `preeti_convert.py` | D14 |
-| `MAX_ENGLISH_WORD_RATIO` | 0.5 | `preeti_convert.py` | D14 |
-| `PREETI_SIGNATURES` count | 24 | `preeti_convert.py` | D14 |
+| `MIN_SIGNATURE_HITS_PER_100_CHARS` / `MAX_ENGLISH_WORD_RATIO` | 2.0 / 0.5 | `preeti_convert.py` | D14 |
+| `WEAK_SIGNATURES` | 7 alpha pairs (`lz`, `ef`, ...) | `preeti_convert.py` | D14, D27 |
 | `MAX_CODE_LENGTH`, `FIRST_PART_LENGTH`, `LAST_PART_LENGTH` | 6, 4, 2 | `phonetic_code.py` | D15 |
 | final short-`a` trim rule | 1 symbol | `phonetic_code.py` rule 4b | D20 |
-| English wordlist size / cutoff | 1265 / rank-1000 base + curated | `data/english_wordlist.txt` | D6, D25 |
+| English wordlist size / cutoff | 1313 / rank-1000 base + curated | `data/english_wordlist.txt` | D6, D25, D27 |
 | `WEIGHT_DECIMALS` | 6 | `scripts/generate_seed_pvd.py`, `scripts/build_pvd_from_corpus.py` | D11, D23 |
+| `SPEECH_SYMBOL_CATEGORIES` | `So`, `Sk`, `Sm`, `Sc` | `speech_norm.py` | D29 |
 
-**Threshold sweep (D21, on the 70-row gold fixture):**
+**Threshold sweep (D21, on the 70-row gold fixture, default path):**
 
 | Threshold | Token Acc | Sentence EM | FNR | Raw cov | Honest cov | U (below / miss) |
 |---|---|---|---|---|---|---|
@@ -262,127 +410,150 @@ choice, rationale and revisit guidance in [DECISIONS.md](DECISIONS.md):
 exact sentence, but it starts auto-resolving ambiguous low-weight buckets
 (`malai` 0.518, `pani` 0.55, `gareko` 0.566) where wrong picks occur (`pani ->
 पनि` in `pani ko bottle`, `gareko -> गरिएको` in `maile gareko ho`). 0.70 sits
-on the stable 0.60–0.85 plateau with zero false normalization, preserves the
-v1 "never guess below threshold" contract and A4/`pani` behaviour, and is the
-default. Raise to reduce wrong replacements; lower only with corpus evidence.
+on the stable 0.60–0.85 plateau with zero false normalization and is the
+default. The v3 report also includes a corpus-PVD threshold sweep.
 
-## 8. Benchmark results
+## 9. Benchmark results
 
-Three separate measurements, produced by `python scripts/benchmark_v2.py` and
-saved to `benchmarks/v2_report.json` (accuracy + coverage + threshold sweep +
-latency are not blended into one score). The v1 baseline
-(`benchmarks/v1_baseline.json`) was measured by running the same harness
-against v1 commit `99237ce` in a detached git worktree.
+All numbers below are reproduced by
+`python scripts/benchmark_v2.py` / `python scripts/benchmark_v3.py` /
+`python scripts/eval_speech_v3.py` and saved to `benchmarks/v2_report.json`,
+`benchmarks/v3_report.json`, and `benchmarks/speech_v3.json`. Speed, coverage,
+accuracy, real-corpus and speech measurements are kept separate (no blended
+vanity score). The frozen v1 baseline (`benchmarks/v1_baseline.json`) was
+measured with the same harness against commit `99237ce`.
 
-**Definitions (fixed for v1/v2, documented in the report):** evaluation token
-unit = `[\u0900-\u097f]+|[A-Za-z0-9]+(?:['’][A-Za-z0-9]+)*|[^\s]` (independent
-of the package tokenizer); Token Accuracy = exact matched eval tokens / ref
-tokens (micro); WER = eval-token edit distance / ref tokens; CER = character
-Levenshtein / ref chars; Sentence EM = exact text rows / rows;
-False-Normalization Rate (FNR) = reference English tokens (in reference
-wordlist) missing from the actual Latin multiset / total reference English
+**Definitions (fixed for v1/v2/v3):** evaluation token unit =
+`[\u0900-\u097f]+|[A-Za-z0-9]+(?:['’][A-Za-z0-9]+)*|[^\s]`; Token Accuracy =
+exact matched eval tokens / ref tokens (micro DP); WER = eval-token edit
+distance / ref tokens; CER = character Levenshtein / ref chars; Sentence EM =
+exact expected rows / expected rows; False-Normalization Rate (FNR) = reference
+English tokens missing from the actual Latin multiset / total reference English
 tokens; Coverage T/E/R/U is counted from `NormalizationResult.replacements`
-(with U split into below-threshold and PVD-miss).
+(U split below-threshold / PVD-miss; raw = R/T, honest = R/(T−E)).
 
-**v1 vs v2 delta (same gold fixture, default unigram path, same v2 wordlist as
-reference classifier):**
+### 9.1 v1 -> v2 -> v3 delta (default path; same gold fixture + 1000-sentence latency fixture)
 
-| Metric | v1 (`99237ce`) | v2 (default) | Delta |
-|---|---|---|---|
-| Token Accuracy | 0.964497 | **0.970414** | +0.005917 |
-| Sentence Exact-Match Rate | 0.857143 (60/70) | **0.871429 (61/70)** | +0.014286 |
-| CER | 0.030741 | **0.024714** | −0.006027 |
-| WER | 0.035503 | **0.029586** | −0.005917 |
-| False-Normalization Rate | 0.016000 | **0.000000** | −0.016000 |
-| Gold coverage T / E / R / U | 199 / 101 / 62 / 36 | 195 / 125 / 60 / 10 | E +24, U −26 |
-| Gold honest coverage R/(T−E) | 0.632653 | **0.857143** | +0.224490 |
-| 50-sentence mixed honest coverage | 0.895954 | **0.907514** | +0.011560 |
-| Latency mean ms/100 chars | 0.287861 | 0.248657 | −0.039204 |
-| Latency p50 ms/100 chars | 0.266848 | 0.233694 | −0.033154 |
-| Latency p95 ms/100 chars | 0.400700 | 0.360708 | −0.039992 |
-| Latency p99 ms/100 chars | 0.491893 | 0.467491 | −0.024402 |
-
-**Accuracy, v2 by category (default path; 70 held-out rows, never used to build
-the PVD):** mixed chat token acc 0.8734 / sentence EM 0.55 (20 rows; ambiguity
-rows intentionally left unresolved by default); English-heavy 1.0 / 1.0 (15
-rows, FNR 0.0); clean Devanagari 1.0 / 1.0 (15); Preeti 1.0 / 1.0 (10); broken
-Unicode/mojibake 1.0 / 1.0 (10). Overall Token Accuracy 0.970414, Sentence EM
-0.871429, CER 0.024714, WER 0.029586, FNR 0.000000.
-
-**Opt-in context tie-breaker (D22, not default):** with
-`context_disambiguate=True` on the same gold set, Token Accuracy becomes
-**1.000000**, Sentence EM **1.000000**, CER/WER **0.0**, FNR **0.0**; 10
-below-threshold tokens move to rule `context`. The gain is real on this curated
-gold fixture but the cues are hand-authored synthetic rules, so the default
-stays the faster unigram path.
-
-**Latency (v2, default path, `tests/fixtures/benchmark_1000.txt`, 1000
-sentences, mean 114.64 chars, 100 warm-up sentences, 5 runs, pooled
-per-sentence `perf_counter` samples, linear-interpolated percentiles):**
-
-| Unit | Mean | p50 | p95 | p99 |
+| Metric | v1 (`99237ce`) | v2 (`7cbe6ff`) | v3 (default) | v2 -> v3 |
 |---|---|---|---|---|
-| ms / 100 chars | **0.248657** | 0.233694 | 0.360708 | 0.467491 |
-| ms / sentence | **0.284774** | 0.267350 | 0.412105 | 0.532004 |
+| Token Accuracy | 0.964497 | 0.970414 | **0.970414** | 0.0 |
+| Sentence Exact-Match Rate | 0.857143 (60/70) | 0.871429 (61/70) | **0.871429** | 0.0 |
+| CER | 0.030741 | 0.024714 | **0.024714** | 0.0 |
+| WER | 0.035503 | 0.029586 | **0.029586** | 0.0 |
+| False-Normalization Rate | 0.016000 | 0.000000 | **0.000000** | 0.0 |
+| Gold coverage T / E / R / U | 199 / 101 / 62 / 36 | 195 / 125 / 60 / 10 | **195 / 125 / 60 / 10** | 0 |
+| Gold honest coverage R/(T−E) | 0.632653 | 0.857143 | **0.857143** | 0.0 |
+| 50-sentence mixed honest coverage | 0.895954 | 0.907514 (v2 wordlist) | **0.905028** (1313 wordlist) | −0.002486 |
+| Wordlist tokens | 1009 | 1265 | **1313** | +48 |
+| Seed PVD entries / codes | 866 / 763 (v1 codec) | 866 / 735 | **866 / 735** | 0 |
+| Corpus PVD entries / codes | n/a | n/a | **32,212 / 9,685** (additive, not default) | new |
+| Latency ms/100 chars mean | 0.287861 | 0.248657 | **0.175035** | −0.073622 |
+| Latency ms/100 chars p50 | 0.266848 | 0.233694 | **0.170000** | −0.063694 |
+| Latency ms/100 chars p95 | 0.400700 | 0.360708 | **0.216770** | −0.143938 |
+| Latency ms/100 chars p99 | 0.491893 | 0.467491 | **0.253537** | −0.213954 |
 
-Batch mean: 285.64 ms per 1000-sentence pass (5 runs: 0.235897, 0.268431,
-0.242589, 0.244113, 0.252257 mean ms/100 chars). Environment: CPython 3.14.0,
-Windows 11 (`Windows-11-10.0.26300-SP0`), AMD64 (AMD64 Family 25 Model 117
-Stepping 2, AuthenticAMD), 16 logical CPUs. Latency is hardware-dependent; the
-test assertion remains < 2.0 ms/100 chars.
+The v3 default accuracy/coverage is intentionally unchanged from v2 (the seed
+PVD and threshold are frozen); v3 improvements are in Unicode repair
+idempotence, Preeti false-positive handling, real-corpus assets, speech bridge,
+held-out real evaluation, and English-guard coverage. Latency is
+machine-dependent and measured fresh in each run (same method as v2:
+`benchmark_1000.txt`, 100 warm-up sentences, 5 runs, pooled per-sentence
+`perf_counter`, linear percentiles; CPython 3.14.0, Windows 11, AMD64, 16
+logical CPUs). v3 opt-in latency (mean ms/100 chars): seed default 0.174525;
+seed + curated context 0.178565; seed + corpus context 0.513075 (model cached
+after first load); corpus PVD default 0.190389. v3 ms/sentence mean 0.200471,
+p50 0.194500, p95 0.250705, p99 0.290509.
 
-### Quality gates
+**Accuracy by category, v3 default (70 gold rows, never used to build the
+PVD):** mixed chat Token Acc 0.873418 / EM 0.55 / CER 0.114206 (20 rows;
+ambiguity rows intentionally unresolved by default); English-heavy 1.0 / 1.0
+(15, FNR 0.0); clean Devanagari 1.0 / 1.0 (15); Preeti 1.0 / 1.0 (10); broken
+Unicode/mojibake 1.0 / 1.0 (10). Overall Token Accuracy **0.970414**, Sentence
+EM **0.871429**, CER **0.024714**, WER **0.029586**, FNR **0.000000**.
 
-- `python -m pytest` — **461 passed, 0 failed, 0 skipped/xfailed** (v2):
-  per-module unit tests, acceptance A1–A8, corpus-ingestion, context, CLI,
-  v2 gold/benchmark tests, benchmark tests.
-- Coverage: **94% statement+branch total**; `__init__` 100%, `__main__` 100%,
-  `cli` 95% (>=70 requirement), `normalize` 91%, `phonetic_code` 100%,
-  `preeti_convert` 91%, `tokenizer` 94%, `unicode_repair` 95%,
+**Opt-in context variants on gold / real held-out:** see the table in section 6
+and `benchmarks/v3_report.json` (`accuracy.variants`,
+`real_corpus_evaluation.heldout_real`). The shipped default remains the seed
+PVD with context scoring off.
+
+### 9.2 Speech bridge results (`benchmarks/speech_v3.json`)
+
+Real transcripts: **SLR143** 675 rows (109 male, 566 female; CC BY-NC-SA 4.0,
+evaluation-only) and the **SLR54 held-out split** 595 rows (CC BY-SA 4.0,
+never used in PVD training). No local ASR/TTS runtime (`whisper`,
+`faster-whisper`, `piper`, `espeak-ng`) is installed, so the audio round-trip
+is **not performed** and no audio metrics are claimed; all results below are
+text-side, with the synthetic noise section clearly labeled.
+
+| Check | Rows | Result |
+|---|---:|---|
+| SLR143 `post_asr_normalize` drift vs raw transcript | 675 | CER 0.000633, WER 0.000320, unchanged 95.85%, idempotence 100%, FNR 0.0 |
+| SLR143 issue cleanup | 675 | double spaces 5 -> 0, space before ASCII punct 22 -> 0, ZWJ 1 -> 0, `danda_double_space` 1 -> 0; single space before `।` (267) and valid ZWNJ-after-virama (39) preserved |
+| SLR54 held-out `post_asr_normalize` drift vs raw | 595 | CER 0.000283, WER 0.005239, unchanged 99.50%, idempotence 100%, FNR 0.0; 3 ZWJ rows fixed |
+| Synthetic ASR-style noise (clearly synthetic, not real ASR) | 100 clean SLR143 rows | raw noise CER 0.111776 / WER 0.330692 -> normalized CER 0.0 / WER 0.0, exact recovery 100% |
+| `pre_tts_normalize` gold mixed+English FNR | 35 | FNR 0.0 (123 English tokens), base-normalize Token Acc 0.953271 (speech-specific digit/time rewrites scored separately) |
+| `pre_tts_normalize` 50-sentence mixed fixture | 50 | honest coverage 0.905028, FNR 0.0, idempotence 100% |
+| `pre_tts_normalize` held-out real Latin/mixed | 62 | honest coverage 0.352632 (201/715 resolved), unresolved 369, FNR 0.0, idempotence 100% |
+| Labeled feature probes | 8 | 8/8 pass (times, ₹, digits, emoji/symbols, Preeti, ZWJ, contractions, newlines) |
+| Readiness before/after pairs | 40 post-ASR + 44 pre-TTS | included in `benchmarks/speech_v3.json` |
+
+### 9.3 Quality gates (v3)
+
+- `python -m pytest` — **537 passed, 0 failed, 0 skipped/xfailed**.
+- Coverage: **95% statement+branch total**; per module: `__init__` 100%,
+  `__main__` 100%, `bigram_context` 97%, `cli` 95% (>=70 requirement),
+  `normalize` 91%, `phonetic_code` 100%, `preeti_convert` 100%,
+  `speech_norm` 100%, `tokenizer` 94%, `unicode_repair` 95%,
   `variant_dictionary` 92%.
-- `python -m mypy` — strict, clean over 13 source files (package + scripts).
+- `python -m mypy nepglish_norm scripts` — strict, clean over 23 source files.
 - `python -m ruff check .` — clean (E, F, W, I, B, UP; line length 100).
+- `git status` — clean working tree; all reports/fixtures/provenance committed.
 
-## 9. License and data provenance
+## 10. License and data provenance
 
-- **Code:** MIT (`LICENSE`). **Package version:** 0.2.0 (v1 was 0.1.0).
-- **`nepglish_norm/data/english_wordlist.txt`:** **1,265 tokens** = 951 base
+- **Code:** MIT (`LICENSE`). **Package version:** 0.3.0 (v1 0.1.0, v2 0.2.0).
+  Full external-data provenance, URLs, licenses, row counts and SHA-256
+  digests: [data/raw/PROVENANCE.md](data/raw/PROVENANCE.md).
+- **`nepglish_norm/data/english_wordlist.txt`:** **1,313 tokens** = 951 base
   tokens from [hermitdave/FrequencyWords](https://github.com/hermitdave/FrequencyWords)
   `content/2018/en/en_50k.txt` (OpenSubtitles 2018; content **CC-BY-SA-4.0**,
-  repo code MIT; filtered with documented blocklist) + 314 project-curated
-  additions (v1 58 finance/daily words + v2 256 additions: 39 English
-  contractions such as `don't`/`it's`/`can't` and 217 domain terms for
-  banking/fintech/daily/tech, including `received`, `request`,
-  `delivered`, `friday`). Curated additions are released under MIT; the
-  collection as a whole inherits CC-BY-SA-4.0 because it includes the base.
-  Growable by appending lowercase tokens (internal apostrophes allowed);
-  loader skips `#` comments/blank lines. Homographs `man` and `sun` remain in
-  the list and are documented in LIMITATIONS.md (regression-tested).
-- **`nepglish_norm/data/seed_pvd.json`:** **SYNTHETIC** — deterministic output
-  of `scripts/generate_seed_pvd.py` from `scripts/seed_words.tsv` (859
-  hand-curated words: 539 function + 320 content; MIT output of this project;
-  regenerated after D20: 866 entries / 735 codes). Not corpus-derived; the
-  file's `source` says `SYNTHETIC — replace with corpus data before production
-  use`.
-- **`nepglish_norm/data/context_cues.json`:** **SYNTHETIC** hand-curated
-  surface/bigram cues for opt-in context disambiguation (D22), MIT; not
-  corpus-derived; disabled by default.
-- **`tests/fixtures/sample_corpus.jsonl`:** clearly labeled **TEST FIXTURE
-  (SYNTHETIC — NOT A REAL CORPUS)**, CC0-1.0, only for testing
-  `scripts/build_pvd_from_corpus.py`; never shipped as a real PVD.
-- **`tests/fixtures/gold_eval_v2.jsonl`:** 70 held-out rows authored for v2
-  evaluation (`mixed_chat` 20, `english_heavy` 15, `clean_devanagari` 15,
-  `preeti` 10, `broken_unicode` 10); never used to build the PVD. Preeti rows
-  were generated with shuddha 0.1.1 `unicode_to_preeti` (MIT) from documented
-  Unicode sentences. `tests/fixtures/benchmark_1000.txt` (1000 sentences, mean
-  114.64 chars) is unchanged from v1 and separate from the 50-sentence A5 set.
+  repo code MIT; filtered with documented blocklist) + 314 v1/v2 project-curated
+  additions + **48 v3 additions** in `data/wordlist_additions_v3.tsv`
+  (SHA-256 `626676ea470f0367bdf2717170d9bf2f685861e76e46091d6334df0a39b664b9`,
+  observed false-positive conversions in the real-corpus training split,
+  FrequencyWords-ranked, per-token counts/rules). Curated additions are MIT;
+  the collection inherits CC-BY-SA-4.0 via the base. Homographs `man`/`sun`
+  remain and are documented in LIMITATIONS.md.
+- **`nepglish_norm/data/seed_pvd.json`:** **SYNTHETIC** (866 entries / 735
+  codes; 859 hand-curated words; MIT output of this project) — still the
+  package default.
+- **`nepglish_norm/data/context_cues.json`:** **SYNTHETIC** hand-curated cues
+  for opt-in curated context (D22), MIT; disabled by default.
+- **`data/pvd_corpus_v3.json`:** real-corpus PVD, **CC BY-SA 4.0** derived
+  frequency data (32,212 entries / 9,685 codes; sources: Boredoom17/Nepali-Corpus
+  [IRIISNEPAL MIT, Nepali Wikipedia CC BY-SA 4.0, YouTube comments CC BY 4.0],
+  OpenSLR SLR54 CC BY-SA 4.0, Brihat Sabdakosh MIT); additive, not default.
+- **`nepglish_norm/data/context_bigrams_v3.json`:** real-corpus bigram/surface
+  statistics (CC BY-SA 4.0 derived; trained on non-holdout rows only).
+- **`tests/fixtures/heldout_real_v3.jsonl`:** frozen held-out real sample
+  (113 rows; SHA-256 `ff43b568afea07edc162bc48b56a250f8d672f7db67b8029c4777dc1117e2970`;
+  40 Devanagari rows MIT/IRIISNEPAL via Boredoom17, 73 Latin/mixed/English rows
+  CC BY 4.0/YouTube via Boredoom17; attribution in PROVENANCE). `expected` is
+  null for Latin/mixed rows.
+- **`tests/fixtures/gold_eval_v2.jsonl`:** 70 authored held-out rows for v2/v3
+  evaluation; never used to build the PVD. `tests/fixtures/sample_corpus.jsonl`
+  is a clearly labeled **TEST FIXTURE (SYNTHETIC — NOT A REAL CORPUS)**, CC0-1.0.
+- **Speech data:** OpenSLR **SLR143** archive/transcripts are **CC BY-NC-SA
+  4.0** (evaluation-only, not for commercial redistribution; raw archive and
+  WAVs stay under gitignored `data/raw/speech/`; only transcript TSVs are
+  extracted for evaluation). OpenSLR **SLR54** transcripts are CC BY-SA 4.0
+  (Google). No audio is committed or redistributed.
 - **Preeti conversion:** delegated to
-  [shuddha](https://github.com/AnmolAdhikari/shuddha) 0.1.1 (MIT). The 10
-  `PREETI_CASES`, 10 v2 messy regression cases, and 3 public samples (`g]kfn`,
-  `sf7df08"`, `lzIff dGqfno`) derive from shuddha's public mapping/README/tests.
-- **Reports:** `benchmarks/v2_report.json` (v2 accuracy/coverage/sweep/latency)
-  and `benchmarks/v1_baseline.json` (v1 `99237ce` measured with the same
-  harness in a detached worktree). No real corpus files exist in `data/raw/`.
+  [shuddha](https://github.com/AnmolAdhikari/shuddha) 0.1.1 (MIT). All raw
+  corpus/speech files stay gitignored; derived committed artifacts and hashes
+  are listed in PROVENANCE.
+- **Reports:** `benchmarks/v1_baseline.json`, `benchmarks/v2_report.json`,
+  `benchmarks/v3_report.json`, `benchmarks/speech_v3.json`.
 - **Dev/test tooling pinned:** `pytest==9.0.3`, `pytest-benchmark==5.3.1`,
   `pytest-cov==7.1.0`, `mypy==2.5.0`, `ruff==0.17.8`; `NepaliKit` intentionally
   omitted (D4).
