@@ -10,3 +10,8 @@ htmlcov/
 build/
 dist/
 .venv/
+.benchmarks/
+
+# Local real-corpus intake: keep the README, ignore data files.
+data/raw/*
+!data/raw/README.md
