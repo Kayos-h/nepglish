@@ -72,6 +72,14 @@ EVAL_TOKEN_RE = re.compile(r"[\u0900-\u097f]+|[A-Za-z0-9]+(?:['\u2019][A-Za-z0-9
 LATIN_ALPHA_RE = re.compile(r"[A-Za-z]")
 
 
+def _display_path(path: Path) -> str:
+    """Return a repo-relative path string when possible for portable reports."""
+    try:
+        return str(path.resolve().relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
 @dataclass
 class _Accumulator:
     """Mutable micro-averaged counts for one evaluation slice."""
@@ -637,7 +645,7 @@ def build_report(
         "environment": _environment(),
         "inputs": {
             "gold_eval": {
-                "path": str(gold_path),
+                "path": _display_path(gold_path),
                 "rows": len(gold_rows),
                 "categories": {
                     category: sum(1 for row in gold_rows if row["category"] == category)
@@ -646,12 +654,12 @@ def build_report(
                 "used_to_build_pvd": False,
             },
             "benchmark_sentences": {
-                "path": str(benchmark_path),
+                "path": _display_path(benchmark_path),
                 "sentences": len(benchmark_sentences),
             },
-            "mixed_50": {"path": str(mixed_50_path), "rows": len(mixed_rows)},
+            "mixed_50": {"path": _display_path(mixed_50_path), "rows": len(mixed_rows)},
             "reference_english_wordlist": {
-                "path": str(wordlist_path),
+                "path": _display_path(wordlist_path),
                 "words": len(wordlist),
                 "sha256": hashlib.sha256(wordlist_path.read_bytes()).hexdigest(),
             },
@@ -685,7 +693,7 @@ def build_report(
         "latency": latency,
         "pvd": _pvd_info(),
         "wordlist": {
-            "reference_path": str(wordlist_path),
+            "reference_path": _display_path(wordlist_path),
             "reference_words": len(wordlist),
         },
     }

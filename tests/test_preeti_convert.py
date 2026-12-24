@@ -90,3 +90,54 @@ def test_missing_shuddha_raises_clear_import_error(monkeypatch: pytest.MonkeyPat
     monkeypatch.setitem(sys.modules, "shuddha", None)
     with pytest.raises(ImportError, match="shuddha"):
         preeti_to_unicode("g]kfn")
+
+
+# Messy real-world Preeti regression cases, each generated with shuddha 0.1.1
+# unicode_to_preeti from the documented Unicode sentence (same provenance as
+# PREETI_CASES): conjuncts, reph, short-i, ru/ri signs, digits, danda, and the
+# special Preeti glyphs k|, ¿, {, |, F.
+MESSY_PREETI_CASES: list[tuple[str, str]] = [
+    ("d]/f] gfd s[i0f xf]", "मेरो नाम कृष्ण हो"),
+    ("pgsf] efp slt xf]<", "उनको भाउ कति हो?"),
+    (";+:yf btf{ ug'{xf]:.", "संस्था दर्ता गर्नुहोस्।"),
+    ("?k}ofF @%) hDdf ug'{xf]:.", "रुपैयाँ २५० जम्मा गर्नुहोस्।"),
+    (">LdtL ;Ltf kf}8]n", "श्रीमती सीता पौडेल"),
+    ("O{d]n k7fpg'xf]:.", "ईमेल पठाउनुहोस्।"),
+    ("pxfF cfpg'x'G5.", "उहाँ आउनुहुन्छ।"),
+    ("6|flkms lgod kfngf ug'{xf]:.", "ट्राफिक नियम पालना गर्नुहोस्।"),
+    ("s[kof k|ltlqmof lbg'xf]:.", "कृपया प्रतिक्रिया दिनुहोस्।"),
+    ("¿k}ofF art ug'{xf]:.", "रूपैयाँ बचत गर्नुहोस्।"),
+]
+
+
+@pytest.mark.parametrize(("preeti", "expected"), MESSY_PREETI_CASES)
+def test_messy_real_world_preeti_regressions(preeti: str, expected: str) -> None:
+    assert is_preeti(preeti) is True
+    assert preeti_to_unicode(preeti) == expected
+    assert is_preeti(expected) is False
+
+
+def test_preeti_signature_set_covers_special_glyphs() -> None:
+    from nepglish_norm.preeti_convert import PREETI_SIGNATURES
+
+    assert len(PREETI_SIGNATURES) == 24
+    corpus = " ".join(
+        [preeti for preeti, _, _ in PREETI_CASES]
+        + [preeti for preeti, _ in PUBLIC_PREETI_SAMPLES]
+        + [preeti for preeti, _ in MESSY_PREETI_CASES]
+    )
+    for signature in ("k|", "\u00bf", "|", "{", "}", "]", "\\"):
+        assert signature in PREETI_SIGNATURES
+    for signature in ("k|", "\u00bf", "|", "{", "}", "]"):
+        assert signature in corpus
+
+
+def test_messy_preeti_false_positive_guard_on_english_with_ef() -> None:
+    # "before", "left" and "self" contain the 'ef' signature substring; the
+    # English-word-ratio guard must keep them classified as English.
+    for sentence in (
+        "Please check the invoice before Friday.",
+        "The left side has a self service counter.",
+        "Kindly share the refund statement before noon.",
+    ):
+        assert is_preeti(sentence) is False

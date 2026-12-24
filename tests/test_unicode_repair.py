@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from nepglish_norm.unicode_repair import RepairEvent, repair_unicode
+from nepglish_norm.unicode_repair import _MOJIBAKE_MAP, RepairEvent, repair_unicode
 from tests.helpers import BROKEN_UNICODE_CASES
 
 
@@ -116,3 +116,85 @@ def test_nfc_event_reports_whole_string_rule() -> None:
 
 def test_empty_string_returns_empty_and_no_events() -> None:
     assert repair_unicode("") == ("", [])
+
+
+def test_zwj_removed_in_valid_nepali_form_garyo_is_documented_behavior() -> None:
+    # Valid Nepali orthography sometimes uses ZWJ (e.g. गर्‍यो). The brief's
+    # rule 4 removes ZWJ everywhere, so the expected v2 behavior is गर्यो.
+    text = "\u0917\u0930\u094d\u200d\u092f\u094b"  # गर्‍यो (with ZWJ)
+    repaired, events = repair_unicode(text)
+    assert repaired == "\u0917\u0930\u094d\u092f\u094b"  # गर्यो
+    assert len(events) == 1
+    assert events[0].rule == "zwj_remove"
+    assert events[0].original == "\u200d"
+    assert events[0].repaired == ""
+    assert events[0].offset == 3
+    assert repair_unicode(repaired) == (repaired, [])
+
+
+def test_zwj_edge_cases_between_devanagari_and_after_zwnj() -> None:
+    repaired, events = repair_unicode("\u092d\u090f\u0928\u200d\u092d\u0928\u0947")
+    assert repaired == "\u092d\u090f\u0928\u092d\u0928\u0947"
+    assert [event.rule for event in events] == ["zwj_remove"]
+
+    repaired_run, events_run = repair_unicode("\u0915\u200d\u200d\u0937")
+    assert repaired_run == "\u0915\u0937"
+    assert events_run[0].original == "\u200d\u200d"
+    assert events_run[0].offset == 1
+
+    # ZWJ removed first, then the legitimate ZWNJ after virama is preserved.
+    repaired_mixed, events_mixed = repair_unicode("\u0915\u094d\u200c\u200d\u0937")
+    assert repaired_mixed == "\u0915\u094d\u200c\u0937"
+    assert [event.rule for event in events_mixed] == ["zwj_remove"]
+
+
+def test_all_curated_mojibake_entries_are_covered_and_unique() -> None:
+    assert len(_MOJIBAKE_MAP) == 64
+    assert all(len(key) == 3 for key in _MOJIBAKE_MAP)
+    for key, value in _MOJIBAKE_MAP.items():
+        repaired, events = repair_unicode(key)
+        assert repaired == value
+        assert [event.rule for event in events] == ["mojibake_fix"]
+        assert events[0].original == key
+        assert events[0].offset == 0
+
+
+@pytest.mark.parametrize(
+    ("mojibake", "expected"),
+    [
+        (
+            "\xe0\xa4\u2022\xe0\xa4\xbf\xe0\xa4\xa4\xe0\xa4\xbe\xe0\xa4\xac",
+            "किताब",
+        ),
+        ("\xe0\xa4\xac\xe0\xa4\u0153\xe0\xa4\xbe\xe0\xa4\xb0", "बजार"),
+        ("\xe0\xa4\u0161\xe0\xa5\u2021\xe0\xa4\u2022", "चेक"),
+        ("\xe0\xa4\xab\xe0\xa5\u2039\xe0\xa4\xa8", "फोन"),
+        ("\xe0\xa4\u2014\xe0\xa4\xbe\xe0\xa4\xa1\xe0\xa5\u20ac", "गाडी"),
+        (
+            "\xe0\xa4\u2022\xe0\xa4\xbf\xe0\xa4\xa4\xe0\xa4\xbe\xe0\xa4\xac "
+            "\xe0\xa4\xb0 \xe0\xa4\u0161\xe0\xa5\u2021\xe0\xa4\u2022",
+            "किताब र चेक",
+        ),
+        ("\xe0\xa5\xab\xe0\xa5\xa6\xe0\xa5\xa6\xe0\xa5\xa6", "५०००"),
+        (
+            "\xe0\xa4\u2020\xe0\xa4\u0153 \xe0\xa4\xac\xe0\xa4\u0153\xe0\xa4\xbe"
+            "\xe0\xa4\xb0\xe0\xa5\xa4",
+            "आज बजार।",
+        ),
+    ],
+)
+def test_mojibake_regression_sequences(mojibake: str, expected: str) -> None:
+    repaired, events = repair_unicode(mojibake)
+    assert repaired == expected
+    assert events
+    assert all(event.rule == "mojibake_fix" for event in events)
+
+
+def test_unmapped_ambiguous_mojibake_is_left_alone() -> None:
+    # Characters whose UTF-8 bytes hit cp1252-undefined bytes (ए, ऐ, झ, ु, ँ, ्)
+    # are intentionally omitted from the curated table; replacement-char forms
+    # stay untouched instead of guessing.
+    for text in ("\u00e0\u00a4\ufffd", "\u00e0\u00a4\u008f"):
+        repaired, events = repair_unicode(text)
+        assert repaired == text
+        assert events == []

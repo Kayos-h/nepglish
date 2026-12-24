@@ -13,7 +13,7 @@
   },
   "inputs": {
     "gold_eval": {
-      "path": "C:\\Users\\Nitro\\Desktop\\nep_englsih\\tests\\fixtures\\gold_eval_v2.jsonl",
+      "path": "tests\\fixtures\\gold_eval_v2.jsonl",
       "rows": 70,
       "categories": {
         "mixed_chat": 20,
@@ -25,15 +25,15 @@
       "used_to_build_pvd": false
     },
     "benchmark_sentences": {
-      "path": "C:\\Users\\Nitro\\Desktop\\nep_englsih\\tests\\fixtures\\benchmark_1000.txt",
+      "path": "tests\\fixtures\\benchmark_1000.txt",
       "sentences": 1000
     },
     "mixed_50": {
-      "path": "C:\\Users\\Nitro\\Desktop\\nep_englsih\\tests\\fixtures\\mixed_sentences_50.txt",
+      "path": "tests\\fixtures\\mixed_sentences_50.txt",
       "rows": 50
     },
     "reference_english_wordlist": {
-      "path": "C:\\Users\\Nitro\\Desktop\\nep_englsih\\nepglish_norm\\data\\english_wordlist.txt",
+      "path": "nepglish_norm\\data\\english_wordlist.txt",
       "words": 1261,
       "sha256": "c2f1efd1e92632b3bd80f753d14a48bada3e6f0177a56a6fd6e39288c535ee06"
     }
@@ -482,31 +482,31 @@
       "path": "default unigram normalize() (context_disambiguate=False)"
     },
     "ms_per_100_chars": {
-      "mean": 0.250297,
-      "p50": 0.232863,
-      "p95": 0.363531,
-      "p99": 0.437807
+      "mean": 0.268763,
+      "p50": 0.245727,
+      "p95": 0.392814,
+      "p99": 0.490083
     },
     "ms_per_sentence": {
-      "mean": 0.28665,
-      "p50": 0.2676,
-      "p95": 0.419805,
-      "p99": 0.504207
+      "mean": 0.307763,
+      "p50": 0.28195,
+      "p95": 0.448205,
+      "p99": 0.558036
     },
     "per_run_mean_ms_per_100_chars": [
-      0.253369,
-      0.251428,
-      0.250101,
-      0.246869,
-      0.249716
+      0.248764,
+      0.271322,
+      0.297101,
+      0.254022,
+      0.272604
     ],
-    "batch_mean_ms": 287.445,
+    "batch_mean_ms": 308.76,
     "batch_runs_ms": [
-      290.956,
-      288.858,
-      287.183,
-      283.45,
-      286.78
+      285.82,
+      311.698,
+      341.336,
+      291.772,
+      313.173
     ]
   },
   "pvd": {
@@ -526,7 +526,7 @@
     }
   },
   "wordlist": {
-    "reference_path": "C:\\Users\\Nitro\\Desktop\\nep_englsih\\nepglish_norm\\data\\english_wordlist.txt",
+    "reference_path": "nepglish_norm\\data\\english_wordlist.txt",
     "reference_words": 1261
   },
   "v1_baseline": {
@@ -544,7 +544,7 @@
     },
     "inputs": {
       "gold_eval": {
-        "path": "C:\\Users\\Nitro\\Desktop\\nep_englsih\\tests\\fixtures\\gold_eval_v2.jsonl",
+        "path": "tests\\fixtures\\gold_eval_v2.jsonl",
         "rows": 70,
         "categories": {
           "mixed_chat": 20,
@@ -556,15 +556,15 @@
         "used_to_build_pvd": false
       },
       "benchmark_sentences": {
-        "path": "C:\\Users\\Nitro\\Desktop\\nep_englsih\\tests\\fixtures\\benchmark_1000.txt",
+        "path": "tests\\fixtures\\benchmark_1000.txt",
         "sentences": 1000
       },
       "mixed_50": {
-        "path": "C:\\Users\\Nitro\\Desktop\\nep_englsih\\tests\\fixtures\\mixed_sentences_50.txt",
+        "path": "tests\\fixtures\\mixed_sentences_50.txt",
         "rows": 50
       },
       "reference_english_wordlist": {
-        "path": "C:\\Users\\Nitro\\Desktop\\nep_englsih\\nepglish_norm\\data\\english_wordlist.txt",
+        "path": "nepglish_norm\\data\\english_wordlist.txt",
         "words": 1261,
         "sha256": "c2f1efd1e92632b3bd80f753d14a48bada3e6f0177a56a6fd6e39288c535ee06"
       }
@@ -872,31 +872,31 @@
         "path": "default unigram normalize() (context_disambiguate=False)"
       },
       "ms_per_100_chars": {
-        "mean": 0.276726,
-        "p50": 0.248333,
-        "p95": 0.418391,
-        "p99": 0.534137
+        "mean": 0.267231,
+        "p50": 0.24974,
+        "p95": 0.389637,
+        "p99": 0.470748
       },
       "ms_per_sentence": {
-        "mean": 0.316831,
-        "p50": 0.2856,
-        "p95": 0.4775,
-        "p99": 0.611007
+        "mean": 0.306098,
+        "p50": 0.286,
+        "p95": 0.448625,
+        "p99": 0.543611
       },
       "per_run_mean_ms_per_100_chars": [
-        0.275218,
-        0.308936,
-        0.300972,
-        0.252708,
-        0.245794
+        0.267265,
+        0.274562,
+        0.283932,
+        0.260908,
+        0.249489
       ],
-      "batch_mean_ms": 318.061,
+      "batch_mean_ms": 307.198,
       "batch_runs_ms": [
-        316.308,
-        355.391,
-        345.913,
-        290.353,
-        282.337
+        307.274,
+        315.986,
+        326.456,
+        299.609,
+        286.665
       ]
     },
     "pvd": {
@@ -916,11 +916,494 @@
       }
     },
     "wordlist": {
-      "reference_path": "C:\\Users\\Nitro\\Desktop\\nep_englsih\\nepglish_norm\\data\\english_wordlist.txt",
+      "reference_path": "nepglish_norm\\data\\english_wordlist.txt",
       "reference_words": 1261
     },
-    "v1_baseline": null,
-    "delta_v1_v2": null
+    "v1_baseline": {
+      "report_version": "2.0",
+      "generated_by": "scripts/benchmark_v2.py",
+      "environment": {
+        "python_version": "3.14.0",
+        "python_implementation": "CPython",
+        "os": "Windows",
+        "os_release": "11",
+        "platform": "Windows-11-10.0.26300-SP0",
+        "machine": "AMD64",
+        "processor": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+        "cpu_count": 16
+      },
+      "inputs": {
+        "gold_eval": {
+          "path": "C:\\Users\\Nitro\\Desktop\\nep_englsih\\tests\\fixtures\\gold_eval_v2.jsonl",
+          "rows": 70,
+          "categories": {
+            "mixed_chat": 20,
+            "english_heavy": 15,
+            "clean_devanagari": 15,
+            "preeti": 10,
+            "broken_unicode": 10
+          },
+          "used_to_build_pvd": false
+        },
+        "benchmark_sentences": {
+          "path": "C:\\Users\\Nitro\\Desktop\\nep_englsih\\tests\\fixtures\\benchmark_1000.txt",
+          "sentences": 1000
+        },
+        "mixed_50": {
+          "path": "C:\\Users\\Nitro\\Desktop\\nep_englsih\\tests\\fixtures\\mixed_sentences_50.txt",
+          "rows": 50
+        },
+        "reference_english_wordlist": {
+          "path": "C:\\Users\\Nitro\\Desktop\\nep_englsih\\nepglish_norm\\data\\english_wordlist.txt",
+          "words": 1261,
+          "sha256": "c2f1efd1e92632b3bd80f753d14a48bada3e6f0177a56a6fd6e39288c535ee06"
+        }
+      },
+      "definitions": {
+        "eval_tokenizer": "[\\u0900-\\u097f]+|[A-Za-z0-9]+(?:['\\u2019][A-Za-z0-9]+)*|[^\\s]",
+        "token_accuracy": "exact matched evaluation tokens / reference tokens (micro)",
+        "sentence_exact_match_rate": "rows with actual == expected / rows",
+        "cer": "character Levenshtein distance / reference characters (micro)",
+        "wer": "evaluation-token edit distance (S+D+I) / reference tokens (micro)",
+        "false_normalization_rate": "reference English tokens (in reference wordlist) missing from actual Latin token multiset / total reference English tokens",
+        "coverage": "T=Latin tokens, E=English-wordlist guarded, R=PVD resolved >= threshold, U=unresolved split below_threshold/pvd_miss; raw=R/T; honest=R/(T-E)",
+        "latency": "per-sentence perf_counter timing; pooled percentiles over runs"
+      },
+      "accuracy": {
+        "default": {
+          "rows": 70,
+          "token_accuracy": 0.964497,
+          "sentence_exact_match_rate": 0.857143,
+          "cer": 0.030741,
+          "wer": 0.035503,
+          "false_normalization_rate": 0.016529,
+          "coverage": {
+            "total_latin": 199,
+            "english_guarded": 101,
+            "pvd_resolved": 62,
+            "context_resolved": 0,
+            "unresolved_total": 36,
+            "unresolved_below_threshold": 10,
+            "unresolved_pvd_miss": 26,
+            "raw_coverage": 0.311558,
+            "honest_coverage": 0.632653
+          },
+          "by_category": {
+            "mixed_chat": {
+              "rows": 20,
+              "token_accuracy": 0.873418,
+              "sentence_exact_match_rate": 0.55,
+              "cer": 0.114206,
+              "wer": 0.126582,
+              "false_normalization_rate": 0.0,
+              "coverage": {
+                "total_latin": 75,
+                "english_guarded": 10,
+                "pvd_resolved": 55,
+                "context_resolved": 0,
+                "unresolved_total": 10,
+                "unresolved_below_threshold": 10,
+                "unresolved_pvd_miss": 0,
+                "raw_coverage": 0.733333,
+                "honest_coverage": 0.846154
+              }
+            },
+            "english_heavy": {
+              "rows": 15,
+              "token_accuracy": 0.985185,
+              "sentence_exact_match_rate": 0.933333,
+              "cer": 0.014993,
+              "wer": 0.014815,
+              "false_normalization_rate": 0.018349,
+              "coverage": {
+                "total_latin": 117,
+                "english_guarded": 89,
+                "pvd_resolved": 2,
+                "context_resolved": 0,
+                "unresolved_total": 26,
+                "unresolved_below_threshold": 0,
+                "unresolved_pvd_miss": 26,
+                "raw_coverage": 0.017094,
+                "honest_coverage": 0.071429
+              }
+            },
+            "clean_devanagari": {
+              "rows": 15,
+              "token_accuracy": 1.0,
+              "sentence_exact_match_rate": 1.0,
+              "cer": 0.0,
+              "wer": 0.0,
+              "false_normalization_rate": 0.0,
+              "coverage": {
+                "total_latin": 0,
+                "english_guarded": 0,
+                "pvd_resolved": 0,
+                "context_resolved": 0,
+                "unresolved_total": 0,
+                "unresolved_below_threshold": 0,
+                "unresolved_pvd_miss": 0,
+                "raw_coverage": 0.0,
+                "honest_coverage": 0.0
+              }
+            },
+            "preeti": {
+              "rows": 10,
+              "token_accuracy": 1.0,
+              "sentence_exact_match_rate": 1.0,
+              "cer": 0.0,
+              "wer": 0.0,
+              "false_normalization_rate": 0.0,
+              "coverage": {
+                "total_latin": 0,
+                "english_guarded": 0,
+                "pvd_resolved": 0,
+                "context_resolved": 0,
+                "unresolved_total": 0,
+                "unresolved_below_threshold": 0,
+                "unresolved_pvd_miss": 0,
+                "raw_coverage": 0.0,
+                "honest_coverage": 0.0
+              }
+            },
+            "broken_unicode": {
+              "rows": 10,
+              "token_accuracy": 1.0,
+              "sentence_exact_match_rate": 1.0,
+              "cer": 0.0,
+              "wer": 0.0,
+              "false_normalization_rate": 0.0,
+              "coverage": {
+                "total_latin": 7,
+                "english_guarded": 2,
+                "pvd_resolved": 5,
+                "context_resolved": 0,
+                "unresolved_total": 0,
+                "unresolved_below_threshold": 0,
+                "unresolved_pvd_miss": 0,
+                "raw_coverage": 0.714286,
+                "honest_coverage": 1.0
+              }
+            }
+          }
+        },
+        "context_on": null,
+        "context_delta": null
+      },
+      "coverage": {
+        "gold_eval": {
+          "total_latin": 199,
+          "english_guarded": 101,
+          "pvd_resolved": 62,
+          "context_resolved": 0,
+          "unresolved_total": 36,
+          "unresolved_below_threshold": 10,
+          "unresolved_pvd_miss": 26,
+          "raw_coverage": 0.311558,
+          "honest_coverage": 0.632653
+        },
+        "v1_mixed_50": {
+          "total_latin": 226,
+          "english_guarded": 53,
+          "pvd_resolved": 155,
+          "context_resolved": 0,
+          "unresolved_total": 18,
+          "unresolved_below_threshold": 12,
+          "unresolved_pvd_miss": 6,
+          "raw_coverage": 0.685841,
+          "honest_coverage": 0.895954
+        }
+      },
+      "threshold_sweep": [
+        {
+          "threshold": 0.5,
+          "token_accuracy": 0.973373,
+          "sentence_exact_match_rate": 0.9,
+          "cer": 0.015672,
+          "wer": 0.026627,
+          "false_normalization_rate": 0.016529,
+          "raw_coverage": 0.346734,
+          "honest_coverage": 0.704082,
+          "total_latin": 199,
+          "english_guarded": 101,
+          "pvd_resolved": 69,
+          "unresolved_below_threshold": 3,
+          "unresolved_pvd_miss": 26
+        },
+        {
+          "threshold": 0.55,
+          "token_accuracy": 0.967456,
+          "sentence_exact_match_rate": 0.871429,
+          "cer": 0.024111,
+          "wer": 0.032544,
+          "false_normalization_rate": 0.016529,
+          "raw_coverage": 0.326633,
+          "honest_coverage": 0.663265,
+          "total_latin": 199,
+          "english_guarded": 101,
+          "pvd_resolved": 65,
+          "unresolved_below_threshold": 7,
+          "unresolved_pvd_miss": 26
+        },
+        {
+          "threshold": 0.6,
+          "token_accuracy": 0.964497,
+          "sentence_exact_match_rate": 0.857143,
+          "cer": 0.030741,
+          "wer": 0.035503,
+          "false_normalization_rate": 0.016529,
+          "raw_coverage": 0.311558,
+          "honest_coverage": 0.632653,
+          "total_latin": 199,
+          "english_guarded": 101,
+          "pvd_resolved": 62,
+          "unresolved_below_threshold": 10,
+          "unresolved_pvd_miss": 26
+        },
+        {
+          "threshold": 0.65,
+          "token_accuracy": 0.964497,
+          "sentence_exact_match_rate": 0.857143,
+          "cer": 0.030741,
+          "wer": 0.035503,
+          "false_normalization_rate": 0.016529,
+          "raw_coverage": 0.311558,
+          "honest_coverage": 0.632653,
+          "total_latin": 199,
+          "english_guarded": 101,
+          "pvd_resolved": 62,
+          "unresolved_below_threshold": 10,
+          "unresolved_pvd_miss": 26
+        },
+        {
+          "threshold": 0.7,
+          "token_accuracy": 0.964497,
+          "sentence_exact_match_rate": 0.857143,
+          "cer": 0.030741,
+          "wer": 0.035503,
+          "false_normalization_rate": 0.016529,
+          "raw_coverage": 0.311558,
+          "honest_coverage": 0.632653,
+          "total_latin": 199,
+          "english_guarded": 101,
+          "pvd_resolved": 62,
+          "unresolved_below_threshold": 10,
+          "unresolved_pvd_miss": 26
+        },
+        {
+          "threshold": 0.75,
+          "token_accuracy": 0.967456,
+          "sentence_exact_match_rate": 0.857143,
+          "cer": 0.028933,
+          "wer": 0.032544,
+          "false_normalization_rate": 0.008264,
+          "raw_coverage": 0.306533,
+          "honest_coverage": 0.622449,
+          "total_latin": 199,
+          "english_guarded": 101,
+          "pvd_resolved": 61,
+          "unresolved_below_threshold": 11,
+          "unresolved_pvd_miss": 26
+        },
+        {
+          "threshold": 0.8,
+          "token_accuracy": 0.967456,
+          "sentence_exact_match_rate": 0.857143,
+          "cer": 0.028933,
+          "wer": 0.032544,
+          "false_normalization_rate": 0.008264,
+          "raw_coverage": 0.306533,
+          "honest_coverage": 0.622449,
+          "total_latin": 199,
+          "english_guarded": 101,
+          "pvd_resolved": 61,
+          "unresolved_below_threshold": 11,
+          "unresolved_pvd_miss": 26
+        },
+        {
+          "threshold": 0.85,
+          "token_accuracy": 0.967456,
+          "sentence_exact_match_rate": 0.857143,
+          "cer": 0.028933,
+          "wer": 0.032544,
+          "false_normalization_rate": 0.008264,
+          "raw_coverage": 0.306533,
+          "honest_coverage": 0.622449,
+          "total_latin": 199,
+          "english_guarded": 101,
+          "pvd_resolved": 61,
+          "unresolved_below_threshold": 11,
+          "unresolved_pvd_miss": 26
+        },
+        {
+          "threshold": 0.9,
+          "token_accuracy": 0.964497,
+          "sentence_exact_match_rate": 0.857143,
+          "cer": 0.031947,
+          "wer": 0.035503,
+          "false_normalization_rate": 0.008264,
+          "raw_coverage": 0.301508,
+          "honest_coverage": 0.612245,
+          "total_latin": 199,
+          "english_guarded": 101,
+          "pvd_resolved": 60,
+          "unresolved_below_threshold": 12,
+          "unresolved_pvd_miss": 26
+        }
+      ],
+      "latency": {
+        "method": {
+          "fixture": "tests/fixtures/benchmark_1000.txt",
+          "sentences": 1000,
+          "mean_sentence_chars": 114.638,
+          "warmup_sentences": 100,
+          "runs": 5,
+          "samples_per_metric": 5000,
+          "percentile_method": "linear interpolation on sorted pooled per-sentence samples",
+          "path": "default unigram normalize() (context_disambiguate=False)"
+        },
+        "ms_per_100_chars": {
+          "mean": 0.276726,
+          "p50": 0.248333,
+          "p95": 0.418391,
+          "p99": 0.534137
+        },
+        "ms_per_sentence": {
+          "mean": 0.316831,
+          "p50": 0.2856,
+          "p95": 0.4775,
+          "p99": 0.611007
+        },
+        "per_run_mean_ms_per_100_chars": [
+          0.275218,
+          0.308936,
+          0.300972,
+          0.252708,
+          0.245794
+        ],
+        "batch_mean_ms": 318.061,
+        "batch_runs_ms": [
+          316.308,
+          355.391,
+          345.913,
+          290.353,
+          282.337
+        ]
+      },
+      "pvd": {
+        "path": "C:\\Users\\Nitro\\AppData\\Local\\Temp\\nepglish-v1\\nepglish_norm\\data\\seed_pvd.json",
+        "version": "1.0",
+        "source": "SYNTHETIC — replace with corpus data before production use. Generated by scripts/generate_seed_pvd.py from scripts/seed_words.tsv (hand-curated Nepali wordlist) using documented variant rules; not corpus-derived.",
+        "license": "MIT (synthetic data generated by this project)",
+        "is_synthetic": true,
+        "size": 866,
+        "codes": 763,
+        "confident_codes": 706,
+        "confident_code_coverage": 0.925295,
+        "real_corpus_mode": {
+          "data_raw_dir": "data/raw",
+          "real_corpus_files_found": [],
+          "note": "No local real corpus files found in data/raw; shipped PVD remains explicitly SYNTHETIC. Use scripts/build_pvd_from_corpus.py for a provenance-logged corpus PVD."
+        }
+      },
+      "wordlist": {
+        "reference_path": "C:\\Users\\Nitro\\Desktop\\nep_englsih\\nepglish_norm\\data\\english_wordlist.txt",
+        "reference_words": 1261
+      },
+      "v1_baseline": null,
+      "delta_v1_v2": null
+    },
+    "delta_v1_v2": {
+      "accuracy.token_accuracy": {
+        "v1": 0.964497,
+        "v2": 0.964497,
+        "delta": 0.0
+      },
+      "accuracy.sentence_exact_match_rate": {
+        "v1": 0.857143,
+        "v2": 0.857143,
+        "delta": 0.0
+      },
+      "accuracy.cer": {
+        "v1": 0.030741,
+        "v2": 0.030741,
+        "delta": 0.0
+      },
+      "accuracy.wer": {
+        "v1": 0.035503,
+        "v2": 0.035503,
+        "delta": 0.0
+      },
+      "accuracy.false_normalization_rate": {
+        "v1": 0.016529,
+        "v2": 0.016529,
+        "delta": 0.0
+      },
+      "coverage.total_latin": {
+        "v1": 199,
+        "v2": 199,
+        "delta": 0.0
+      },
+      "coverage.english_guarded": {
+        "v1": 101,
+        "v2": 101,
+        "delta": 0.0
+      },
+      "coverage.pvd_resolved": {
+        "v1": 62,
+        "v2": 62,
+        "delta": 0.0
+      },
+      "coverage.unresolved_total": {
+        "v1": 36,
+        "v2": 36,
+        "delta": 0.0
+      },
+      "coverage.raw_coverage": {
+        "v1": 0.311558,
+        "v2": 0.311558,
+        "delta": 0.0
+      },
+      "coverage.honest_coverage": {
+        "v1": 0.632653,
+        "v2": 0.632653,
+        "delta": 0.0
+      },
+      "latency.ms_per_100_chars.mean": {
+        "v1": 0.276726,
+        "v2": 0.267231,
+        "delta": -0.009495
+      },
+      "latency.ms_per_100_chars.p50": {
+        "v1": 0.248333,
+        "v2": 0.24974,
+        "delta": 0.001407
+      },
+      "latency.ms_per_100_chars.p95": {
+        "v1": 0.418391,
+        "v2": 0.389637,
+        "delta": -0.028754
+      },
+      "latency.ms_per_100_chars.p99": {
+        "v1": 0.534137,
+        "v2": 0.470748,
+        "delta": -0.063389
+      },
+      "latency.ms_per_sentence.p50": {
+        "v1": 0.2856,
+        "v2": 0.286,
+        "delta": 0.0004
+      },
+      "latency.ms_per_sentence.p95": {
+        "v1": 0.4775,
+        "v2": 0.448625,
+        "delta": -0.028875
+      },
+      "latency.ms_per_sentence.p99": {
+        "v1": 0.611007,
+        "v2": 0.543611,
+        "delta": -0.067396
+      }
+    }
   },
   "delta_v1_v2": {
     "accuracy.token_accuracy": {
@@ -979,39 +1462,39 @@
       "delta": 0.178158
     },
     "latency.ms_per_100_chars.mean": {
-      "v1": 0.276726,
-      "v2": 0.250297,
-      "delta": -0.026429
+      "v1": 0.267231,
+      "v2": 0.268763,
+      "delta": 0.001532
     },
     "latency.ms_per_100_chars.p50": {
-      "v1": 0.248333,
-      "v2": 0.232863,
-      "delta": -0.01547
+      "v1": 0.24974,
+      "v2": 0.245727,
+      "delta": -0.004013
     },
     "latency.ms_per_100_chars.p95": {
-      "v1": 0.418391,
-      "v2": 0.363531,
-      "delta": -0.05486
+      "v1": 0.389637,
+      "v2": 0.392814,
+      "delta": 0.003177
     },
     "latency.ms_per_100_chars.p99": {
-      "v1": 0.534137,
-      "v2": 0.437807,
-      "delta": -0.09633
+      "v1": 0.470748,
+      "v2": 0.490083,
+      "delta": 0.019335
     },
     "latency.ms_per_sentence.p50": {
-      "v1": 0.2856,
-      "v2": 0.2676,
-      "delta": -0.018
+      "v1": 0.286,
+      "v2": 0.28195,
+      "delta": -0.00405
     },
     "latency.ms_per_sentence.p95": {
-      "v1": 0.4775,
-      "v2": 0.419805,
-      "delta": -0.057695
+      "v1": 0.448625,
+      "v2": 0.448205,
+      "delta": -0.00042
     },
     "latency.ms_per_sentence.p99": {
-      "v1": 0.611007,
-      "v2": 0.504207,
-      "delta": -0.1068
+      "v1": 0.543611,
+      "v2": 0.558036,
+      "delta": 0.014425
     }
   }
 }

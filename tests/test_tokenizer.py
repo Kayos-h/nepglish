@@ -274,3 +274,10 @@ def test_contraction_inside_quotes_is_one_token() -> None:
     assert tokenize(trailing) == expected_tokens(
         trailing, [("don't", "latin"), (".", "punct")]
     )
+
+
+def test_zwj_emoji_sequence_is_one_other_token() -> None:
+    text = "family 👨\u200d👩\u200d👧 ramro"
+    assert tokenize(text) == expected_tokens(
+        text, [("family", "latin"), ("👨\u200d👩\u200d👧", "other"), ("ramro", "latin")]
+    )

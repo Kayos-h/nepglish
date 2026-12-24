@@ -12,7 +12,7 @@ from nepglish_norm.tokenizer import Token, tokenize
 from nepglish_norm.unicode_repair import RepairEvent, repair_unicode
 from nepglish_norm.variant_dictionary import VariantDictionary, expand_from_corpus
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "NormalizationResult",
