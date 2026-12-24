@@ -27,6 +27,7 @@ from nepglish_norm.normalize import (
     NormalizationResult,
     normalize,
 )
+from nepglish_norm.speech_norm import SpeechMode, normalize_for_speech
 from nepglish_norm.variant_dictionary import (
     DEFAULT_SEED_PATH,
     VariantDictionary,
@@ -84,6 +85,12 @@ def _build_parser() -> argparse.ArgumentParser:
         "--corpus-context",
         action="store_true",
         help="enable the opt-in real-corpus bigram/surface context scorer (default: off)",
+    )
+    normalize_parser.add_argument(
+        "--speech-mode",
+        choices=["pre_tts", "post_asr"],
+        default=None,
+        help="route through the speech/voice normalization bridge (pre_tts or post_asr)",
     )
 
     pvd_parser = subparsers.add_parser(
@@ -158,11 +165,20 @@ def _cmd_normalize(args: argparse.Namespace) -> int:
         source = args.file.read_bytes().decode("utf-8")
     else:
         source = str(args.text)
-    result = normalize(
-        source,
-        context_disambiguate=bool(args.context),
-        corpus_context=bool(args.corpus_context),
-    )
+    if args.speech_mode is not None:
+        speech_mode: SpeechMode = args.speech_mode
+        result = normalize_for_speech(
+            source,
+            mode=speech_mode,
+            context_disambiguate=bool(args.context),
+            corpus_context=bool(args.corpus_context),
+        )
+    else:
+        result = normalize(
+            source,
+            context_disambiguate=bool(args.context),
+            corpus_context=bool(args.corpus_context),
+        )
     if args.json:
         output_text = json.dumps(_result_to_dict(result), ensure_ascii=False, indent=2) + "\n"
         if args.out is not None:
