@@ -112,6 +112,25 @@ def test_normalize_json_keeps_ambiguous_token(capsys: pytest.CaptureFixture[str]
     assert replacement["confidence"] < 0.70
 
 
+def test_normalize_context_flag(capsys: pytest.CaptureFixture[str]) -> None:
+    rc = main(["normalize", "pani ko bottle"])
+    captured = capsys.readouterr()
+    assert rc == 0
+    assert captured.out.strip() == "pani को bottle"
+    rc = main(["normalize", "--context", "pani ko bottle"])
+    captured = capsys.readouterr()
+    assert rc == 0
+    assert captured.out.strip() == "पानी को bottle"
+    rc = main(["normalize", "--json", "--context", "pani ko bottle"])
+    captured = capsys.readouterr()
+    assert rc == 0
+    payload = json.loads(captured.out)
+    assert payload["text"] == "पानी को bottle"
+    pani = next(r for r in payload["replacements"] if r["original"] == "pani")
+    assert pani["rule"] == "context"
+    assert pani["chosen"] == "पानी"
+
+
 def test_normalize_file_and_out(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

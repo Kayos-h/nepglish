@@ -1,0 +1,173 @@
+{
+  "version": "1.0",
+  "source": "SYNTHETIC — hand-curated context cues for opt-in disambiguation; not corpus-derived",
+  "license": "MIT",
+  "notes": "Cues are consulted only when context_disambiguate=True and the unigram PVD decision is below the confidence threshold. They resolve a candidate only if it is present in the PVD bucket for the token's phonetic code.",
+  "surface_preferences": {
+    "MLE": {
+      "malai": "मलाई",
+      "maile": "मैले"
+    },
+    "GRN": {
+      "garna": "गर्न",
+      "garena": "गरेन",
+      "garina": "गरेन",
+      "garenan": "गरेनन्"
+    },
+    "HN": {
+      "haina": "होइन",
+      "hoina": "होइन",
+      "huna": "हुन",
+      "hun": "हुन्"
+    },
+    "GRKO": {
+      "gareko": "गरेको",
+      "garieko": "गरिएको"
+    }
+  },
+  "bigram_cues": {
+    "M": [
+      {
+        "candidate": "मा",
+        "prev_any": [
+          "ghar",
+          "bank",
+          "khata",
+          "kathmandu",
+          "bazar",
+          "mobile",
+          "email",
+          "phone",
+          "office",
+          "home",
+          "account",
+          "card",
+          "bottle",
+          "bag",
+          "desh",
+          "gaun",
+          "sahar",
+          "kaam",
+          "school",
+          "college",
+          "bato",
+          "sadak",
+          "baje"
+        ],
+        "next_any": []
+      },
+      {
+        "candidate": "म",
+        "prev_any": [],
+        "next_any": [
+          "bholi",
+          "aaja",
+          "aauchu",
+          "gardinchu",
+          "jaanchhu",
+          "bhannu",
+          "garna",
+          "pani",
+          "timi",
+          "tapai",
+          "hami",
+          "ek",
+          "din",
+          "sathi",
+          "bhetaula",
+          "bank",
+          "ghar",
+          "bhane",
+          "parcha"
+        ]
+      }
+    ],
+    "PNI": [
+      {
+        "candidate": "पानी",
+        "prev_any": ["tato", "sital", "sasto", "mahango"],
+        "next_any": [
+          "ko",
+          "bottle",
+          "khau",
+          "piu",
+          "piuna",
+          "piun",
+          "chahiyo",
+          "aayo",
+          "glass",
+          "puri",
+          "sital",
+          "tato"
+        ]
+      },
+      {
+        "candidate": "पनि",
+        "prev_any": ["ma", "hami", "timi", "tapai", "yo", "tyo", "usle", "uni", "sabai"],
+        "next_any": ["aauchu", "jaanchhu", "huncha", "cha", "ho", "bhayo", "garchu", "gardinchu"]
+      }
+    ],
+    "MLE": [
+      {
+        "candidate": "मलाई",
+        "prev_any": [],
+        "next_any": [
+          "bhannu",
+          "bhaninu",
+          "batau",
+          "chahiyo",
+          "dinus",
+          "dinu",
+          "patha",
+          "pathaunu",
+          "help",
+          "bata",
+          "sunnu",
+          "bheta"
+        ]
+      },
+      {
+        "candidate": "मैले",
+        "prev_any": [],
+        "next_any": [
+          "pathaye",
+          "gare",
+          "gareko",
+          "bhane",
+          "dekhe",
+          "sune",
+          "liye",
+          "diye",
+          "khaye",
+          "pade",
+          "lekhe",
+          "bhaneko"
+        ]
+      }
+    ],
+    "GRN": [
+      {
+        "candidate": "गर्न",
+        "prev_any": ["kasari", "kina", "ke", "malai", "timilai", "hami"],
+        "next_any": ["parcha", "parne", "parnu", "ho", "cha", "sakchu", "sakchha"]
+      },
+      {
+        "candidate": "गरेन",
+        "prev_any": ["usle", "maile", "timile", "hamile", "tapaile"],
+        "next_any": []
+      }
+    ],
+    "HN": [
+      {
+        "candidate": "होइन",
+        "prev_any": [],
+        "next_any": ["ho", "ra", "ki", "bhane", "tara"]
+      },
+      {
+        "candidate": "हुन",
+        "prev_any": [],
+        "next_any": ["parcha", "parne", "sakcha", "sakchha", "halo"]
+      }
+    ]
+  }
+}
