@@ -256,3 +256,15 @@ def test_corpus_context_default_off_preserves_v2_behavior() -> None:
     assert normalize("pani ko bottle").text == "pani को bottle"
     assert normalize("pani ko bottle", corpus_context=False).text == "pani को bottle"
     assert normalize("ma bholi bank aauchu").text == "ma भोलि bank आउँछु"
+
+
+def test_load_bigram_model_is_cached_by_path() -> None:
+    from nepglish_norm.bigram_context import _load_bigram_model_cached
+
+    before = _load_bigram_model_cached.cache_info()
+    first = load_bigram_model()
+    second = load_bigram_model()
+    after = _load_bigram_model_cached.cache_info()
+    assert first is second
+    assert after.hits >= before.hits + 1
+    assert after.misses == before.misses

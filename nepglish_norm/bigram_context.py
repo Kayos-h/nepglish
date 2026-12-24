@@ -13,6 +13,7 @@ import json
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -73,20 +74,10 @@ def _parse_int_map(value: Any, label: str) -> dict[str, int]:
     return result
 
 
-def load_bigram_model(path: Path | None = None) -> BigramModel:
-    """Load and validate the context bigram/surface model.
-
-    Args:
-        path: Model JSON path; defaults to the shipped v3 model.
-
-    Returns:
-        A :class:`BigramModel` with provenance metadata.
-
-    Raises:
-        FileNotFoundError: If the file does not exist.
-        ValueError: If the JSON structure is invalid.
-    """
-    resolved = DEFAULT_MODEL_PATH if path is None else path
+@lru_cache(maxsize=8)
+def _load_bigram_model_cached(resolved_path: str) -> BigramModel:
+    """Load, validate and cache a bigram model for a resolved path string."""
+    resolved = Path(resolved_path)
     try:
         payload = json.loads(resolved.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
@@ -145,6 +136,23 @@ def load_bigram_model(path: Path | None = None) -> BigramModel:
         license=str(payload.get("license", "")),
         codes=codes,
     )
+
+
+def load_bigram_model(path: Path | None = None) -> BigramModel:
+    """Load and validate the context bigram/surface model (cached by path).
+
+    Args:
+        path: Model JSON path; defaults to the shipped v3 model.
+
+    Returns:
+        A :class:`BigramModel` with provenance metadata.
+
+    Raises:
+        FileNotFoundError: If the file does not exist.
+        ValueError: If the JSON structure is invalid.
+    """
+    resolved = DEFAULT_MODEL_PATH if path is None else path
+    return _load_bigram_model_cached(str(resolved))
 
 
 def _candidate_score(
