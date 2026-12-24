@@ -6,8 +6,11 @@ evidence. Only used when ``normalize(..., corpus_context=True)`` (default off)
 for the collision codes M, HN, GRN, GRKO, PNI, MLE; candidates are always
 intersected with the PVD candidates supplied to ``normalize``.
 
-The loaded model is deeply read-only and cached by resolved path plus file
-fingerprint. Decision rules and constants are documented in DECISIONS.md D28.
+The loaded model is deeply read-only and cached by resolved path plus
+``(mtime_ns, size)``. An adversarial rewrite that preserves both size and
+mtime is not detected by the fingerprint; restart the process or write a new
+path in that case. Decision rules and constants are documented in
+DECISIONS.md D28.
 """
 
 from __future__ import annotations

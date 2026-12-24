@@ -88,6 +88,12 @@ share codes. The dictionary resolves a bucket only if the top candidate reaches
 - **`bhanne` / `bhane` / `banne`** all code `BNE` (the seed gives `भन्ने` the
   top weight 0.88, so `bhane` currently resolves to `भन्ने` — a known wrong
   canonicalization for that spelling).
+- **Known lexical edge cases in the seed PVD:** `bhai` resolves to `भइ`
+  (0.817 vs `भाई` 0.183) and standalone `k` resolves to `का`; in chat these can
+  mean "brother"/`भाई` and "what"/`के`. They are token-local majority choices,
+  not context-aware corrections; leave them unresolved by lowering the
+  threshold only with care, or use opt-in context. Corpus PVD/context options
+  are evaluated separately and are not default.
 - D20 collision audit on real held-out sentences covers all six codes (M 7
   rows/8 occurrences, HN 1, GRN 1, GRKO 1, PNI 7, MLE 1); unlabeled lines show
   variant outputs rather than claiming accuracy. These collisions are inherent

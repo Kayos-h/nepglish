@@ -881,7 +881,14 @@ are referenced from code comments and docstrings.
   runs ~0.44-0.53 vs ~0.17-0.26 depending on host load); default path unchanged.
 - **Stale/cache safety:** `_load_bigram_model_cached(path, mtime_ns, size)` with
   maxsize 8; tests cover immutability (`TypeError` on mutation) and cache
-  invalidation on replaced file content.
+  invalidation on replaced file content. Fingerprint limitation (documented in
+  the module docstring): an adversarial rewrite preserving both size and mtime
+  is not detected; restart or use a new path, rather than hashing 354 KB on
+  every enabled `normalize` call.
+- **Judge round 2 follow-up (LOW):** added LIMITATIONS note on seed lexical
+  edge cases (`bhai -> भइ`, standalone `k -> का`) and the cache fingerprint
+  caveat; pipeline-level fuzz non-idempotence remains documented in LIMITATIONS
+  section 6 (optional final repair pass rejected for latency).
 
 ## D29. Speech/voice text bridge and evaluation (v3)
 
@@ -960,6 +967,15 @@ are referenced from code comments and docstrings.
   5. immutable `MappingProxyType` models + fingerprint-keyed cache + tests
   6. documented `SPEECH_SYMBOL_CATEGORIES` policy + tests
   7. README/LIMITATIONS/DECISIONS v3 docs (this section)
+- **Judge round 2 (final):** PASS with fixes (LOW only). Independently verified
+  all round-1 fixes, speech CLI on 36 SLR143 + 36 SLR54 rows and full API sweeps
+  (675 + 595 rows, both modes, 0 errors/non-idempotent), all 84 before/after
+  pairs match CLI, `eval_speech_v3.py` reproduces the committed report,
+  537 tests pass / 95% coverage / mypy 23 files / ruff clean, no fake-metric,
+  provenance/license or test-gap issues. Two LOW follow-ups applied: seed
+  lexical edge cases (`bhai -> भइ`, `k -> का`) documented in LIMITATIONS and
+  cache fingerprint caveat documented in `bigram_context.py`; pipeline fuzz
+  non-idempotence remains honestly disclosed in LIMITATIONS section 6.
 - **Versioning:** package version 0.3.0 (`pyproject.toml`, `__init__.__version__`,
   reports); branchless commits per Phase; no timestamps in deterministic
   reports/artifacts except measured latency/environment fields.
