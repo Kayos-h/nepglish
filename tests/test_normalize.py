@@ -99,6 +99,43 @@ def test_thirty_common_english_words_are_preserved() -> None:
     assert all(r.chosen is None for r in result.replacements)
 
 
+def test_english_contractions_are_protected_and_preserved() -> None:
+    for sentence in (
+        "I don't know, it's fine and we can't wait",
+        "I don\u2019t know, it\u2019s fine and we can\u2019t wait",
+        "Don't block my account, please verify it",
+    ):
+        result = normalize(sentence)
+        assert result.text == sentence
+        assert result.unresolved == []
+        assert all(r.rule == "english_wordlist" for r in result.replacements)
+
+
+def test_expanded_domain_english_terms_are_protected() -> None:
+    sentence = (
+        "please verify the refund statement and transaction confirmation "
+        "before the premium insurance policy is available"
+    )
+    result = normalize(sentence)
+    assert result.text == sentence
+    assert result.unresolved == []
+    assert all(r.rule == "english_wordlist" for r in result.replacements)
+
+
+def test_english_homographs_man_sun_stay_english_and_are_documented() -> None:
+    from pathlib import Path
+
+    result = normalize("man sun")
+    assert result.text == "man sun"
+    assert all(r.rule == "english_wordlist" for r in result.replacements)
+    limitations = (Path(__file__).resolve().parent.parent / "LIMITATIONS.md").read_text(
+        encoding="utf-8"
+    )
+    assert "`man`" in limitations
+    assert "`sun`" in limitations
+    assert "homograph" in limitations.lower()
+
+
 def test_very_good_value_preserved_even_though_v_merges_with_b() -> None:
     result = normalize("very good value")
     assert result.text == "very good value"

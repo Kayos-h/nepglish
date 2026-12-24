@@ -193,3 +193,84 @@ def test_mixed_label_is_never_emitted() -> None:
     for text, _ in TOKENIZER_CASES:
         scripts.update(token.script for token in tokenize(text))
     assert "mixed" not in scripts
+
+
+def test_straight_apostrophe_contractions_stay_single_tokens() -> None:
+    text = "I don't know, it's can't didn't won't"
+    assert tokenize(text) == expected_tokens(
+        text,
+        [
+            ("I", "latin"),
+            ("don't", "latin"),
+            ("know", "latin"),
+            (",", "punct"),
+            ("it's", "latin"),
+            ("can't", "latin"),
+            ("didn't", "latin"),
+            ("won't", "latin"),
+        ],
+    )
+
+
+def test_curly_apostrophe_contractions_stay_single_tokens() -> None:
+    text = "I don\u2019t know, it\u2019s can\u2019t didn\u2019t won\u2019t"
+    assert tokenize(text) == expected_tokens(
+        text,
+        [
+            ("I", "latin"),
+            ("don\u2019t", "latin"),
+            ("know", "latin"),
+            (",", "punct"),
+            ("it\u2019s", "latin"),
+            ("can\u2019t", "latin"),
+            ("didn\u2019t", "latin"),
+            ("won\u2019t", "latin"),
+        ],
+    )
+
+
+def test_quotes_around_nepali_token_are_punctuation() -> None:
+    text = "'pani' ko rate"
+    assert tokenize(text) == expected_tokens(
+        text,
+        [
+            ("'", "punct"),
+            ("pani", "latin"),
+            ("'", "punct"),
+            ("ko", "latin"),
+            ("rate", "latin"),
+        ],
+    )
+    curly = "\u2018pani\u2019 ko rate"
+    assert tokenize(curly) == expected_tokens(
+        curly,
+        [
+            ("\u2018", "punct"),
+            ("pani", "latin"),
+            ("\u2019", "punct"),
+            ("ko", "latin"),
+            ("rate", "latin"),
+        ],
+    )
+    double = '"pani" ko rate'
+    assert tokenize(double) == expected_tokens(
+        double,
+        [
+            ('"', "punct"),
+            ("pani", "latin"),
+            ('"', "punct"),
+            ("ko", "latin"),
+            ("rate", "latin"),
+        ],
+    )
+
+
+def test_contraction_inside_quotes_is_one_token() -> None:
+    text = "'don't'"
+    assert tokenize(text) == expected_tokens(
+        text, [("'", "punct"), ("don't", "latin"), ("'", "punct")]
+    )
+    trailing = "don't."
+    assert tokenize(trailing) == expected_tokens(
+        trailing, [("don't", "latin"), (".", "punct")]
+    )

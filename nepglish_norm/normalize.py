@@ -57,8 +57,12 @@ def _load_english_wordlist() -> frozenset[str]:
 
 
 def _is_english_word(token: str) -> bool:
-    """Return True when ``token`` is in the shipped English wordlist."""
-    return token.lower() in _load_english_wordlist()
+    """Return True when ``token`` is in the shipped English wordlist.
+
+    Curly apostrophes are normalized to straight apostrophes for lookup so
+    ``don’t`` matches the wordlist entry ``don't``.
+    """
+    return token.lower().replace("\u2019", "'") in _load_english_wordlist()
 
 
 @lru_cache(maxsize=1)

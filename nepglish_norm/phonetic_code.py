@@ -10,6 +10,8 @@ Rule rationale (WHY) is recorded in DECISIONS.md:
   mandatory spelling families, and their English-wordlist guard in normalize.
 - D15: full rule interpretation (Devanagari transliteration, ``f -> ph``,
   ``z -> j``, digits, vowel dropping, length cap).
+- D20: word-final short-a schwa trimming aligns Devanagari inherent ``a``
+  with Romanized final ``a``/``aa`` (``काम`` and ``kaam`` both code ``KM``).
 """
 
 from __future__ import annotations
@@ -180,6 +182,7 @@ _CONSONANT_MAP: dict[str, str] = {
 }
 
 _VOWELS = frozenset("aeiouAEIOU")
+_FINAL_SCHWA_SYMBOLS = frozenset({"a", "A"})
 
 
 def _transliterate_devanagari(text: str) -> str:
@@ -249,9 +252,11 @@ def phonetic_code(word: str) -> str:
     ``bh/vh -> B``, ``ph -> F``, ``th -> T``, ``dh -> D``, ``sh/ss -> S``,
     ``aa -> A``, ``ee/ii -> I``, ``oo/uu -> U``, ``au/ou -> O``, ``ai -> E``);
     merge consonants (aspirated/unaspirated pairs, and ``v -> b`` into ``B``);
-    drop word-internal vowels while keeping the first and last symbols; collapse
-    consecutive repeats; cap at six symbols (first 4 + last 2); return
-    uppercase. An empty input returns ``""``.
+    drop word-internal vowels while keeping the first and last symbols; trim a
+    final short-a schwa (``a``/``A``) when the code has more than one symbol
+    and the preceding symbol is not a vowel (D20); collapse consecutive
+    repeats; cap at six symbols (first 4 + last 2); return uppercase. An empty
+    input returns ``""``.
 
     Args:
         word: A single Latin or Devanagari word (no whitespace).
@@ -275,6 +280,16 @@ def phonetic_code(word: str) -> str:
         for index, ch in enumerate(text)
         if not (ch in _VOWELS and 0 < index < last_index)
     ]
+    # Rule 4b (D20): drop a word-final short-a schwa (inherent Devanagari 'a'
+    # or typed final 'a'/'aa') when the code has >1 symbol and the preceding
+    # symbol is a consonant, so काम/kaam, भएन/bhaena and नाम/naam share codes.
+    # Final i/e/o/u and single-symbol codes are kept unchanged.
+    if (
+        len(symbols) > 1
+        and symbols[-1] in _FINAL_SCHWA_SYMBOLS
+        and symbols[-2] not in _VOWELS
+    ):
+        symbols.pop()
     # Rule 5 (D15): collapse consecutive repeated symbols.
     collapsed: list[str] = []
     for ch in symbols:

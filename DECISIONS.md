@@ -93,6 +93,10 @@ are referenced from code comments and docstrings.
 - **How to revisit:** If real-corpus collisions from `व`-words degrade
   coverage, consider transliterating `व` as `w` (coding to `V`) and re-check
   the bhayena family; changes must be driven by corpus evidence.
+  - **v2 note (D20):** the example codes in this entry were shortened by the
+    final short-a rule in D20 (`BYNA` -> `BYN`, `BNA` -> `BN`, `HNCA` -> `HNC`).
+    The rule content and family behavior are unchanged; PVD keys were
+    regenerated.
 
 ## D6. English wordlist: shipped ~1000-word file with provenance, growable
 
@@ -489,3 +493,41 @@ are referenced from code comments and docstrings.
   "no unmeasured metrics" rule.
 - **How to revisit:** Rerun benchmark and coverage after any data/rule change;
   re-measure on target hardware and a real corpus before release claims.
+
+
+## D20. phonetic_code final inherent-`a` (schwa) alignment (v2)
+
+- **Context:** In v1, Devanagari transliteration kept the inherent word-final
+  `a` while common Romanized spellings end in the consonant, so `phonetic_code("काम")`
+  was `KMA` while `phonetic_code("kaam")` was `KM`; `नाम`/`naam`, `राम`/`raam`,
+  `घर`/`ghar`, `बजार`/`bazar`, `सम्पर्क`/`samparka` had the same asymmetry, so
+  Devanagari and Romanized forms did not share a phonetic space.
+- **Options considered:** (a) drop word-final inherent `a` only during
+  Devanagari transliteration (fails for verb forms like `भएन`/`bhaena` and
+  `हुन्छ`/`huncha`, where typed final `a` is pronounced and must still match);
+  (b) drop a final short-`a` symbol symmetrically at code level after vowel
+  dropping; (c) change the PVD to store separate Devanagari/Romanized keys.
+- **Choice (b):** new rule **4b**, applied after rule 4 and before repeat
+  collapse: if the post-rule-4 symbol list has **more than one symbol**, its
+  last symbol is `a` or `A`, and the symbol immediately before it is **not** a
+  vowel, drop that last symbol. This trims the word-final inherent schwa from
+  Devanagari transliteration and a typed final short `a`/`aa` from Romanized
+  input identically. Final `i`, `e`, `o`, `u` (and `I,E,O,U`) are still kept
+  when they are the last symbol, and single-symbol codes are never emptied
+  (`"a"` -> `A`, `"aa"` -> `A`, `"i"` -> `I`).
+- **Effects:** `काम`/`kaam` -> `KM`; `नाम`/`naam` -> `NM`; `राम`/`raam` -> `RM`;
+  `घर`/`ghar` -> `GR`; `बजार`/`bazar`/`bajaar` -> `BJR`; `सम्पर्क`/`samparka` ->
+  `SMPRK`; `आमा`/`aama` -> `AM`; `भएन`/`bhaena` -> `BN` (the 7-variant family is
+  now 5×`BYN` + 2×`BN`); `हुन्छ`/`huncha` family -> `HNC`; `छ`/`cha` family -> `C`;
+  `आज` -> `AJ`; `न` -> `N`. The seed PVD was regenerated with
+  `scripts/generate_seed_pvd.py` (866 entries across 735 codes), affected test
+  expectations were updated, and cross-script pairs are asserted in
+  `tests/test_phonetic_code.py` (`test_d20_*` and the Devanagari table).
+- **Rationale:** A code-level trim is the only rule that aligns both scripts
+  for both nominal consonant-final words and verb forms whose final inherent
+  vowel is pronounced; it preserves the v1 vowel-retention rule for other final
+  vowels and leaves single-symbol codes intact.
+- **How to revisit:** If real corpus evidence shows final short-a carries
+  contrasts needed in a bucket, revisit with a corpus-derived rule (e.g.,
+  keeping `A` from long `aa` while dropping only inherent `a`); any change
+  requires regenerating the PVD and re-running the v2 gold evaluation.

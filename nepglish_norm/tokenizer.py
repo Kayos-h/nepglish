@@ -25,6 +25,7 @@ digit+word runs into ``"digit"`` and ``"latin"`` tokens instead of emitting it.
 
 ZWNJ = "\u200c"
 ZWJ = "\u200d"
+APOSTROPHES = frozenset({"'", "\u2019"})
 
 _EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 _URL_RE = re.compile(r"(?:https?://|www\.)[^\s<>\"']+", re.IGNORECASE)
@@ -86,11 +87,14 @@ def tokenize(text: str) -> list[Token]:
     """Split ``text`` into script-tagged tokens with preserved offsets.
 
     Devanagari runs (letters, matras, virama, and internal ZWNJ/ZWJ) stay
-    together; Latin words stay together; Arabic and Devanagari digits are
-    ``"digit"`` tokens; mixed digit+word runs such as ``"5000ko"`` are split
-    into a digit token and a Latin token; emoji, symbols, URLs, and e-mail
-    addresses are ``"other"``; remaining punctuation is ``"punct"``. Tokens are
-    contiguous, ordered, and their offsets map back into the original string.
+    together; Latin words stay together, including internal straight or curly
+    apostrophes between Latin letters (``don't``, ``don’t``); Latin runs
+    without Latin letters on both sides of an apostrophe split (``'pani'`` is
+    punct + latin + punct); Arabic and Devanagari digits are ``"digit"``
+    tokens; mixed digit+word runs such as ``"5000ko"`` are split into a digit
+    token and a Latin token; emoji, symbols, URLs, and e-mail addresses are
+    ``"other"``; remaining punctuation is ``"punct"``. Tokens are contiguous,
+    ordered, and their offsets map back into the original string.
 
     Args:
         text: Input text in Unicode.
@@ -142,7 +146,22 @@ def tokenize(text: str) -> list[Token]:
                         i += 1
                         continue
                 break
-        elif kind in {"latin", "digit", "punct"}:
+        elif kind == "latin":
+            while i < length:
+                if _classify(text[i]) == "latin":
+                    i += 1
+                    continue
+                # D25: keep apostrophe-internal contractions as one Latin token
+                # when a Latin letter follows; quotes wrapping a token split.
+                if (
+                    text[i] in APOSTROPHES
+                    and i + 1 < length
+                    and _classify(text[i + 1]) == "latin"
+                ):
+                    i += 1
+                    continue
+                break
+        elif kind in {"digit", "punct"}:
             while i < length and _classify(text[i]) == kind:
                 i += 1
         else:  # "other"

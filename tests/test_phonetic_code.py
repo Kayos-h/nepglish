@@ -11,48 +11,48 @@ BHAYENA_VARIANTS = ["bhayena", "vayena", "vaena", "bhayana", "vayna", "vhayena",
 HUNCHA_VARIANTS = ["huncha", "hunchha", "hunxa", "hunachha", "hunchaa"]
 KASTO_VARIANTS = ["kasto", "ksto", "kassto"]
 
-# 40 word families: (name, variants, expected shared code).
+# 40 word families: (name, variants, expected shared code) under v2 D20.
 PHONETIC_FAMILIES: list[tuple[str, list[str], str]] = [
-    ("cha", ["cha", "chha", "chhaa", "chaa"], "CA"),
-    ("garna", ["garna", "grna", "garnaa"], "GRNA"),
+    ("cha", ["cha", "chha", "chhaa", "chaa"], "C"),
+    ("garna", ["garna", "grna", "garnaa"], "GRN"),
     ("garnu", ["garnu", "grnu", "garnoo"], "GRNU"),
     ("garne", ["garne", "grne"], "GRNE"),
     ("gareko", ["gareko", "grko"], "GRKO"),
-    ("garcha", ["garcha", "garchha", "garxa", "garchaa"], "GRCA"),
+    ("garcha", ["garcha", "garchha", "garxa", "garchaa"], "GRC"),
     ("gardin", ["gardin", "grdin"], "GRDN"),
     ("bhanne", ["bhanne", "bhane", "bhnae"], "BNE"),
     ("bhayo", ["bhayo", "vayo", "bhyo"], "BYO"),
-    ("bhancha", ["bhancha", "bhanchha", "bhanxa", "bhanchaa"], "BNCA"),
-    ("hoina", ["hoina", "haina", "hoena"], "HNA"),
-    ("chaina", ["chaina", "chhaina", "chainaa"], "CNA"),
+    ("bhancha", ["bhancha", "bhanchha", "bhanxa", "bhanchaa"], "BNC"),
+    ("hoina", ["hoina", "haina", "hoena"], "HN"),
+    ("chaina", ["chaina", "chhaina", "chainaa"], "CN"),
     ("hunu", ["hunu", "hunoo"], "HNU"),
-    ("hola", ["hola", "holaa"], "HLA"),
+    ("hola", ["hola", "holaa"], "HL"),
     ("pani", ["pani", "paani", "panni"], "PNI"),
-    ("paisa", ["paisa", "paisaa", "paesa"], "PSA"),
-    ("kharcha", ["kharcha", "kharchha", "kharxa", "kharchaa"], "KRCA"),
+    ("paisa", ["paisa", "paisaa", "paesa"], "PS"),
+    ("kharcha", ["kharcha", "kharchha", "kharxa", "kharchaa"], "KRC"),
     ("kati", ["kati", "katee", "katti"], "KTI"),
     ("kasari", ["kasari", "ksari", "kasaree"], "KSRI"),
-    ("kina", ["kina", "keena", "kinaa"], "KNA"),
+    ("kina", ["kina", "keena", "kinaa"], "KN"),
     ("kasle", ["kasle", "ksle"], "KSLE"),
     ("hamro", ["hamro", "hmro", "haamro"], "HMRO"),
     ("timro", ["timro", "tmro", "teemro"], "TMRO"),
     ("hajur", ["hajur", "hjur", "hajoor"], "HJR"),
     ("dhanyabad", ["dhanyabad", "dhanyavaad", "dhanyabaad"], "DNYBD"),
     ("namaste", ["namaste", "nmste", "namaaste"], "NMSTE"),
-    ("kripaya", ["kripaya", "krpya", "kripayaa"], "KRPYA"),
-    ("samparka", ["samparka", "smparka", "samparkaa"], "SMPRKA"),
-    ("bhandina", ["bhandina", "bhandeena"], "BNDNA"),
+    ("kripaya", ["kripaya", "krpya", "kripayaa"], "KRPY"),
+    ("samparka", ["samparka", "smparka", "samparkaa"], "SMPRK"),
+    ("bhandina", ["bhandina", "bhandeena"], "BNDN"),
     ("bhanchu", ["bhanchu", "bhanchhu", "bhanxu"], "BNCU"),
     ("garchu", ["garchu", "garchhu", "garxu"], "GRCU"),
     ("yesle", ["yesle", "yessle"], "YSLE"),
     ("ahile", ["ahile", "aahile"], "AHLE"),
     ("bholi", ["bholi", "bholee"], "BLI"),
-    ("aaja", ["aaja", "aja"], "AJA"),
-    ("bihana", ["bihana", "bihaana"], "BHNA"),
-    ("beluka", ["beluka", "belukaa"], "BLKA"),
+    ("aaja", ["aaja", "aja"], "AJ"),
+    ("bihana", ["bihana", "bihaana"], "BHN"),
+    ("beluka", ["beluka", "belukaa"], "BLK"),
     ("sathi", ["sathi", "sathee"], "STI"),
-    ("khata", ["khata", "khaata"], "KTA"),
-    ("rupiya", ["rupiya", "rupaiya", "rupaya"], "RPYA"),
+    ("khata", ["khata", "khaata"], "KT"),
+    ("rupiya", ["rupiya", "rupaiya", "rupaya"], "RPY"),
 ]
 
 
@@ -63,8 +63,8 @@ def test_bhayena_family() -> None:
     for i, a in enumerate(codes):
         for b in codes[i + 1 :]:
             assert edit_distance(a, b) <= 2
-    assert phonetic_code("bhayena") == "BYNA"
-    assert phonetic_code("bhaena") == "BNA"
+    assert phonetic_code("bhayena") == "BYN"
+    assert phonetic_code("bhaena") == "BN"
 
 
 def test_huncha_family() -> None:
@@ -73,7 +73,7 @@ def test_huncha_family() -> None:
     for i, a in enumerate(codes):
         for b in codes[i + 1 :]:
             assert edit_distance(a, b) <= 2
-    assert set(codes) == {"HNCA"}
+    assert set(codes) == {"HNC"}
 
 
 def test_kasto_family() -> None:
@@ -103,13 +103,13 @@ def test_forty_families_are_defined() -> None:
 
 # --------------------------------------------------------------------- rule tests for D5 additions
 def test_rule_v_merges_with_b() -> None:
-    assert phonetic_code("vayena") == phonetic_code("bhayena") == "BYNA"
-    assert phonetic_code("vhayena") == "BYNA"
+    assert phonetic_code("vayena") == phonetic_code("bhayena") == "BYN"
+    assert phonetic_code("vhayena") == "BYN"
 
 
 def test_rule_x_is_chh() -> None:
-    assert phonetic_code("hunxa") == phonetic_code("huncha") == "HNCA"
-    assert phonetic_code("garxa") == phonetic_code("garcha") == "GRCA"
+    assert phonetic_code("hunxa") == phonetic_code("huncha") == "HNC"
+    assert phonetic_code("garxa") == phonetic_code("garcha") == "GRC"
 
 
 def test_rule_f_is_ph() -> None:
@@ -120,17 +120,55 @@ def test_rule_z_is_j() -> None:
     assert phonetic_code("bazar") == phonetic_code("bajaar") == "BJR"
 
 
+# --------------------------------------------------------------------- D20 final inherent schwa
+@pytest.mark.parametrize(
+    ("devanagari", "roman", "expected"),
+    [
+        ("काम", "kaam", "KM"),
+        ("नाम", "naam", "NM"),
+        ("राम", "raam", "RM"),
+        ("घर", "ghar", "GR"),
+        ("बजार", "bazar", "BJR"),
+        ("बजार", "bajaar", "BJR"),
+        ("सम्पर्क", "samparka", "SMPRK"),
+        ("आमा", "aama", "AM"),
+        ("गर्न", "garna", "GRN"),
+        ("भएन", "bhaena", "BN"),
+        ("हुन्छ", "huncha", "HNC"),
+    ],
+)
+def test_d20_final_schwa_alignment_across_scripts(
+    devanagari: str, roman: str, expected: str
+) -> None:
+    assert phonetic_code(devanagari) == expected
+    assert phonetic_code(roman) == expected
+
+
+def test_d20_final_vowels_other_than_short_a_are_kept() -> None:
+    assert phonetic_code("kati") == "KTI"
+    assert phonetic_code("ko") == "KO"
+    assert phonetic_code("garnu") == "GRNU"
+    assert phonetic_code("mero") == "MRO"
+    assert phonetic_code("bhayo") == "BYO"
+
+
+def test_d20_single_symbol_codes_are_not_emptied() -> None:
+    assert phonetic_code("a") == "A"
+    assert phonetic_code("aa") == "A"
+    assert phonetic_code("i") == "I"
+
+
 # --------------------------------------------------------------------- Devanagari transliteration
 @pytest.mark.parametrize(
     ("devanagari", "roman", "expected"),
     [
-        ("भएन", "bhaena", "BNA"),
-        ("हुन्छ", "huncha", "HNCA"),
+        ("भएन", "bhaena", "BN"),
+        ("हुन्छ", "huncha", "HNC"),
         ("कस्तो", "kasto", "KSTO"),
         ("मेरो", "mero", "MRO"),
         ("को", "ko", "KO"),
         ("कति", "kati", "KTI"),
-        ("छ", "cha", "CA"),
+        ("छ", "cha", "C"),
         ("यो", "yo", "YO"),
         ("भयो", "bhayo", "BYO"),
         ("पनि", "pani", "PNI"),
@@ -146,13 +184,13 @@ def test_devanagari_transliteration_gives_same_code_as_common_roman(
 
 
 def test_devanagari_nukta_and_precomposed_nukta_letters() -> None:
-    assert phonetic_code("\u0915\u093c") == "QA"
-    assert phonetic_code("\u0958") == "QA"
-    assert phonetic_code("\u095b") == phonetic_code("\u091c\u093c") == "JA"
+    assert phonetic_code("\u0915\u093c") == "Q"
+    assert phonetic_code("\u0958") == "Q"
+    assert phonetic_code("\u095b") == phonetic_code("\u091c\u093c") == "J"
 
 
 def test_devanagari_virama_with_zwnj_and_standalone_marks() -> None:
-    assert phonetic_code("क्\u200cष") == "KSA"
+    assert phonetic_code("क्\u200cष") == "KS"
     assert phonetic_code("\u093e") == "A"  # standalone matra
     assert phonetic_code("\u0902") == "N"  # anusvara
     assert phonetic_code("\u0903") == "H"  # visarga
@@ -170,16 +208,16 @@ def test_empty_string() -> None:
     [
         ("a", "A"),
         ("k", "K"),
-        ("ka", "KA"),
+        ("ka", "K"),
         ("aeiou", "AO"),
         ("aeiouAEIOU", "AO"),
         ("123", "123"),
         ("123000", "1230"),
         ("5000", "50"),
         ("KASTO", "KSTO"),
-        ("BhAyEnA", "BYNA"),
+        ("BhAyEnA", "BYN"),
         ("kkkk", "K"),
-        ("kka", "KA"),
+        ("kka", "K"),
         ("aa", "A"),
         ("chh", "C"),
         ("v", "B"),
@@ -195,5 +233,7 @@ def test_code_length_cap_keeps_first_four_and_last_two() -> None:
 
 
 def test_exact_six_symbols_are_not_truncated() -> None:
-    assert phonetic_code("samparka") == "SMPRKA"
-    assert len(phonetic_code("samparka")) == 6
+    assert phonetic_code("hunuparne") == "HNPRNE"
+    assert len(phonetic_code("hunuparne")) == 6
+    assert phonetic_code("samparka") == "SMPRK"
+    assert len(phonetic_code("samparka")) == 5
