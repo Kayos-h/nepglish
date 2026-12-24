@@ -1,0 +1,70 @@
+{"input": "mero account ko balance kati cha", "expected": "मेरो account को balance कति छ", "category": "mixed_chat"}
+{"input": "mero naam ram ho", "expected": "मेरो नाम राम हो", "category": "mixed_chat"}
+{"input": "aaja 5000 pathako", "expected": "आज 5000 पठाएको", "category": "mixed_chat"}
+{"input": "5000ko payment gardin na", "expected": "5000को payment गर्दिन न", "category": "mixed_chat"}
+{"input": "bhayo ki bhayena confirm gardin", "expected": "भयो कि भएन confirm गर्दिन", "category": "mixed_chat"}
+{"input": "huncha hunchha hunxa hunachha hunchaa", "expected": "हुन्छ हुन्छ हुन्छ हुन्छ हुन्छ", "category": "mixed_chat"}
+{"input": "kasto ksto kassto", "expected": "कस्तो कस्तो कस्तो", "category": "mixed_chat"}
+{"input": "mero ghar kathmandu ma cha", "expected": "मेरो घर काठमाडौं मा छ", "category": "mixed_chat"}
+{"input": "ghar ma kati paisa cha", "expected": "घर मा कति पैसा छ", "category": "mixed_chat"}
+{"input": "ma bholi bank aauchu", "expected": "म भोलि bank आउँछु", "category": "mixed_chat"}
+{"input": "pani ko bottle", "expected": "पानी को bottle", "category": "mixed_chat"}
+{"input": "malai bhannu hola", "expected": "मलाई भन्नु होला", "category": "mixed_chat"}
+{"input": "maile pathaye", "expected": "मैले पठाए", "category": "mixed_chat"}
+{"input": "garna parcha", "expected": "गर्न पर्छ", "category": "mixed_chat"}
+{"input": "yo haina", "expected": "यो होइन", "category": "mixed_chat"}
+{"input": "maile gareko ho", "expected": "मैले गरेको हो", "category": "mixed_chat"}
+{"input": "mero mobile number kati ho", "expected": "मेरो mobile number कति हो", "category": "mixed_chat"}
+{"input": "tapai ko naam ke ho", "expected": "तपाईं को नाम के हो", "category": "mixed_chat"}
+{"input": "aaja 10 baje aauchu", "expected": "आज 10 बजे आउँछु", "category": "mixed_chat"}
+{"input": "message pathako, reply gardin", "expected": "message पठाएको, reply गर्दिन", "category": "mixed_chat"}
+{"input": "Please confirm the payment details for my account.", "expected": "Please confirm the payment details for my account.", "category": "english_heavy"}
+{"input": "I don't know, it's not working — can't you check?", "expected": "I don't know, it's not working — can't you check?", "category": "english_heavy"}
+{"input": "Don’t block my card, please verify the refund statement.", "expected": "Don’t block my card, please verify the refund statement.", "category": "english_heavy"}
+{"input": "The transaction is pending; contact customer care.", "expected": "The transaction is pending; contact customer care.", "category": "english_heavy"}
+{"input": "Your OTP was expired. Resend the verification code.", "expected": "Your OTP was expired. Resend the verification code.", "category": "english_heavy"}
+{"input": "We received your request and will reply soon.", "expected": "We received your request and will reply soon.", "category": "english_heavy"}
+{"input": "The box was delivered on time.", "expected": "The box was delivered on time.", "category": "english_heavy"}
+{"input": "If you need any help, contact our office.", "expected": "If you need any help, contact our office.", "category": "english_heavy"}
+{"input": "Kindly share the invoice before Friday.", "expected": "Kindly share the invoice before Friday.", "category": "english_heavy"}
+{"input": "This is a simple test of the system.", "expected": "This is a simple test of the system.", "category": "english_heavy"}
+{"input": "Very good value and box tax are approved.", "expected": "Very good value and box tax are approved.", "category": "english_heavy"}
+{"input": "Invalid password. Please reset and try again.", "expected": "Invalid password. Please reset and try again.", "category": "english_heavy"}
+{"input": "The premium insurance policy is due for renewal.", "expected": "The premium insurance policy is due for renewal.", "category": "english_heavy"}
+{"input": "Your delivery tracking number is available today.", "expected": "Your delivery tracking number is available today.", "category": "english_heavy"}
+{"input": "Thanks for your feedback and support.", "expected": "Thanks for your feedback and support.", "category": "english_heavy"}
+{"input": "मेरो खाताको ब्यालेन्स कति छ?", "expected": "मेरो खाताको ब्यालेन्स कति छ?", "category": "clean_devanagari"}
+{"input": "आज ५००० रुपैया पठाएको छु।", "expected": "आज ५००० रुपैया पठाएको छु।", "category": "clean_devanagari"}
+{"input": "कृपया रकम स्थानान्तरण गर्नुहोस्।", "expected": "कृपया रकम स्थानान्तरण गर्नुहोस्।", "category": "clean_devanagari"}
+{"input": "नमस्ते, मेरो नाम राम हो।", "expected": "नमस्ते, मेरो नाम राम हो।", "category": "clean_devanagari"}
+{"input": "बैंकको समय बिहान १० बजेदेखि साँझ ४ बजेसम्म हो।", "expected": "बैंकको समय बिहान १० बजेदेखि साँझ ४ बजेसम्म हो।", "category": "clean_devanagari"}
+{"input": "क्‌ष लेख्नुहोस्।", "expected": "क्‌ष लेख्नुहोस्।", "category": "clean_devanagari"}
+{"input": "हामीले २०२६ सालमा नयाँ योजना सुरु गरेका छौं।", "expected": "हामीले २०२६ सालमा नयाँ योजना सुरु गरेका छौं।", "category": "clean_devanagari"}
+{"input": "मौसम आज सफा छ।", "expected": "मौसम आज सफा छ।", "category": "clean_devanagari"}
+{"input": "उसले पुस्तक पढ्यो।", "expected": "उसले पुस्तक पढ्यो।", "category": "clean_devanagari"}
+{"input": "मलाई पानी चाहियो।", "expected": "मलाई पानी चाहियो।", "category": "clean_devanagari"}
+{"input": "बजारमा धेरै मानिस छन्।", "expected": "बजारमा धेरै मानिस छन्।", "category": "clean_devanagari"}
+{"input": "तपाईंलाई धेरै धन्यवाद।", "expected": "तपाईंलाई धेरै धन्यवाद।", "category": "clean_devanagari"}
+{"input": "कृपया ढोका बन्द गर्नुहोस्।", "expected": "कृपया ढोका बन्द गर्नुहोस्।", "category": "clean_devanagari"}
+{"input": "हिमाल अग्लो र सुन्दर छ।", "expected": "हिमाल अग्लो र सुन्दर छ।", "category": "clean_devanagari"}
+{"input": "धन्यवाद, फेरि भेटौंला।", "expected": "धन्यवाद, फेरि भेटौंला।", "category": "clean_devanagari"}
+{"input": "d]/f] gfd ;Ltf xf]", "expected": "मेरो नाम सीता हो", "category": "preeti"}
+{"input": "cfh ahf/ hfG5'", "expected": "आज बजार जान्छु", "category": "preeti"}
+{"input": "a}+sdf w]/} dflg; 5G", "expected": "बैंकमा धेरै मानिस छन्", "category": "preeti"}
+{"input": "s[kof lan ltg'{xf]:", "expected": "कृपया बिल तिर्नुहोस्", "category": "preeti"}
+{"input": "d]/f] 3/ kf]v/fdf 5", "expected": "मेरो घर पोखरामा छ", "category": "preeti"}
+{"input": "ef]ln laxfg e]6f}+nf", "expected": "भोलि बिहान भेटौंला", "category": "preeti"}
+{"input": "of] sf8{sf] Dofb ;lsof]", "expected": "यो कार्डको म्याद सकियो", "category": "preeti"}
+{"input": "/sd k|fKt eof]", "expected": "रकम प्राप्त भयो", "category": "preeti"}
+{"input": "wGojfb tkfO{+nfO{", "expected": "धन्यवाद तपाईंलाई", "category": "preeti"}
+{"input": "gd:t], s:tf] 5<", "expected": "नमस्ते, कस्तो छ?", "category": "preeti"}
+{"input": "﻿mero account ko balance kati cha", "expected": "मेरो account को balance कति छ", "category": "broken_unicode"}
+{"input": "à¤•à¤¾à¤®", "expected": "काम", "category": "broken_unicode"}
+{"input": "à¤ªà¤¾à¤¨à¥€", "expected": "पानी", "category": "broken_unicode"}
+{"input": "à¤®à¥‡à¤°à¥‹", "expected": "मेरो", "category": "broken_unicode"}
+{"input": "à¤†à¤œ à¤¬à¤œà¤¾à¤°", "expected": "आज बजार", "category": "broken_unicode"}
+{"input": "क़ानून", "expected": "क़ानून", "category": "broken_unicode"}
+{"input": "गर्न‌को kaam", "expected": "गर्नको काम", "category": "broken_unicode"}
+{"input": "गर्‍यो", "expected": "गर्यो", "category": "broken_unicode"}
+{"input": "भएन‍भने", "expected": "भएनभने", "category": "broken_unicode"}
+{"input": "िकताब", "expected": "किताब", "category": "broken_unicode"}
