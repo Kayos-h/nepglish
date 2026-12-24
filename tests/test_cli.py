@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import json
+import os
+import runpy
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -38,6 +42,39 @@ def test_help_returns_zero(capsys: pytest.CaptureFixture[str]) -> None:
     assert "normalize" in captured.out.lower()
     assert main(["--help"]) == 0
     capsys.readouterr()
+
+
+def test_python_m_entrypoint_runs() -> None:
+    env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+    completed = subprocess.run(
+        [sys.executable, "-m", "nepglish_norm", "normalize", A3],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env=env,
+        check=False,
+    )
+    assert completed.returncode == 0
+    assert completed.stdout.strip() == A3_OUT
+    assert completed.stderr == ""
+
+
+def test_module_main_executes_in_process(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(sys, "argv", ["nepglish_norm", "normalize", A3])
+    with pytest.raises(SystemExit) as excinfo:
+        runpy.run_module("nepglish_norm", run_name="__main__", alter_sys=True)
+    assert excinfo.value.code == 0
+    captured = capsys.readouterr()
+    assert captured.out.strip() == A3_OUT
+
+
+def test_main_module_is_safe_to_import() -> None:
+    import importlib
+
+    module = importlib.import_module("nepglish_norm.__main__")
+    assert module is not None
 
 
 def test_normalize_json_output(capsys: pytest.CaptureFixture[str]) -> None:

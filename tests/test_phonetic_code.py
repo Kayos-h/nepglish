@@ -145,6 +145,21 @@ def test_devanagari_transliteration_gives_same_code_as_common_roman(
     assert phonetic_code(roman) == expected
 
 
+def test_devanagari_nukta_and_precomposed_nukta_letters() -> None:
+    assert phonetic_code("\u0915\u093c") == "QA"
+    assert phonetic_code("\u0958") == "QA"
+    assert phonetic_code("\u095b") == phonetic_code("\u091c\u093c") == "JA"
+
+
+def test_devanagari_virama_with_zwnj_and_standalone_marks() -> None:
+    assert phonetic_code("क्\u200cष") == "KSA"
+    assert phonetic_code("\u093e") == "A"  # standalone matra
+    assert phonetic_code("\u0902") == "N"  # anusvara
+    assert phonetic_code("\u0903") == "H"  # visarga
+    assert phonetic_code("५०") == "50"  # Devanagari digits
+    assert phonetic_code("\u094d\u093c\u200d") == ""  # only virama/nukta/ZWJ
+
+
 # --------------------------------------------------------------------- edge cases
 def test_empty_string() -> None:
     assert phonetic_code("") == ""
