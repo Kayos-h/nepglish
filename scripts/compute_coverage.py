@@ -15,11 +15,24 @@ labeled in the final report and LIMITATIONS.md.
 
 from __future__ import annotations
 
+import argparse
+import json
+import sys
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from pathlib import Path
 
-from nepglish_norm.normalize import CONFIDENCE_THRESHOLD
+from nepglish_norm.normalize import (
+    CONFIDENCE_THRESHOLD,
+    RULE_ENGLISH,
+    RULE_PVD,
+    normalize,
+)
 from nepglish_norm.variant_dictionary import VariantDictionary
+
+DEFAULT_SENTENCES_PATH = (
+    Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "mixed_sentences_50.txt"
+)
 
 
 @dataclass(frozen=True)
@@ -59,7 +72,31 @@ def compute_coverage(
     Returns:
         A :class:`CoverageStats` with counts and derived ratios.
     """
-    raise NotImplementedError
+    total_latin = 0
+    english_protected = 0
+    pvd_resolved = 0
+    unresolved = 0
+    for sentence in sentences:
+        result = normalize(sentence, pvd=pvd, confidence_threshold=confidence_threshold)
+        for replacement in result.replacements:
+            total_latin += 1
+            if replacement.rule == RULE_ENGLISH:
+                english_protected += 1
+            elif replacement.rule == RULE_PVD:
+                pvd_resolved += 1
+            else:
+                unresolved += 1
+    raw_coverage = pvd_resolved / total_latin if total_latin else 0.0
+    non_english = total_latin - english_protected
+    honest_coverage = pvd_resolved / non_english if non_english else 0.0
+    return CoverageStats(
+        total_latin=total_latin,
+        english_protected=english_protected,
+        pvd_resolved=pvd_resolved,
+        unresolved=unresolved,
+        raw_coverage=round(raw_coverage, 4),
+        honest_coverage=round(honest_coverage, 4),
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -71,7 +108,30 @@ def main(argv: list[str] | None = None) -> int:
     Returns:
         Process exit code: 0 on success, 1 on error, 2 on usage error.
     """
-    raise NotImplementedError
+    parser = argparse.ArgumentParser(
+        prog="compute_coverage.py",
+        description="Compute PVD coverage over a sentence file (one sentence per line).",
+    )
+    parser.add_argument("--sentences", type=Path, default=DEFAULT_SENTENCES_PATH)
+    parser.add_argument("--pvd", type=Path, default=None)
+    parser.add_argument("--threshold", type=float, default=CONFIDENCE_THRESHOLD)
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit as exc:
+        return int(exc.code) if isinstance(exc.code, int) else 2
+    try:
+        lines = [
+            line.strip()
+            for line in args.sentences.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        pvd = VariantDictionary.load(args.pvd) if args.pvd is not None else None
+        stats = compute_coverage(lines, pvd=pvd, confidence_threshold=args.threshold)
+    except (OSError, ValueError) as exc:
+        sys.stderr.write(f"error: {exc}\n")
+        return 1
+    sys.stdout.write(json.dumps(asdict(stats), indent=2) + "\n")
+    return 0
 
 
 if __name__ == "__main__":
