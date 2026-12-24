@@ -10,6 +10,8 @@ punctuation.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
+from importlib import resources
 
 from nepglish_norm.variant_dictionary import VariantDictionary
 
@@ -18,6 +20,27 @@ CONFIDENCE_THRESHOLD = 0.70
 
 Documented in DECISIONS.md with rationale and tuning guidance.
 """
+
+_WORDLIST_COMMENT_PREFIX = "#"
+
+
+@lru_cache(maxsize=1)
+def _load_english_wordlist() -> frozenset[str]:
+    """Load the shipped English wordlist as a lowercase immutable set."""
+    resource = resources.files("nepglish_norm").joinpath("data").joinpath("english_wordlist.txt")
+    text = resource.read_text(encoding="utf-8")
+    words: set[str] = set()
+    for line in text.splitlines():
+        word = line.strip().lower()
+        if not word or word.startswith(_WORDLIST_COMMENT_PREFIX):
+            continue
+        words.add(word)
+    return frozenset(words)
+
+
+def _is_english_word(token: str) -> bool:
+    """Return True when ``token`` is in the shipped English wordlist."""
+    return token.lower() in _load_english_wordlist()
 
 
 @dataclass
