@@ -91,8 +91,6 @@ def is_preeti(text: str) -> bool:
     if len(matched) == 1 and matched[0] in WEAK_SIGNATURES:
         return False
     hits = sum(text.count(signature) for signature in matched)
-    if hits == 0:
-        return False
     hits_per_100_chars = hits * 100.0 / max(len(text), 1)
     if hits_per_100_chars < MIN_SIGNATURE_HITS_PER_100_CHARS:
         return False

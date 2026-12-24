@@ -198,3 +198,28 @@ def test_unmapped_ambiguous_mojibake_is_left_alone() -> None:
         repaired, events = repair_unicode(text)
         assert repaired == text
         assert events == []
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        # Real-corpus regression: a misplaced matra moved onto a cluster that
+        # already carries the same matra must collapse immediately, not leave a
+        # second-pass repair for the next call.
+        ("अाभारि", "अभारि"),
+        ("अभाारि", "अभारि"),
+        # Multiple misplaced matras before one consonant: reorder to a fixpoint.
+        ("िाक", "किा"),
+        ("िीक", "किी"),
+        ("भएन िक", "भएन कि"),
+        ("िक्ष", "क्षि"),
+    ],
+)
+def test_matra_reorder_is_idempotent_in_one_call(text: str, expected: str) -> None:
+    repaired, events = repair_unicode(text)
+    assert repaired == expected
+    assert events
+    second, second_events = repair_unicode(repaired)
+    assert second == repaired
+    assert second_events == []
+

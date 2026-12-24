@@ -373,6 +373,11 @@ def repair_unicode(text: str) -> tuple[str, list[RepairEvent]]:
     current = _collapse_combining_marks(current, events)
     current = _remove_zwj(current, events)
     current = _normalize_zwnj(current, events)
-    current = _reorder_misplaced_matras(current, events)
+    while True:
+        events_before = len(events)
+        current = _reorder_misplaced_matras(current, events)
+        current = _collapse_combining_marks(current, events)
+        if len(events) == events_before:
+            break
     current = _trim_boundary_zero_width(current, events)
     return current, events

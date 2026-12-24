@@ -162,3 +162,26 @@ def test_preeti_weak_signature_guard_constants() -> None:
     # Non-weak signatures such as "cf" and structural marks still count alone.
     for text in ("cfh ahf/ hfG5'", "wGojfb tkfO{+nfO{", "gd:t], s:tf] 5<"):
         assert is_preeti(text) is True
+
+
+def test_preeti_signature_marks_without_latin_words() -> None:
+    # Structural marks alone reach the density threshold; with no Latin words the
+    # English-word ratio is 0.0, so the text is classified as Preeti.
+    assert is_preeti("]]]]") is True
+
+
+def test_preeti_low_signature_density_is_rejected() -> None:
+    # One signature hit across a long text falls below 2.0 hits per 100 chars.
+    assert is_preeti("]" + " " * 200) is False
+
+
+def test_preeti_conversion_failure_wraps_shuddha_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    import shuddha
+
+    def raise_conversion_error(_text: str) -> str:
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(shuddha, "preeti_to_unicode", raise_conversion_error)
+    with pytest.raises(ValueError, match="shuddha failed to convert Preeti text"):
+        preeti_to_unicode("g]")
+
