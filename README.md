@@ -73,7 +73,7 @@ stderr; `--verbose` adds a traceback. `--json` emits `text`, `replacements`,
        |                      URLs and e-mails are atomic other tokens
        v
  [4] decide per token ....... non-latin kept; latin: English wordlist guard
-       |                      first (1261 words, contractions + domain terms),
+       |                      first (1265 words, contractions + domain terms),
        |                      else phonetic_code -> PVD lookup ->
        |                      replace iff top weight >= 0.70; else keep +
        |                      record candidates in unresolved/replacements.
@@ -148,7 +148,7 @@ pairs. The shipped seed file is `nepglish_norm/data/seed_pvd.json`:
   | Set | T (Latin) | E (English guard) | R (PVD ≥0.70) | U (below / miss) | Raw R/T | Honest R/(T−E) |
   |---|---|---|---|---|---|---|
   | v1 50-sentence mixed fixture | 226 | 53 | 157 | 16 (12 / 4) | **69.47%** | **90.75%** |
-  | v2 held-out gold fixture (70 rows) | 195 | 121 | 60 | 14 (10 / 4) | **30.77%** | **81.08%** |
+  | v2 held-out gold fixture (70 rows) | 195 | 125 | 60 | 10 (10 / 0) | **30.77%** | **85.71%** |
 
   The gold raw number is low because 15 English-heavy rows contribute many
   English-guarded tokens by design; read raw and honest together. These are
@@ -209,7 +209,7 @@ at import, and never saves by itself. Regenerate the synthetic seed with
   surface/bigram cues (`data/context_cues.json`, MIT) aimed at `ma`, `pani`,
   `malai`/`maile`, `garna`, `haina`; it is **off by default** (fast path
   untouched) and its gold-set gain is curated, not a real-traffic claim.
-- **English word-boundary errors:** the English guard is a 1261-word growable
+- **English word-boundary errors:** the English guard is a 1265-word growable
   list. Words outside it fall through (usually kept unchanged as `pvd_miss`);
   English/Nepali homographs in the list (`man`, `sun`) stay Latin and are
   documented here + in LIMITATIONS.md (regression-tested); `ma` was removed from
@@ -246,17 +246,17 @@ choice, rationale and revisit guidance in [DECISIONS.md](DECISIONS.md):
 | `PREETI_SIGNATURES` count | 24 | `preeti_convert.py` | D14 |
 | `MAX_CODE_LENGTH`, `FIRST_PART_LENGTH`, `LAST_PART_LENGTH` | 6, 4, 2 | `phonetic_code.py` | D15 |
 | final short-`a` trim rule | 1 symbol | `phonetic_code.py` rule 4b | D20 |
-| English wordlist size / cutoff | 1261 / rank-1000 base + curated | `data/english_wordlist.txt` | D6, D25 |
+| English wordlist size / cutoff | 1265 / rank-1000 base + curated | `data/english_wordlist.txt` | D6, D25 |
 | `WEIGHT_DECIMALS` | 6 | `scripts/generate_seed_pvd.py`, `scripts/build_pvd_from_corpus.py` | D11, D23 |
 
 **Threshold sweep (D21, on the 70-row gold fixture):**
 
 | Threshold | Token Acc | Sentence EM | FNR | Raw cov | Honest cov | U (below / miss) |
 |---|---|---|---|---|---|---|
-| 0.50 | 0.973373 | 0.885714 | 0.0 | 0.333333 | 0.878378 | 5 / 4 |
-| 0.55 | 0.970414 | 0.871429 | 0.0 | 0.317949 | 0.837838 | 8 / 4 |
-| 0.60–0.85 (0.70 default) | 0.970414 | 0.871429 | 0.0 | 0.307692 | 0.810811 | 10 / 4 |
-| 0.90 | 0.967456 | 0.871429 | 0.0 | 0.302564 | 0.797297 | 11 / 4 |
+| 0.50 | 0.973373 | 0.885714 | 0.0 | 0.333333 | 0.928571 | 5 / 0 |
+| 0.55 | 0.970414 | 0.871429 | 0.0 | 0.317949 | 0.885714 | 8 / 0 |
+| 0.60–0.85 (0.70 default) | 0.970414 | 0.871429 | 0.0 | 0.307692 | 0.857143 | 10 / 0 |
+| 0.90 | 0.967456 | 0.871429 | 0.0 | 0.302564 | 0.842857 | 11 / 0 |
 
 0.50 gains marginally on aggregate gold token accuracy (+0.003) and one more
 exact sentence, but it starts auto-resolving ambiguous low-weight buckets
@@ -293,14 +293,14 @@ reference classifier):**
 | Sentence Exact-Match Rate | 0.857143 (60/70) | **0.871429 (61/70)** | +0.014286 |
 | CER | 0.030741 | **0.024714** | −0.006027 |
 | WER | 0.035503 | **0.029586** | −0.005917 |
-| False-Normalization Rate | 0.016529 | **0.000000** | −0.016529 |
-| Gold coverage T / E / R / U | 199 / 101 / 62 / 36 | 195 / 121 / 60 / 14 | E +20, U −22 |
-| Gold honest coverage R/(T−E) | 0.632653 | **0.810811** | +0.178158 |
+| False-Normalization Rate | 0.016000 | **0.000000** | −0.016000 |
+| Gold coverage T / E / R / U | 199 / 101 / 62 / 36 | 195 / 125 / 60 / 10 | E +24, U −26 |
+| Gold honest coverage R/(T−E) | 0.632653 | **0.857143** | +0.224490 |
 | 50-sentence mixed honest coverage | 0.895954 | **0.907514** | +0.011560 |
-| Latency mean ms/100 chars | 0.267231 | 0.268763 | +0.001532 |
-| Latency p50 ms/100 chars | 0.249740 | 0.245727 | −0.004013 |
-| Latency p95 ms/100 chars | 0.389637 | 0.392814 | +0.003177 |
-| Latency p99 ms/100 chars | 0.470748 | 0.490083 | +0.019335 |
+| Latency mean ms/100 chars | 0.287861 | 0.248657 | −0.039204 |
+| Latency p50 ms/100 chars | 0.266848 | 0.233694 | −0.033154 |
+| Latency p95 ms/100 chars | 0.400700 | 0.360708 | −0.039992 |
+| Latency p99 ms/100 chars | 0.491893 | 0.467491 | −0.024402 |
 
 **Accuracy, v2 by category (default path; 70 held-out rows, never used to build
 the PVD):** mixed chat token acc 0.8734 / sentence EM 0.55 (20 rows; ambiguity
@@ -322,11 +322,11 @@ per-sentence `perf_counter` samples, linear-interpolated percentiles):**
 
 | Unit | Mean | p50 | p95 | p99 |
 |---|---|---|---|---|
-| ms / 100 chars | **0.268763** | 0.245727 | 0.392814 | 0.490083 |
-| ms / sentence | **0.307763** | 0.281950 | 0.448205 | 0.558036 |
+| ms / 100 chars | **0.248657** | 0.233694 | 0.360708 | 0.467491 |
+| ms / sentence | **0.284774** | 0.267350 | 0.412105 | 0.532004 |
 
-Batch mean: 308.76 ms per 1000-sentence pass (5 runs: 0.248764, 0.271322,
-0.297101, 0.254022, 0.272604 mean ms/100 chars). Environment: CPython 3.14.0,
+Batch mean: 285.64 ms per 1000-sentence pass (5 runs: 0.235897, 0.268431,
+0.242589, 0.244113, 0.252257 mean ms/100 chars). Environment: CPython 3.14.0,
 Windows 11 (`Windows-11-10.0.26300-SP0`), AMD64 (AMD64 Family 25 Model 117
 Stepping 2, AuthenticAMD), 16 logical CPUs. Latency is hardware-dependent; the
 test assertion remains < 2.0 ms/100 chars.
@@ -346,13 +346,14 @@ test assertion remains < 2.0 ms/100 chars.
 ## 9. License and data provenance
 
 - **Code:** MIT (`LICENSE`). **Package version:** 0.2.0 (v1 was 0.1.0).
-- **`nepglish_norm/data/english_wordlist.txt`:** **1,261 tokens** = 951 base
+- **`nepglish_norm/data/english_wordlist.txt`:** **1,265 tokens** = 951 base
   tokens from [hermitdave/FrequencyWords](https://github.com/hermitdave/FrequencyWords)
   `content/2018/en/en_50k.txt` (OpenSubtitles 2018; content **CC-BY-SA-4.0**,
-  repo code MIT; filtered with documented blocklist) + 310 project-curated
-  additions (v1 58 finance/daily words + v2 252 additions: 39 English
-  contractions such as `don't`/`it's`/`can't` and 213 domain terms for
-  banking/fintech/daily/tech). Curated additions are released under MIT; the
+  repo code MIT; filtered with documented blocklist) + 314 project-curated
+  additions (v1 58 finance/daily words + v2 256 additions: 39 English
+  contractions such as `don't`/`it's`/`can't` and 217 domain terms for
+  banking/fintech/daily/tech, including `received`, `request`,
+  `delivered`, `friday`). Curated additions are released under MIT; the
   collection as a whole inherits CC-BY-SA-4.0 because it includes the base.
   Growable by appending lowercase tokens (internal apostrophes allowed);
   loader skips `#` comments/blank lines. Homographs `man` and `sun` remain in

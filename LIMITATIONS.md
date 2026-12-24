@@ -28,7 +28,7 @@ Coverage numbers are separated and reproduced by `scripts/benchmark_v2.py`:
 | Set | T (Latin) | E (English guard) | R (PVD ≥0.70) | U (below / miss) | Raw R/T | Honest R/(T−E) |
 |---|---|---|---|---|---|---|
 | v1 50-sentence mixed fixture | 226 | 53 | 157 | 16 (12 / 4) | 69.47% | 90.75% |
-| v2 held-out gold fixture (70 rows) | 195 | 121 | 60 | 14 (10 / 4) | 30.77% | 81.08% |
+| v2 held-out gold fixture (70 rows) | 195 | 125 | 60 | 10 (10 / 0) | 30.77% | 85.71% |
 
 Gold raw coverage is low because English-heavy rows intentionally contribute
 many English-guarded tokens; read raw and honest together. These are
@@ -88,12 +88,12 @@ and records the rule `"context"` with the chosen candidate's PVD weight.
 
 ## 4. English word boundary errors and homographs
 
-The English guard is an exact-token lookup in a 1,261-token growable list
+The English guard is an exact-token lookup in a 1,265-token growable list
 (`english_wordlist.txt`, base + curated v1/v2 additions). Consequences:
 
 - **English words outside the list** go through `phonetic_code`/PVD. They are
   usually kept unchanged as `pvd_miss`, but can collide with a Nepali bucket
-  and be wrongly converted (v1 had FNR 0.0165 on the v2 gold fixture before the
+  and be wrongly converted (v1 had FNR 0.0160 on the v2 gold fixture before the
   wordlist expansion; v2 FNR is 0.0 on those rows). Grow the list carefully.
 - **English/Nepali homographs** in the list stay Latin: **`man`** (English
   "man" vs Nepali `मन`), **`sun`** (`सुन`), and similar short strings are
@@ -173,10 +173,10 @@ The English guard is an exact-token lookup in a 1,261-token growable list
 ## 9. Performance and environment
 
 - `scripts/benchmark_v2.py` measured v2 default latency on this repository's
-  machine (CPython 3.14.0, Windows 11, AMD64 16 CPUs): mean 0.268763 ms/100
-  chars, p50 0.245727, p95 0.392814, p99 0.490083 (5 runs, 1000-sentence
-  fixture, 100 warm-up sentences); ms/sentence mean 0.307763 / p50 0.281950 /
-  p95 0.448205 / p99 0.558036. This is not a literal 2023 laptop; hardware and
+  machine (CPython 3.14.0, Windows 11, AMD64 16 CPUs): mean 0.248657 ms/100
+  chars, p50 0.233694, p95 0.360708, p99 0.467491 (5 runs, 1000-sentence
+  fixture, 100 warm-up sentences); ms/sentence mean 0.284774 / p50 0.267350 /
+  p95 0.412105 / p99 0.532004. This is not a literal 2023 laptop; hardware and
   vocabulary change the numbers. The test assertion remains < 2 ms per 100
   chars. v1 baseline and full delta are in `benchmarks/v1_baseline.json` and
   README section 8.

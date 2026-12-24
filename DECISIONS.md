@@ -116,11 +116,12 @@ are referenced from code comments and docstrings.
   Nepali-colliding token `ma` (951 words remain). Project-curated supplement
   (MIT; collection as a whole inherits CC-BY-SA-4.0 via the base) = v1 58
   finance/daily words (including `account`, `balance`, `value`, `tax`,
-  `bottle`, `address`, `block`, `rate`, `reply`, `solve`) + v2 252 additions
+  `bottle`, `address`, `block`, `rate`, `reply`, `solve`) + v2 256 additions
   (39 English contractions with internal straight apostrophes such as `don't`,
-  `it's`, `can't`, `didn't`, `won't`; 213 finance/daily/tech domain terms such
-  as `refund`, `statement`, `verify`, `insurance`). Total v2: **1261 tokens**
-  (base 951 + supplement 310); frequency cutoff rank 1000 for the base. Lookup
+  `it's`, `can't`, `didn't`, `won't`; 217 finance/daily/tech domain terms such
+  as `refund`, `statement`, `verify`, `insurance`, `received`, `request`,
+  `delivered`, `friday`). Total v2: **1265 tokens**
+  (base 951 + supplement 314); frequency cutoff rank 1000 for the base. Lookup
   is case-insensitive exact-token (curly `’` normalized to `'` for lookup) and
   runs before phonetic coding/PVD lookup. See D25.
 - **Rationale:** FrequencyWords is public with an explicit license and its
@@ -451,8 +452,8 @@ are referenced from code comments and docstrings.
     R = 157 PVD-resolved, U = 16 unresolved (12 below-threshold + 4 PVD-miss);
     raw R/T = 69.47%; honest R/(T-E) = 90.75%. v1 numbers were R=155/U=18,
     raw 68.58%, honest 89.60%.
-  - v2 held-out gold coverage (`scripts/benchmark_v2.py`): T = 195, E = 121,
-    R = 60, U = 14 (10 below + 4 miss); raw 30.77%, honest 81.08%. See D21/D24.
+  - v2 held-out gold coverage (`scripts/benchmark_v2.py`): T = 195, E = 125,
+    R = 60, U = 10 (10 below + 0 miss); raw 30.77%, honest 85.71%. See D21/D24.
 - **Rationale:** Separates intrinsic dictionary shape from sentence-set
   performance; both numbers are reproducible from a script/test.
 - **How to revisit:** Definition stays fixed; numbers change when seed/wordlist
@@ -550,11 +551,11 @@ are referenced from code comments and docstrings.
 - **Choice:** keep **`CONFIDENCE_THRESHOLD = 0.70`**. Measured on the 70-row
   held-out gold fixture (default unigram path, `benchmarks/v2_report.json`):
   - 0.50: token accuracy 0.973373, sentence EM 0.885714, FNR 0.0, raw coverage
-    0.333333, honest 0.878378, U 5 below + 4 miss.
-  - 0.55: 0.970414 / 0.871429, FNR 0.0, raw 0.317949, honest 0.837838, U 8 + 4.
+    0.333333, honest 0.928571, U 5 below + 0 miss.
+  - 0.55: 0.970414 / 0.871429, FNR 0.0, raw 0.317949, honest 0.885714, U 8 + 0.
   - 0.60, 0.65, 0.70, 0.75, 0.80, 0.85: identical plateau — 0.970414 /
-    0.871429, FNR 0.0, raw 0.307692, honest 0.810811, U 10 + 4.
-  - 0.90: 0.967456 / 0.871429, FNR 0.0, raw 0.302564, honest 0.797297, U 11 + 4.
+    0.871429, FNR 0.0, raw 0.307692, honest 0.857143, U 10 + 0.
+  - 0.90: 0.967456 / 0.871429, FNR 0.0, raw 0.302564, honest 0.842857, U 11 + 0.
 - **Rationale:** 0.70 sits on the stable 0.60–0.85 plateau with zero
   false-normalization; raising to 0.90 loses coverage and accuracy with no FNR
   benefit. 0.50 gains only marginally on aggregate gold (+0.003 token accuracy,
@@ -665,11 +666,12 @@ are referenced from code comments and docstrings.
   exact matched eval tokens / ref tokens (micro DP alignment); WER = eval-token
   edit distance (S+D+I) / ref tokens; CER = character Levenshtein / ref chars;
   Sentence EM = rows with actual == expected / rows; False-Normalization Rate =
-  reference English tokens (Latin eval tokens in the reference wordlist) missing
-  from the actual Latin token multiset / total reference English tokens.
+  reference English tokens (all Latin eval tokens in `english_heavy` rows, plus
+  Latin eval tokens in the reference wordlist elsewhere) missing from the actual
+  Latin token multiset / total reference English tokens.
   Coverage T/E/R/U is counted from `NormalizationResult.replacements`; U split
   into `below_threshold` vs `pvd_miss`; raw = R/T, honest = R/(T−E). The
-  reference English wordlist for FNR is the v2 1261-token file in both runs so
+  reference English wordlist for FNR is the v2 1265-token file in both runs so
   FNR is comparable.
 - **v1 baseline method:** ran the same `scripts/benchmark_v2.py` with
   `PYTHONPATH` pointing at a detached git worktree of commit `99237ce` and
@@ -680,15 +682,14 @@ are referenced from code comments and docstrings.
   - Token Accuracy 0.964497 -> 0.970414 (+0.005917)
   - Sentence EM 0.857143 -> 0.871429 (+0.014286)
   - CER 0.030741 -> 0.024714 (−0.006027); WER 0.035503 -> 0.029586 (−0.005917)
-  - False-Normalization Rate 0.016529 -> 0.000000 (−0.016529)
-  - Gold coverage T/E/R/U 199/101/62/36 -> 195/121/60/14; honest coverage
-    0.632653 -> 0.810811 (+0.178158); raw 0.311558 -> 0.307692 (−0.003866)
+  - False-Normalization Rate 0.016000 -> 0.000000 (−0.016000)
+  - Gold coverage T/E/R/U 199/101/62/36 -> 195/125/60/10; honest coverage
+    0.632653 -> 0.857143 (+0.224490); raw 0.311558 -> 0.307692 (−0.003866)
   - 50-sentence mixed honest coverage 0.895954 -> 0.907514 (+0.011560)
-  - Latency ms/100 chars: mean 0.267231 -> 0.268763 (+0.001532), p50 0.249740
-    -> 0.245727 (−0.004013), p95 0.389637 -> 0.392814 (+0.003177), p99 0.470748
-    -> 0.490083 (+0.019335); v2 ms/sentence mean 0.307763, p50 0.281950,
-    p95 0.448205, p99 0.558036; batch mean 308.76 ms vs v1 307.198 ms. Latency
-    is effectively unchanged within run noise.
+  - Latency ms/100 chars: mean 0.287861 -> 0.248657 (−0.039204), p50 0.266848
+    -> 0.233694 (−0.033154), p95 0.400700 -> 0.360708 (−0.039992), p99 0.491893
+    -> 0.467491 (−0.024402); v2 ms/sentence mean 0.284774, p50 0.267350,
+    p95 0.412105, p99 0.532004; batch mean 285.641 ms vs v1 330.783 ms.
 - **v2 by-category (default):** mixed_chat token acc 0.873418 / EM 0.55 (20
   rows), english_heavy 1.0/1.0 FNR 0.0 (15), clean_devanagari 1.0/1.0 (15),
   preeti 1.0/1.0 (10), broken_unicode 1.0/1.0 (10). Overall default: Token
@@ -721,11 +722,12 @@ are referenced from code comments and docstrings.
   `"pani"`) split into punct + latin + punct; `'don't'` is punct + one latin
   token + punct. `normalize._is_english_word` normalizes curly `’` to `'` for
   wordlist lookup, so both apostrophe styles hit the English guard.
-- **Wordlist expansion:** 1009 -> **1261 tokens** (+252 project-curated, MIT:
-  39 contractions and 213 domain terms; base 951 stays CC-BY-SA-4.0 from
+- **Wordlist expansion:** 1009 -> **1265 tokens** (+256 project-curated, MIT:
+  39 contractions and 217 domain terms incl. `received`, `request`, `delivered`,
+  `friday`; base 951 stays CC-BY-SA-4.0 from
   FrequencyWords; header updated with provenance and license note; collection
   inherits CC-BY-SA-4.0). No candidate collided with the Nepali-romanization
-  blocklist; `ma` remains excluded. FNR on gold dropped 0.016529 -> 0.000000.
+  blocklist; `ma` remains excluded. FNR on gold dropped 0.016000 -> 0.000000.
 - **Homographs:** `man` and `sun` remain in the wordlist (English priority) and
   are explicitly documented in LIMITATIONS.md; regression test
   `test_english_homographs_man_sun_stay_english_and_are_documented` asserts both

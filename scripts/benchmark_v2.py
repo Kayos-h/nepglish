@@ -241,10 +241,15 @@ def _accumulate_row(
     acc.ref_chars += len(expected)
     acc.char_edits += char_distance(expected, actual)
 
+    # Reference English tokens: every Latin token in an English-heavy gold row
+    # is true English; elsewhere a Latin token counts as English when it is in
+    # the reference wordlist (gold mixed rows may keep unresolved Nepali Latin).
+    english_heavy = row["category"] == "english_heavy"
     ref_eng = Counter(
         _eng_key(tok)
         for tok in ref_toks
-        if LATIN_ALPHA_RE.search(tok) and _eng_key(tok) in wordlist
+        if LATIN_ALPHA_RE.search(tok)
+        and (english_heavy or _eng_key(tok) in wordlist)
     )
     actual_latin = Counter(
         _eng_key(tok) for tok in hyp_toks if LATIN_ALPHA_RE.search(tok)

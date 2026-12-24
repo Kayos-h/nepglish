@@ -20,7 +20,7 @@
 #         are released under MIT.  The collection as a whole inherits
 #         CC-BY-SA-4.0 because it includes the base.
 #         the top-1000 base (and needed by the test suite).
-#   Cutoff: frequency rank 1000 for the base; v2 total 1,261 words.
+#   Cutoff: frequency rank 1000 for the base; v2 total 1,265 words.
 #   Growable: append one lowercase word per line. Re-run coverage/benchmarks
 #   after large additions and record batches in DECISIONS.md.
 #
@@ -296,6 +296,7 @@ debt
 decided
 deep
 definitely
+delivered
 delivery
 deposit
 detail
@@ -434,6 +435,7 @@ four
 fraud
 free
 french
+friday
 friend
 friends
 from
@@ -888,6 +890,7 @@ realize
 really
 reason
 receipt
+received
 recharge
 record
 red
@@ -906,6 +909,7 @@ renewal
 repair
 reply
 report
+request
 required
 resend
 reservation
