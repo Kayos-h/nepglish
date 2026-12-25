@@ -111,12 +111,28 @@ no CDN, no Node/npm build step; the server binds localhost by default).
   `--speech-mode post_asr`; PVD/lexicon selector (`v4 default` with
   surface_lexicon, `v4 without surface_lexicon`, `seed legacy`,
   `corpus v3 legacy`); confidence threshold slider 0.50–0.90 (default 0.70);
-  opt-in `corpus_context` and curated context toggles (both off by default).
-  - **Output 1 — Normalized Nepali + English:** the existing `nepglish_norm`
-    output (Devanagari + guarded English, contractions/punctuation preserved),
-    with its own **Copy** button. The UI layers targeted deterministic cues only
-    for the local inspect path (core `normalize()` defaults and all v1–v4
-    benchmarks are unchanged):
+  opt-in `corpus_context` and curated context toggles (both off by default),
+  plus a **Typo recovery** toggle (default on) for the bounded ED-1 layer below.
+  - **Output 1 — Normalized Nepali + English (with typo recovery):** the
+    existing `nepglish_norm` output (Devanagari + guarded English,
+    contractions/punctuation preserved), with its own **Copy** button. The UI
+    layers targeted deterministic cues only for the local inspect path (core
+    `normalize()` defaults and all v1–v4 benchmarks are unchanged):
+    - `nepglish_norm/typo_correction.py` (D41) adds deterministic bounded
+      Damerau-Levenshtein-1 recovery via a length-bucketed single-deletion
+      index (mean **0.0093 ms/100 chars**): English tokens (ASCII letters,
+      length ≥ 5) not in `surface_lexicon_v4.json` with a unique ED-1 match in
+      `english_wordlist.txt` are corrected (`transcation` → `transaction`,
+      `balnce` → `balance`, `accout` → `account`); Romanized Nepali tokens
+      (ASCII letters, length ≥ 5) with a unique ED-1 match in
+      `surface_lexicon_v4.json` are corrected before lookup (e.g. `garekoo` →
+      `gareko` → `गरेको`). Exact surface/English matches and ambiguous ties are
+      untouched; short words (`ma`, `xa`, `ka`, `ko`, `ni`, `ta`) are never
+      corrected. A unique adjacent-transposition match wins over a substitution
+      tie (`transcation` → `transaction` vs `translation`). The UI shows
+      `Autocorrected` chips such as `transcation → transaction` under Output 1;
+      toggling the switch off restores the baseline pipeline. Output 2 consumes
+      the corrected Output 1.
     - `nepglish_norm/water_context.py` resolves ambiguous Latin `pani` to
       `पानी` in clear water contexts — `pani ko bottle`, `pani ko glass`,
       `pani ko बोतल`, `pani khanu`, `pani paryo`, `tato pani` (token status
@@ -214,19 +230,33 @@ no CDN, no Node/npm build step; the server binds localhost by default).
     `faster-whisper` is installed on the backend
     (`pip install faster-whisper`, optional; not installed in the default
     env; the UI shows this exact command and disables the toggle when
-    missing). The backend (`nepglish_norm/transcribe.py`) loads a multilingual
-    faster-whisper model (default `small`; override with
-    `NEPGLISH_WHISPER_MODEL=medium`, `NEPGLISH_WHISPER_DEVICE`,
-    `NEPGLISH_WHISPER_COMPUTE_TYPE`), translating with `language="ne"`,
-    `temperature=0.0`, `beam_size=5`, and a Nepali/English code-switching
-    initial prompt. Device defaults are CPU + `int8` on Windows (no CUDA
-    required). If `faster-whisper` is missing, `GET /api/options` and
-    `POST /api/transcribe` return a clear JSON payload
+    missing). Recording fixes (D41): the frontend explicitly requests
+    `getUserMedia({audio:true})` (or the selected device), verifies a live
+    audio track (`readyState === "live"`), lists microphones via
+    `enumerateDevices()` in a **Microphone** dropdown, shows a live input-level
+    meter (`AudioContext` + `AnalyserNode`), records with
+    `MediaRecorder.start(250)`, and on Stop waits for both the final
+    `ondataavailable` event and `onstop` before building/uploading the Blob.
+    The status line logs exact size/type (e.g.
+    `Sent 42.3 KB (43320 bytes, audio/webm;codecs=opus)`); a zero-size Blob
+    shows `No audio recorded: blob.size=0 ...` immediately. The backend
+    (`nepglish_norm/transcribe.py`) loads a multilingual faster-whisper model
+    (default `small`; override with `NEPGLISH_WHISPER_MODEL=medium`,
+    `NEPGLISH_WHISPER_DEVICE`, `NEPGLISH_WHISPER_COMPUTE_TYPE`), transcribing
+    with `language=None` (auto language detection for mixed speech),
+    `vad_filter=False`, `temperature=0.0`, `beam_size=5`, and a
+    Nepali/English code-switching initial prompt. Device defaults are CPU +
+    `int8` on Windows (no CUDA required). If `faster-whisper` is missing,
+    `GET /api/options` and `POST /api/transcribe` return a clear JSON payload
     (`{"available": false, "status": "unavailable", "backend": "faster-whisper",
     "reason": "...", "text": null}`) with HTTP 200; the UI disables the toggle
-    and stays on Browser Web Speech without crashing. Recorded audio is
-    transcribed, then automatically passed through `post_asr` to produce both
-    outputs. Default max upload: 25 MB; invalid/empty audio returns 400/413.
+    and stays on Browser Web Speech without crashing. Empty/oversized uploads
+    return structured 400/413 diagnostics (`detail`, `status`, `error`,
+    `blob_bytes`, `suffix`, `reason`) and decoder/model errors return
+    `status="error"` with `blob_bytes`, `suffix`, `decoder_error` and the exact
+    ffmpeg/decoder message (logged at WARNING). Recorded audio is transcribed,
+    then automatically passed through `post_asr` to produce both outputs.
+    Default max upload: 25 MB.
 - **Token inspector:** color-coded per-token chips show what happened to every
   token — Resolved (surface lexicon / PVD), Context-disambiguated (curated /
   corpus), Preserved English, Unresolved (below threshold vs PVD miss),
@@ -246,7 +276,9 @@ no CDN, no Node/npm build step; the server binds localhost by default).
   that reuses the core decision path plus the UI cues and attaches
   `english_output`), `nepglish_norm/water_context.py` (targeted deterministic
   `pani` water-context cues), `nepglish_norm/colloquial_context.py` (UI
-  colloquial surface/phrase cues), `nepglish_norm/local_translator.py` (lazy,
+  colloquial surface/phrase cues), `nepglish_norm/typo_correction.py` (bounded
+  deterministic ED-1 typo recovery with delete-1 index),
+  `nepglish_norm/local_translator.py` (lazy,
   cached, offline NLLB translator; deterministic decoding), `nepglish_norm/translate.py`
   (local NLLB primary + deterministic gloss fallback orchestration),
   `nepglish_norm/to_english.py` (deterministic gloss helper),
@@ -254,7 +286,8 @@ no CDN, no Node/npm build step; the server binds localhost by default).
   `nepglish_norm/real53_review.py` (load/atomic save helpers),
   `scripts/ui_demo.py` (runner); model build scripts:
   `scripts/prune_nllb_ne_en.py`, `scripts/prepare_translation_data.py`,
-  `scripts/train_nllb_lora.py`. Routes: `GET /`, `GET /api/health`,
+  `scripts/train_nllb_lora.py`; typo delta benchmark:
+  `scripts/benchmark_typo_v4.py`. Routes: `GET /`, `GET /api/health`,
   `GET /api/options` (includes `translation` and `local_whisper` status),
   `POST /api/inspect`, `POST /api/transcribe`, `GET /api/real53`,
   `PUT /api/real53/{row_id}`.
@@ -266,10 +299,10 @@ no CDN, no Node/npm build step; the server binds localhost by default).
   weights `models/nllb-ne-en-pruned/` + `models/nllb-ne-en-ft/` and raw
   OPUS-100 files are gitignored and rebuilt with the committed scripts.
   Tests: `tests/test_inspector.py`, `tests/test_water_context.py`,
-  `tests/test_colloquial_context.py`, `tests/test_to_english.py`,
-  `tests/test_translate.py`, `tests/test_local_translator.py`,
+  `tests/test_colloquial_context.py`, `tests/test_typo_correction.py`,
+  `tests/test_to_english.py`, `tests/test_translate.py`, `tests/test_local_translator.py`,
   `tests/test_transcribe.py`, `tests/test_real53_review.py`,
-  `tests/test_ui_app.py`.
+  `tests/test_ui_app.py`, `tests/test_benchmark_typo_v4.py`.
 
 ## 3. Pipeline
 
@@ -483,21 +516,52 @@ Audio round-trip remains skipped with `performed=false` (no local whisper /
 faster-whisper / piper / espeak-ng installed). SLR143 is CC BY-NC-SA 4.0
 evaluation-only; raw files stay gitignored.
 
-### 6.5 Quality gates (v4 + UI)
+### 6.5 Quality gates (v4 + UI + D41)
 
-- `python -m pytest` — **855 passed, 0 failed, 0 skipped/xfailed**.
-- Coverage: **96% statement+branch total**; `colloquial_context` 100%,
-  `water_context` 100%, `translate` 100%, `inspector` 99%, `to_english` 97%,
-  `transcribe` 98%, `local_translator` 93%, `real53_review` 98%, `ui_app` 100%,
-  `surface_lexicon` 100%, `bigram_context` 97%, `cli` 95%, `normalize` 92%,
-  `phonetic_code` 100%, `preeti_convert` 100%, `speech_norm` 100%,
-  `tokenizer` 94%, `unicode_repair` 95%, `variant_dictionary` 92%,
-  `__init__`/`__main__` 100%.
-- `python -m mypy nepglish_norm scripts` — strict clean, 41 source files.
-- `python -m ruff check .` — clean (E, F, W, I, B, UP; line length 100).
-- Clean git tree; v1/v2/v3 reports untouched, v4 report/fixtures/provenance
+- `python -m pytest` — **891 passed, 0 failed, 0 skipped/xfailed**.
+- Coverage: **97% statement+branch total**; `typo_correction` 99%,
+  `colloquial_context` 100%, `water_context` 100%, `translate` 100%,
+  `inspector` 99%, `to_english` 98%, `transcribe` 99%, `local_translator` 93%,
+  `real53_review` 98%, `ui_app` 100%, `surface_lexicon` 100%,
+  `bigram_context` 97%, `cli` 95%, `normalize` 92%, `phonetic_code` 100%,
+  `preeti_convert` 100%, `speech_norm` 100%, `tokenizer` 94%,
+  `unicode_repair` 95%, `variant_dictionary` 92%, `__init__`/`__main__` 100%.
+- `python -m mypy nepglish_norm scripts` — strict clean, 43 source files.
+- `python -m ruff check .` — clean (E, F, W, I, B, UP; line length 100);
+  zero `print()` calls and zero bare `except:` in package/scripts.
+- Clean git tree; v1/v2/v3/v4 reports untouched, v4 report/fixtures/provenance
   committed; no changes to core `normalize()` defaults, `surface_lexicon_v4.json`,
-  or `pvd_v4.json`.
+  or `pvd_v4.json`. The new delta is isolated in
+  `benchmarks/v4_typo_report.json` (see §6.6).
+
+### 6.6 Typo-tolerant delta report (D41, separate from frozen v4 report)
+
+`python scripts/benchmark_typo_v4.py` writes
+`benchmarks/v4_typo_report.json`; it never writes or modifies
+`benchmarks/v4_report.json` (records its SHA-256
+`477900c2369ef7685b900faffd2052397c8da1511998740585f5935b2cfb8b43`).
+
+- **Core v4 invariant:** running core `normalize()` v4 default with
+  `typo_recovery=false` reproduces the frozen v4 metrics exactly (gold
+  token accuracy `0.988166`, sentence EM `0.942857`; 53-row draft-labeled real
+  token accuracy `0.88271`, sentence EM `0.320755`; FNR `0.0` on every
+  slice). Adding the typo pre-pass leaves gold/noop unchanged and keeps FNR
+  **`0.0`** on gold, labeled real, noop, and all 8 synthetic diagnostic
+  probes.
+- **Synthetic probe delta (not corpus data):** template FNR `0.700 → 0.000`,
+  token accuracy `0.764706 → 1.000000`, sentence EM `0.25 → 1.00`;
+  6 probes improve exact match, 2 safety probes stay unchanged
+  (`ma xa ka ko ni ta`; ambiguous tie `acount`). All six safety checks pass
+  (short words, ambiguous tie, exact surface, exact English).
+- **Honest tradeoff on draft labels:** on the 53 assistant-drafted Real53 rows,
+  16 typo corrections across 13 rows change token accuracy
+  `0.88271 → 0.879676` and sentence EM `0.320755 → 0.301887` because some draft
+  references retain input spelling errors (e.g. `parnk`, `comming`) and some
+  unique surface-lexicon ED-1 matches choose a different valid Nepali word;
+  FNR stays `0.0`. This is why the layer is toggleable and kept out of core
+  `normalize()` and the frozen v4 report.
+- **Latency:** typo layer alone (delete-1 index, warm) mean
+  **0.0093 ms/100 chars**, p95 `0.0191 ms/100 chars` (target < 2 ms/100 chars).
 
 ## 7. Known limitations (summary of LIMITATIONS.md)
 
@@ -520,6 +584,15 @@ evaluation-only; raw files stay gitignored.
 - **UI cues are narrow/local:** `pani` water cue and colloquial cues
   (`tiye`, `ka`+verb, `mani`, `gai sakyo`) apply only to the UI inspector output;
   core `normalize()` keeps its safe defaults and v1–v4 benchmarks stay frozen.
+- **Typo recovery (UI toggle, default on):** bounded Damerau-Levenshtein-1
+  English/Romanized recovery; exact surface/English matches win and ambiguous
+  ties stay untouched. `garek`/`xain` are already exact surface-lexicon entries
+  (`garek → गरेका`, `xain → छैन`) so the exact-match rule prevents overriding
+  them; `transcation` resolves via a unique transposition tie-break over the
+  substitution alternative `translation`. On assistant-drafted Real53 labels
+  some draft-reference spelling variants/typos are intentionally left as-is, so
+  the typo layer slightly changes draft accuracy; see §6.6 and
+  [LIMITATIONS.md](LIMITATIONS.md).
 - **Local NLLB Output 2** requires gitignored weights built by the three
   scripts (CC-BY-NC-4.0 base/derivative; OPUS-100 card license unknown); it is
   deterministic on a given device, can mistranslate/drop clauses on unseen or
@@ -569,8 +642,10 @@ Full list with examples: [LIMITATIONS.md](LIMITATIONS.md).
   `gold_eval_v2.jsonl` are excluded from training. See
   [data/raw/PROVENANCE.md](data/raw/PROVENANCE.md) for all hashes/metadata.
 - **Reports:** `benchmarks/v1_baseline.json`, `benchmarks/v2_report.json`,
-  `benchmarks/v3_report.json`, `benchmarks/v4_report.json`,
-  `benchmarks/speech_v3.json`, `benchmarks/speech_v4.json`.
+  `benchmarks/v3_report.json`, `benchmarks/v4_report.json` (untouched),
+  `benchmarks/v4_typo_report.json` (separate D41 delta with synthetic
+  diagnostic probes, no external corpus data added), `benchmarks/speech_v3.json`,
+  `benchmarks/speech_v4.json`.
 - **Dev/test tooling pinned:** `pytest==9.0.3`, `pytest-benchmark==5.3.1`,
   `pytest-cov==7.1.0`, `mypy==2.5.0`, `ruff==0.17.8`, `httpx==0.28.1` (dev);
   `fastapi==0.136.3`, `uvicorn==0.49.0` (`ui` extra); local NLLB model build/

@@ -46,6 +46,14 @@ def test_build_options_and_presets() -> None:
         "confidence_threshold": 0.7,
         "context_disambiguate": False,
         "corpus_context": False,
+        "typo_recovery": True,
+    }
+    assert options["typo_recovery"] == {
+        "default": True,
+        "engine": "deterministic_damerau_levenshtein_1",
+        "min_length": 5,
+        "english_source": "english_wordlist.txt",
+        "romanized_source": "surface_lexicon_v4.json",
     }
     assert options["threshold"] == {"min": 0.5, "max": 0.9, "step": 0.01, "default": 0.7}
     presets = options["presets"]
@@ -70,6 +78,9 @@ def test_default_inspection_matches_normalize_and_describes_tokens() -> None:
     )
     assert result["input"] == MIXED
     assert result["mode"] == "standard"
+    assert result["typo_recovery"] is True
+    assert result["typo_corrections"] == []
+    assert result["engine"]["typo_recovery"] is True
     assert result["engine"]["choice"] == "v4_default"
     assert result["engine"]["surface_lexicon"] is True
     assert result["engine"]["pvd_file"] == "pvd_v4.json"
@@ -586,3 +597,109 @@ def test_long_input_uses_chunked_inspection() -> None:
     assert result["counts"]["resolved_surface"] == 10_200
     assert result["tokens"][0]["input"] == "mero"
     assert result["tokens"][-1]["output"] == "नाम"
+
+
+def test_typo_recovery_corrects_mixed_english_typos_and_reports_notes() -> None:
+    text = "mero transcation balnce accout check gara"
+    result = inspect_text(text)
+    assert result["typo_recovery"] is True
+    assert "transaction" in result["output"]
+    assert "balance" in result["output"]
+    assert "account" in result["output"]
+    assert "transcation" not in result["output"].split()
+    assert "balnce" not in result["output"].split()
+    assert "accout" not in result["output"].split()
+    corrections = result["typo_corrections"]
+    assert [item["corrected"] for item in corrections] == [
+        "transaction",
+        "balance",
+        "account",
+    ]
+    assert corrections[0]["input"] == "transcation"
+    assert corrections[0]["kind"] == "english"
+    assert corrections[0]["edit_kind"] == "transposition"
+    assert corrections[0]["display"] == "transcation → transaction"
+    by_input = {token["input"]: token for token in result["tokens"]}
+    transcation = by_input["transcation"]
+    assert transcation["output"] == "transaction"
+    assert transcation["rule"] == "english_wordlist"
+    assert transcation["category"] == "english"
+    assert transcation["status"] == "Preserved English (typo-corrected)"
+    assert transcation["changed"] is True
+    assert transcation["typo_corrected"] == {
+        "input": "transcation",
+        "corrected": "transaction",
+        "kind": "english",
+        "edit_kind": "transposition",
+        "source": "english_wordlist.txt",
+    }
+    assert "Typo-corrected 'transcation' → 'transaction'" in transcation["reason"]
+    assert transcation["candidate_source"] is None
+    assert result["unresolved"] == []
+    assert "transaction balance account" in result["english_output"]["text"]
+    # Duplicate typo occurrences collapse into one UI note while both tokens fix.
+    dup = inspect_text("transcation transcation")
+    assert dup["output"].count("transaction") == 2
+    assert len(dup["typo_corrections"]) == 1
+
+
+def test_typo_recovery_romanized_nepali_unique_match_and_toggle_off() -> None:
+    text = "maile garekoo kam garekoo"
+    enabled = inspect_text(text, typo_recovery=True)
+    assert enabled["output"] == "मैले गरेको काम गरेको"
+    assert len(enabled["typo_corrections"]) == 1
+    correction = enabled["typo_corrections"][0]
+    assert correction["input"] == "garekoo"
+    assert correction["corrected"] == "gareko"
+    assert correction["kind"] == "romanized_nepali"
+    assert correction["edit_kind"] == "deletion"
+    assert correction["source"] == "surface_lexicon_v4.json"
+    token = next(token for token in enabled["tokens"] if token["input"] == "garekoo")
+    assert token["output"] == "गरेको"
+    assert token["rule"] == "surface_lexicon"
+    assert token["status"] == "Resolved (surface lexicon, typo-corrected)"
+    assert token["typo_corrected"] is not None
+    assert "unique edit-distance-1 deletion match" in token["reason"]
+
+    disabled = inspect_text(text, typo_recovery=False)
+    assert disabled["typo_recovery"] is False
+    assert disabled["typo_corrections"] == []
+    assert "garekoo" in disabled["output"]
+    assert disabled["engine"]["typo_recovery"] is False
+    assert all(token["typo_corrected"] is None for token in disabled["tokens"])
+
+
+def test_typo_recovery_never_touches_short_words_exact_surface_or_ties() -> None:
+    short_words = "ma xa ka ko ni ta"
+    short = inspect_text(short_words)
+    assert short["typo_corrections"] == []
+    assert all(
+        token["typo_corrected"] is None and token["rule"] != "english_wordlist"
+        for token in short["tokens"]
+    )
+    assert all(
+        token["output"] == token["input"] or not token["output"].isascii()
+        for token in short["tokens"]
+    )
+    # Exact surface-lexicon matches win even when an ED-1 neighbor exists.
+    for exact in ("garek", "xain", "gareko", "khata"):
+        result = inspect_text(exact)
+        assert result["typo_corrections"] == []
+        assert result["tokens"][0]["typo_corrected"] is None
+    # Ambiguous English ties are left untouched.
+    tie = inspect_text("mero acount check gara")
+    assert tie["typo_corrections"] == []
+    assert "acount" in tie["output"]
+    # English guard exact words are never changed.
+    guarded = inspect_text("account balance transaction")
+    assert guarded["typo_corrections"] == []
+    assert guarded["output"] == "account balance transaction"
+
+
+def test_typo_recovery_token_details_and_preeti_unaffected() -> None:
+    result = inspect_text("Transcation ACCOUT")
+    assert result["output"] == "Transaction ACCOUNT"
+    assert [item["corrected"] for item in result["typo_corrections"]] == ["Transaction", "ACCOUNT"]
+    preeti = inspect_text("d]/f] vftfsf] Aofn]G; slt 5<")
+    assert preeti["preeti"]["detected"] is True
+    assert preeti["typo_corrections"] == []

@@ -1,0 +1,3467 @@
+{
+  "report_version": "4.0-typo-delta",
+  "package_version": "0.4.0",
+  "generated_by": "scripts/benchmark_typo_v4.py",
+  "purpose": "Separate D41 typo-tolerant Output-1 delta report. Compares the UI inspection layer with typo_recovery=false vs true on frozen fixtures and explicit synthetic probes. Never writes or modifies benchmarks/v4_report.json.",
+  "environment": {
+    "python_version": "3.14.0",
+    "python_implementation": "CPython",
+    "os": "Windows",
+    "os_release": "11",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "cpu_count": 16
+  },
+  "inputs": {
+    "gold_eval": {
+      "path": "tests/fixtures/gold_eval_v2.jsonl",
+      "rows": 70,
+      "sha256": "32e2c4ed62a5e852c25e35ec500ed0cff2c2dec51c33c383c20879efc35744ba"
+    },
+    "heldout_real": {
+      "path": "tests/fixtures/heldout_real_v3.jsonl",
+      "rows": 104,
+      "labeled_real_subset_rows": 53,
+      "noop_subset_rows": 51,
+      "sha256": "ee2161243404a1ed9f1f2f69e34efe6b26f8aed96c4c15c21b501872de5fa925"
+    },
+    "benchmark_sentences": {
+      "path": "tests/fixtures/benchmark_1000.txt",
+      "sentences": 1000,
+      "sha256": "89d448a2c3b21ca6639e90114bc9e2bbc22d67411df3b5f60b83005cd68567f1"
+    },
+    "reference_english_wordlist": {
+      "path": "nepglish_norm/data/english_wordlist.txt",
+      "words": 2524,
+      "sha256": "4a95a8ae27fcb0160efb64c343467d0a00db92d673336a5751459b537a98ee00"
+    },
+    "typo_probes": {
+      "origin": "synthetic diagnostic probes (not corpus data)",
+      "rows": 8
+    }
+  },
+  "definitions": {
+    "baseline": "inspect_text(..., typo_recovery=False) Output 1 (other UI cues unchanged)",
+    "typo_tolerant": "inspect_text(..., typo_recovery=True) Output 1",
+    "core_v4": "core normalize() v4 default with the same typo pre-pass; its baseline must reproduce the frozen v4 report metrics exactly",
+    "false_normalization_rate": "reference English tokens missing from actual Latin multiset / total reference English tokens (same definition as v3/v4)",
+    "typo_recovery": "deterministic bounded Damerau-Levenshtein-1 recovery; English min length 5 in english_wordlist.txt, Romanized Nepali min length 5 in surface_lexicon_v4.json; exact matches and ambiguous ties untouched"
+  },
+  "typo_layer": {
+    "engine": "deterministic_damerau_levenshtein_1",
+    "min_length": 5,
+    "english_source": "nepglish_norm/data/english_wordlist.txt",
+    "romanized_source": "nepglish_norm/data/surface_lexicon_v4.json",
+    "ambiguous_ties": "left untouched (unique transposition tie-break over substitution)",
+    "output2_translation": "gloss fallback forced for measurement; Output 1 only"
+  },
+  "base_v4_report": {
+    "path": "benchmarks/v4_report.json",
+    "available": true,
+    "sha256": "477900c2369ef7685b900faffd2052397c8da1511998740585f5935b2cfb8b43",
+    "modified_by_this_script": false,
+    "v4_default_gold_token_accuracy": 0.988166,
+    "v4_default_gold_sentence_exact_match_rate": 0.942857,
+    "v4_default_gold_fnr": 0.0,
+    "v4_default_labeled_real_token_accuracy": 0.88271,
+    "v4_default_labeled_real_sentence_exact_match_rate": 0.320755,
+    "v4_default_labeled_real_fnr": 0.0
+  },
+  "baseline": {
+    "gold": {
+      "rows": 70,
+      "expected_rows": 70,
+      "expected_available": true,
+      "false_normalization_rate": 0.0,
+      "reference_english_tokens": 125,
+      "missing_english_tokens": 0,
+      "coverage": {
+        "total_latin": 195,
+        "english_guarded": 125,
+        "pvd_resolved": 66,
+        "context_resolved": 1,
+        "unresolved_total": 3,
+        "unresolved_below_threshold": 3,
+        "unresolved_pvd_miss": 0,
+        "raw_coverage": 0.338462,
+        "honest_coverage": 0.942857
+      },
+      "token_accuracy": 0.991124,
+      "sentence_exact_match_rate": 0.957143,
+      "cer": 0.003617,
+      "wer": 0.008876,
+      "reference_tokens": 338,
+      "reference_chars": 1659,
+      "top_unresolved_latin": [
+        {
+          "token": "ma",
+          "count": 3
+        }
+      ],
+      "top_error_tokens": [
+        {
+          "expected_token": "मा",
+          "actual_token": "ma",
+          "count": 2
+        },
+        {
+          "expected_token": "म",
+          "actual_token": "ma",
+          "count": 1
+        }
+      ],
+      "by_category": {
+        "broken_unicode": {
+          "rows": 10,
+          "expected_rows": 10,
+          "expected_available": true,
+          "false_normalization_rate": 0.0,
+          "reference_english_tokens": 2,
+          "missing_english_tokens": 0,
+          "coverage": {
+            "total_latin": 7,
+            "english_guarded": 2,
+            "pvd_resolved": 5,
+            "context_resolved": 0,
+            "unresolved_total": 0,
+            "unresolved_below_threshold": 0,
+            "unresolved_pvd_miss": 0,
+            "raw_coverage": 0.714286,
+            "honest_coverage": 1.0
+          },
+          "token_accuracy": 1.0,
+          "sentence_exact_match_rate": 1.0,
+          "cer": 0.0,
+          "wer": 0.0,
+          "reference_tokens": 17,
+          "reference_chars": 79
+        },
+        "clean_devanagari": {
+          "rows": 15,
+          "expected_rows": 15,
+          "expected_available": true,
+          "false_normalization_rate": 0.0,
+          "reference_english_tokens": 0,
+          "missing_english_tokens": 0,
+          "coverage": {
+            "total_latin": 0,
+            "english_guarded": 0,
+            "pvd_resolved": 0,
+            "context_resolved": 0,
+            "unresolved_total": 0,
+            "unresolved_below_threshold": 0,
+            "unresolved_pvd_miss": 0,
+            "raw_coverage": 0.0,
+            "honest_coverage": 0.0
+          },
+          "token_accuracy": 1.0,
+          "sentence_exact_match_rate": 1.0,
+          "cer": 0.0,
+          "wer": 0.0,
+          "reference_tokens": 72,
+          "reference_chars": 379
+        },
+        "english_heavy": {
+          "rows": 15,
+          "expected_rows": 15,
+          "expected_available": true,
+          "false_normalization_rate": 0.0,
+          "reference_english_tokens": 113,
+          "missing_english_tokens": 0,
+          "coverage": {
+            "total_latin": 113,
+            "english_guarded": 113,
+            "pvd_resolved": 0,
+            "context_resolved": 0,
+            "unresolved_total": 0,
+            "unresolved_below_threshold": 0,
+            "unresolved_pvd_miss": 0,
+            "raw_coverage": 0.0,
+            "honest_coverage": 0.0
+          },
+          "token_accuracy": 1.0,
+          "sentence_exact_match_rate": 1.0,
+          "cer": 0.0,
+          "wer": 0.0,
+          "reference_tokens": 135,
+          "reference_chars": 667
+        },
+        "mixed_chat": {
+          "rows": 20,
+          "expected_rows": 20,
+          "expected_available": true,
+          "false_normalization_rate": 0.0,
+          "reference_english_tokens": 10,
+          "missing_english_tokens": 0,
+          "coverage": {
+            "total_latin": 75,
+            "english_guarded": 10,
+            "pvd_resolved": 61,
+            "context_resolved": 1,
+            "unresolved_total": 3,
+            "unresolved_below_threshold": 3,
+            "unresolved_pvd_miss": 0,
+            "raw_coverage": 0.813333,
+            "honest_coverage": 0.938462
+          },
+          "token_accuracy": 0.962025,
+          "sentence_exact_match_rate": 0.85,
+          "cer": 0.016713,
+          "wer": 0.037975,
+          "reference_tokens": 79,
+          "reference_chars": 359,
+          "top_unresolved_latin": [
+            {
+              "token": "ma",
+              "count": 3
+            }
+          ],
+          "top_error_tokens": [
+            {
+              "expected_token": "मा",
+              "actual_token": "ma",
+              "count": 2
+            },
+            {
+              "expected_token": "म",
+              "actual_token": "ma",
+              "count": 1
+            }
+          ]
+        },
+        "preeti": {
+          "rows": 10,
+          "expected_rows": 10,
+          "expected_available": true,
+          "false_normalization_rate": 0.0,
+          "reference_english_tokens": 0,
+          "missing_english_tokens": 0,
+          "coverage": {
+            "total_latin": 0,
+            "english_guarded": 0,
+            "pvd_resolved": 0,
+            "context_resolved": 0,
+            "unresolved_total": 0,
+            "unresolved_below_threshold": 0,
+            "unresolved_pvd_miss": 0,
+            "raw_coverage": 0.0,
+            "honest_coverage": 0.0
+          },
+          "token_accuracy": 1.0,
+          "sentence_exact_match_rate": 1.0,
+          "cer": 0.0,
+          "wer": 0.0,
+          "reference_tokens": 35,
+          "reference_chars": 175
+        }
+      },
+      "typo_corrections_applied": 0,
+      "rows_with_typo_corrections": 0
+    },
+    "labeled_real_subset": {
+      "rows": 53,
+      "expected_rows": 53,
+      "expected_available": true,
+      "false_normalization_rate": 0.0,
+      "reference_english_tokens": 186,
+      "missing_english_tokens": 0,
+      "coverage": {
+        "total_latin": 575,
+        "english_guarded": 195,
+        "pvd_resolved": 300,
+        "context_resolved": 0,
+        "unresolved_total": 80,
+        "unresolved_below_threshold": 50,
+        "unresolved_pvd_miss": 30,
+        "raw_coverage": 0.521739,
+        "honest_coverage": 0.789474
+      },
+      "token_accuracy": 0.88271,
+      "sentence_exact_match_rate": 0.320755,
+      "cer": 0.097636,
+      "wer": 0.118301,
+      "reference_tokens": 989,
+      "reference_chars": 4865,
+      "top_unresolved_latin": [
+        {
+          "token": "ma",
+          "count": 8
+        },
+        {
+          "token": "pani",
+          "count": 7
+        },
+        {
+          "token": "vten",
+          "count": 2
+        },
+        {
+          "token": "padalung",
+          "count": 2
+        },
+        {
+          "token": "s",
+          "count": 1
+        },
+        {
+          "token": "t",
+          "count": 1
+        },
+        {
+          "token": "bhachan",
+          "count": 1
+        },
+        {
+          "token": "parnk",
+          "count": 1
+        },
+        {
+          "token": "lol",
+          "count": 1
+        },
+        {
+          "token": "vidmate",
+          "count": 1
+        },
+        {
+          "token": "ntc",
+          "count": 1
+        },
+        {
+          "token": "videography",
+          "count": 1
+        }
+      ],
+      "top_error_tokens": [
+        {
+          "expected_token": "पनि",
+          "actual_token": "pani",
+          "count": 7
+        },
+        {
+          "expected_token": "मा",
+          "actual_token": "ma",
+          "count": 7
+        },
+        {
+          "expected_token": "Nepal",
+          "actual_token": "नेपाल",
+          "count": 3
+        },
+        {
+          "expected_token": "BiBek",
+          "actual_token": "विवेक",
+          "count": 2
+        },
+        {
+          "expected_token": "Radhe",
+          "actual_token": "राधे",
+          "count": 2
+        },
+        {
+          "expected_token": "alish",
+          "actual_token": "अलिश",
+          "count": 2
+        },
+        {
+          "expected_token": "nepal",
+          "actual_token": "नेपाल",
+          "count": 2
+        },
+        {
+          "expected_token": "कलाउटे",
+          "actual_token": "कलौटे",
+          "count": 2
+        },
+        {
+          "expected_token": "Ashis",
+          "actual_token": "आशिष",
+          "count": 1
+        },
+        {
+          "expected_token": "Balen",
+          "actual_token": "बलेन",
+          "count": 1
+        },
+        {
+          "expected_token": "DNx",
+          "actual_token": "दिन्छ",
+          "count": 1
+        },
+        {
+          "expected_token": "Devika",
+          "actual_token": "देवीका",
+          "count": 1
+        }
+      ],
+      "by_category": {
+        "real_latin": {
+          "rows": 33,
+          "expected_rows": 33,
+          "expected_available": true,
+          "false_normalization_rate": 0.0,
+          "reference_english_tokens": 157,
+          "missing_english_tokens": 0,
+          "coverage": {
+            "total_latin": 512,
+            "english_guarded": 165,
+            "pvd_resolved": 282,
+            "context_resolved": 0,
+            "unresolved_total": 65,
+            "unresolved_below_threshold": 40,
+            "unresolved_pvd_miss": 25,
+            "raw_coverage": 0.550781,
+            "honest_coverage": 0.81268
+          },
+          "token_accuracy": 0.811111,
+          "sentence_exact_match_rate": 0.151515,
+          "cer": 0.162383,
+          "wer": 0.190741,
+          "reference_tokens": 540,
+          "reference_chars": 2568,
+          "top_unresolved_latin": [
+            {
+              "token": "ma",
+              "count": 7
+            },
+            {
+              "token": "pani",
+              "count": 7
+            },
+            {
+              "token": "padalung",
+              "count": 2
+            },
+            {
+              "token": "vale",
+              "count": 1
+            },
+            {
+              "token": "kew",
+              "count": 1
+            },
+            {
+              "token": "wakai",
+              "count": 1
+            },
+            {
+              "token": "comming",
+              "count": 1
+            },
+            {
+              "token": "ister",
+              "count": 1
+            },
+            {
+              "token": "kurusing",
+              "count": 1
+            },
+            {
+              "token": "ma'am",
+              "count": 1
+            },
+            {
+              "token": "dd",
+              "count": 1
+            },
+            {
+              "token": "baeskar",
+              "count": 1
+            }
+          ],
+          "top_error_tokens": [
+            {
+              "expected_token": "पनि",
+              "actual_token": "pani",
+              "count": 7
+            },
+            {
+              "expected_token": "मा",
+              "actual_token": "ma",
+              "count": 6
+            },
+            {
+              "expected_token": "Nepal",
+              "actual_token": "नेपाल",
+              "count": 3
+            },
+            {
+              "expected_token": "BiBek",
+              "actual_token": "विवेक",
+              "count": 2
+            },
+            {
+              "expected_token": "nepal",
+              "actual_token": "नेपाल",
+              "count": 2
+            },
+            {
+              "expected_token": "कलाउटे",
+              "actual_token": "कलौटे",
+              "count": 2
+            },
+            {
+              "expected_token": "Ashis",
+              "actual_token": "आशिष",
+              "count": 1
+            },
+            {
+              "expected_token": "DNx",
+              "actual_token": "दिन्छ",
+              "count": 1
+            },
+            {
+              "expected_token": "Devika",
+              "actual_token": "देवीका",
+              "count": 1
+            },
+            {
+              "expected_token": "Dhorpatan",
+              "actual_token": "ढोरपाटन",
+              "count": 1
+            },
+            {
+              "expected_token": "HK",
+              "actual_token": "हक",
+              "count": 1
+            },
+            {
+              "expected_token": "Hemanta",
+              "actual_token": "हेमन्त",
+              "count": 1
+            }
+          ]
+        },
+        "real_mixed": {
+          "rows": 20,
+          "expected_rows": 20,
+          "expected_available": true,
+          "false_normalization_rate": 0.0,
+          "reference_english_tokens": 29,
+          "missing_english_tokens": 0,
+          "coverage": {
+            "total_latin": 63,
+            "english_guarded": 30,
+            "pvd_resolved": 18,
+            "context_resolved": 0,
+            "unresolved_total": 15,
+            "unresolved_below_threshold": 10,
+            "unresolved_pvd_miss": 5,
+            "raw_coverage": 0.285714,
+            "honest_coverage": 0.545455
+          },
+          "token_accuracy": 0.96882,
+          "sentence_exact_match_rate": 0.6,
+          "cer": 0.02525,
+          "wer": 0.03118,
+          "reference_tokens": 449,
+          "reference_chars": 2297,
+          "top_unresolved_latin": [
+            {
+              "token": "vten",
+              "count": 2
+            },
+            {
+              "token": "s",
+              "count": 1
+            },
+            {
+              "token": "t",
+              "count": 1
+            },
+            {
+              "token": "bhachan",
+              "count": 1
+            },
+            {
+              "token": "parnk",
+              "count": 1
+            },
+            {
+              "token": "lol",
+              "count": 1
+            },
+            {
+              "token": "ma",
+              "count": 1
+            },
+            {
+              "token": "vidmate",
+              "count": 1
+            },
+            {
+              "token": "ntc",
+              "count": 1
+            },
+            {
+              "token": "videography",
+              "count": 1
+            },
+            {
+              "token": "guyd",
+              "count": 1
+            },
+            {
+              "token": "tesaiii",
+              "count": 1
+            }
+          ],
+          "top_error_tokens": [
+            {
+              "expected_token": "Radhe",
+              "actual_token": "राधे",
+              "count": 2
+            },
+            {
+              "expected_token": "Balen",
+              "actual_token": "बलेन",
+              "count": 1
+            },
+            {
+              "expected_token": "Rai",
+              "actual_token": "राई",
+              "count": 1
+            },
+            {
+              "expected_token": "Z",
+              "actual_token": "जा",
+              "count": 1
+            },
+            {
+              "expected_token": "Zen",
+              "actual_token": "जेन",
+              "count": 1
+            },
+            {
+              "expected_token": "alish",
+              "actual_token": "अलिश",
+              "count": 1
+            },
+            {
+              "expected_token": "balen",
+              "actual_token": "बलेन",
+              "count": 1
+            },
+            {
+              "expected_token": "k",
+              "actual_token": "के",
+              "count": 1
+            },
+            {
+              "expected_token": "kanxa",
+              "actual_token": "कान्छा",
+              "count": 1
+            },
+            {
+              "expected_token": "kharayo",
+              "actual_token": "खरायो",
+              "count": 1
+            },
+            {
+              "expected_token": "le",
+              "actual_token": "ले",
+              "count": 1
+            },
+            {
+              "expected_token": "टुक्रा",
+              "actual_token": "Tukraa",
+              "count": 1
+            }
+          ]
+        }
+      },
+      "typo_corrections_applied": 0,
+      "rows_with_typo_corrections": 0
+    },
+    "noop_subset": {
+      "rows": 51,
+      "expected_rows": 51,
+      "expected_available": true,
+      "false_normalization_rate": 0.0,
+      "reference_english_tokens": 87,
+      "missing_english_tokens": 0,
+      "coverage": {
+        "total_latin": 87,
+        "english_guarded": 87,
+        "pvd_resolved": 0,
+        "context_resolved": 0,
+        "unresolved_total": 0,
+        "unresolved_below_threshold": 0,
+        "unresolved_pvd_miss": 0,
+        "raw_coverage": 0.0,
+        "honest_coverage": 0.0
+      },
+      "token_accuracy": 1.0,
+      "sentence_exact_match_rate": 1.0,
+      "cer": 0.0,
+      "wer": 0.0,
+      "reference_tokens": 1068,
+      "reference_chars": 6588,
+      "by_category": {
+        "real_devanagari": {
+          "rows": 40,
+          "expected_rows": 40,
+          "expected_available": true,
+          "false_normalization_rate": 0.0,
+          "reference_english_tokens": 0,
+          "missing_english_tokens": 0,
+          "coverage": {
+            "total_latin": 0,
+            "english_guarded": 0,
+            "pvd_resolved": 0,
+            "context_resolved": 0,
+            "unresolved_total": 0,
+            "unresolved_below_threshold": 0,
+            "unresolved_pvd_miss": 0,
+            "raw_coverage": 0.0,
+            "honest_coverage": 0.0
+          },
+          "token_accuracy": 1.0,
+          "sentence_exact_match_rate": 1.0,
+          "cer": 0.0,
+          "wer": 0.0,
+          "reference_tokens": 977,
+          "reference_chars": 6193
+        },
+        "real_english_heavy": {
+          "rows": 11,
+          "expected_rows": 11,
+          "expected_available": true,
+          "false_normalization_rate": 0.0,
+          "reference_english_tokens": 87,
+          "missing_english_tokens": 0,
+          "coverage": {
+            "total_latin": 87,
+            "english_guarded": 87,
+            "pvd_resolved": 0,
+            "context_resolved": 0,
+            "unresolved_total": 0,
+            "unresolved_below_threshold": 0,
+            "unresolved_pvd_miss": 0,
+            "raw_coverage": 0.0,
+            "honest_coverage": 0.0
+          },
+          "token_accuracy": 1.0,
+          "sentence_exact_match_rate": 1.0,
+          "cer": 0.0,
+          "wer": 0.0,
+          "reference_tokens": 91,
+          "reference_chars": 395
+        }
+      },
+      "typo_corrections_applied": 0,
+      "rows_with_typo_corrections": 0
+    },
+    "typo_probes": {
+      "rows": 8,
+      "expected_rows": 8,
+      "expected_available": true,
+      "false_normalization_rate": 0.7,
+      "reference_english_tokens": 10,
+      "missing_english_tokens": 7,
+      "coverage": {
+        "total_latin": 34,
+        "english_guarded": 3,
+        "pvd_resolved": 20,
+        "context_resolved": 0,
+        "unresolved_total": 11,
+        "unresolved_below_threshold": 4,
+        "unresolved_pvd_miss": 7,
+        "raw_coverage": 0.588235,
+        "honest_coverage": 0.645161
+      },
+      "token_accuracy": 0.764706,
+      "sentence_exact_match_rate": 0.25,
+      "cer": 0.096045,
+      "wer": 0.235294,
+      "reference_tokens": 34,
+      "reference_chars": 177,
+      "top_unresolved_latin": [
+        {
+          "token": "transcation",
+          "count": 3
+        },
+        {
+          "token": "balnce",
+          "count": 2
+        },
+        {
+          "token": "accout",
+          "count": 2
+        },
+        {
+          "token": "ma",
+          "count": 2
+        },
+        {
+          "token": "garekoo",
+          "count": 1
+        },
+        {
+          "token": "acount",
+          "count": 1
+        }
+      ],
+      "top_error_tokens": [
+        {
+          "expected_token": "transaction",
+          "actual_token": "transcation",
+          "count": 3
+        },
+        {
+          "expected_token": "account",
+          "actual_token": "accout",
+          "count": 2
+        },
+        {
+          "expected_token": "balance",
+          "actual_token": "balnce",
+          "count": 2
+        },
+        {
+          "expected_token": "गरेको",
+          "actual_token": "garekoo",
+          "count": 1
+        }
+      ],
+      "by_category": {
+        "typo_probe": {
+          "rows": 8,
+          "expected_rows": 8,
+          "expected_available": true,
+          "false_normalization_rate": 0.7,
+          "reference_english_tokens": 10,
+          "missing_english_tokens": 7,
+          "coverage": {
+            "total_latin": 34,
+            "english_guarded": 3,
+            "pvd_resolved": 20,
+            "context_resolved": 0,
+            "unresolved_total": 11,
+            "unresolved_below_threshold": 4,
+            "unresolved_pvd_miss": 7,
+            "raw_coverage": 0.588235,
+            "honest_coverage": 0.645161
+          },
+          "token_accuracy": 0.764706,
+          "sentence_exact_match_rate": 0.25,
+          "cer": 0.096045,
+          "wer": 0.235294,
+          "reference_tokens": 34,
+          "reference_chars": 177,
+          "top_unresolved_latin": [
+            {
+              "token": "transcation",
+              "count": 3
+            },
+            {
+              "token": "balnce",
+              "count": 2
+            },
+            {
+              "token": "accout",
+              "count": 2
+            },
+            {
+              "token": "ma",
+              "count": 2
+            },
+            {
+              "token": "garekoo",
+              "count": 1
+            },
+            {
+              "token": "acount",
+              "count": 1
+            }
+          ],
+          "top_error_tokens": [
+            {
+              "expected_token": "transaction",
+              "actual_token": "transcation",
+              "count": 3
+            },
+            {
+              "expected_token": "account",
+              "actual_token": "accout",
+              "count": 2
+            },
+            {
+              "expected_token": "balance",
+              "actual_token": "balnce",
+              "count": 2
+            },
+            {
+              "expected_token": "गरेको",
+              "actual_token": "garekoo",
+              "count": 1
+            }
+          ]
+        }
+      },
+      "typo_corrections_applied": 0,
+      "rows_with_typo_corrections": 0
+    }
+  },
+  "typo_tolerant": {
+    "gold": {
+      "rows": 70,
+      "expected_rows": 70,
+      "expected_available": true,
+      "false_normalization_rate": 0.0,
+      "reference_english_tokens": 125,
+      "missing_english_tokens": 0,
+      "coverage": {
+        "total_latin": 195,
+        "english_guarded": 125,
+        "pvd_resolved": 66,
+        "context_resolved": 1,
+        "unresolved_total": 3,
+        "unresolved_below_threshold": 3,
+        "unresolved_pvd_miss": 0,
+        "raw_coverage": 0.338462,
+        "honest_coverage": 0.942857
+      },
+      "token_accuracy": 0.991124,
+      "sentence_exact_match_rate": 0.957143,
+      "cer": 0.003617,
+      "wer": 0.008876,
+      "reference_tokens": 338,
+      "reference_chars": 1659,
+      "top_unresolved_latin": [
+        {
+          "token": "ma",
+          "count": 3
+        }
+      ],
+      "top_error_tokens": [
+        {
+          "expected_token": "मा",
+          "actual_token": "ma",
+          "count": 2
+        },
+        {
+          "expected_token": "म",
+          "actual_token": "ma",
+          "count": 1
+        }
+      ],
+      "by_category": {
+        "broken_unicode": {
+          "rows": 10,
+          "expected_rows": 10,
+          "expected_available": true,
+          "false_normalization_rate": 0.0,
+          "reference_english_tokens": 2,
+          "missing_english_tokens": 0,
+          "coverage": {
+            "total_latin": 7,
+            "english_guarded": 2,
+            "pvd_resolved": 5,
+            "context_resolved": 0,
+            "unresolved_total": 0,
+            "unresolved_below_threshold": 0,
+            "unresolved_pvd_miss": 0,
+            "raw_coverage": 0.714286,
+            "honest_coverage": 1.0
+          },
+          "token_accuracy": 1.0,
+          "sentence_exact_match_rate": 1.0,
+          "cer": 0.0,
+          "wer": 0.0,
+          "reference_tokens": 17,
+          "reference_chars": 79
+        },
+        "clean_devanagari": {
+          "rows": 15,
+          "expected_rows": 15,
+          "expected_available": true,
+          "false_normalization_rate": 0.0,
+          "reference_english_tokens": 0,
+          "missing_english_tokens": 0,
+          "coverage": {
+            "total_latin": 0,
+            "english_guarded": 0,
+            "pvd_resolved": 0,
+            "context_resolved": 0,
+            "unresolved_total": 0,
+            "unresolved_below_threshold": 0,
+            "unresolved_pvd_miss": 0,
+            "raw_coverage": 0.0,
+            "honest_coverage": 0.0
+          },
+          "token_accuracy": 1.0,
+          "sentence_exact_match_rate": 1.0,
+          "cer": 0.0,
+          "wer": 0.0,
+          "reference_tokens": 72,
+          "reference_chars": 379
+        },
+        "english_heavy": {
+          "rows": 15,
+          "expected_rows": 15,
+          "expected_available": true,
+          "false_normalization_rate": 0.0,
+          "reference_english_tokens": 113,
+          "missing_english_tokens": 0,
+          "coverage": {
+            "total_latin": 113,
+            "english_guarded": 113,
+            "pvd_resolved": 0,
+            "context_resolved": 0,
+            "unresolved_total": 0,
+            "unresolved_below_threshold": 0,
+            "unresolved_pvd_miss": 0,
+            "raw_coverage": 0.0,
+            "honest_coverage": 0.0
+          },
+          "token_accuracy": 1.0,
+          "sentence_exact_match_rate": 1.0,
+          "cer": 0.0,
+          "wer": 0.0,
+          "reference_tokens": 135,
+          "reference_chars": 667
+        },
+        "mixed_chat": {
+          "rows": 20,
+          "expected_rows": 20,
+          "expected_available": true,
+          "false_normalization_rate": 0.0,
+          "reference_english_tokens": 10,
+          "missing_english_tokens": 0,
+          "coverage": {
+            "total_latin": 75,
+            "english_guarded": 10,
+            "pvd_resolved": 61,
+            "context_resolved": 1,
+            "unresolved_total": 3,
+            "unresolved_below_threshold": 3,
+            "unresolved_pvd_miss": 0,
+            "raw_coverage": 0.813333,
+            "honest_coverage": 0.938462
+          },
+          "token_accuracy": 0.962025,
+          "sentence_exact_match_rate": 0.85,
+          "cer": 0.016713,
+          "wer": 0.037975,
+          "reference_tokens": 79,
+          "reference_chars": 359,
+          "top_unresolved_latin": [
+            {
+              "token": "ma",
+              "count": 3
+            }
+          ],
+          "top_error_tokens": [
+            {
+              "expected_token": "मा",
+              "actual_token": "ma",
+              "count": 2
+            },
+            {
+              "expected_token": "म",
+              "actual_token": "ma",
+              "count": 1
+            }
+          ]
+        },
+        "preeti": {
+          "rows": 10,
+          "expected_rows": 10,
+          "expected_available": true,
+          "false_normalization_rate": 0.0,
+          "reference_english_tokens": 0,
+          "missing_english_tokens": 0,
+          "coverage": {
+            "total_latin": 0,
+            "english_guarded": 0,
+            "pvd_resolved": 0,
+            "context_resolved": 0,
+            "unresolved_total": 0,
+            "unresolved_below_threshold": 0,
+            "unresolved_pvd_miss": 0,
+            "raw_coverage": 0.0,
+            "honest_coverage": 0.0
+          },
+          "token_accuracy": 1.0,
+          "sentence_exact_match_rate": 1.0,
+          "cer": 0.0,
+          "wer": 0.0,
+          "reference_tokens": 35,
+          "reference_chars": 175
+        }
+      },
+      "typo_corrections_applied": 0,
+      "rows_with_typo_corrections": 0
+    },
+    "labeled_real_subset": {
+      "rows": 53,
+      "expected_rows": 53,
+      "expected_available": true,
+      "false_normalization_rate": 0.0,
+      "reference_english_tokens": 186,
+      "missing_english_tokens": 0,
+      "coverage": {
+        "total_latin": 575,
+        "english_guarded": 200,
+        "pvd_resolved": 308,
+        "context_resolved": 0,
+        "unresolved_total": 67,
+        "unresolved_below_threshold": 45,
+        "unresolved_pvd_miss": 22,
+        "raw_coverage": 0.535652,
+        "honest_coverage": 0.821333
+      },
+      "token_accuracy": 0.879676,
+      "sentence_exact_match_rate": 0.301887,
+      "cer": 0.09332,
+      "wer": 0.121335,
+      "reference_tokens": 989,
+      "reference_chars": 4865,
+      "top_unresolved_latin": [
+        {
+          "token": "ma",
+          "count": 8
+        },
+        {
+          "token": "pani",
+          "count": 7
+        },
+        {
+          "token": "vten",
+          "count": 2
+        },
+        {
+          "token": "padalung",
+          "count": 2
+        },
+        {
+          "token": "s",
+          "count": 1
+        },
+        {
+          "token": "t",
+          "count": 1
+        },
+        {
+          "token": "bhachan",
+          "count": 1
+        },
+        {
+          "token": "lol",
+          "count": 1
+        },
+        {
+          "token": "vidmate",
+          "count": 1
+        },
+        {
+          "token": "ntc",
+          "count": 1
+        },
+        {
+          "token": "videography",
+          "count": 1
+        },
+        {
+          "token": "guyd",
+          "count": 1
+        }
+      ],
+      "top_error_tokens": [
+        {
+          "expected_token": "पनि",
+          "actual_token": "pani",
+          "count": 7
+        },
+        {
+          "expected_token": "मा",
+          "actual_token": "ma",
+          "count": 7
+        },
+        {
+          "expected_token": "Nepal",
+          "actual_token": "नेपाल",
+          "count": 3
+        },
+        {
+          "expected_token": "BiBek",
+          "actual_token": "विवेक",
+          "count": 2
+        },
+        {
+          "expected_token": "Radhe",
+          "actual_token": "राधे",
+          "count": 2
+        },
+        {
+          "expected_token": "alish",
+          "actual_token": "अलिश",
+          "count": 2
+        },
+        {
+          "expected_token": "nepal",
+          "actual_token": "नेपाल",
+          "count": 2
+        },
+        {
+          "expected_token": "कलाउटे",
+          "actual_token": "कलौटे",
+          "count": 2
+        },
+        {
+          "expected_token": "Ashis",
+          "actual_token": "आशिष",
+          "count": 1
+        },
+        {
+          "expected_token": "Balen",
+          "actual_token": "बलेन",
+          "count": 1
+        },
+        {
+          "expected_token": "DNx",
+          "actual_token": "दिन्छ",
+          "count": 1
+        },
+        {
+          "expected_token": "Devika",
+          "actual_token": "देवीका",
+          "count": 1
+        }
+      ],
+      "by_category": {
+        "real_latin": {
+          "rows": 33,
+          "expected_rows": 33,
+          "expected_available": true,
+          "false_normalization_rate": 0.0,
+          "reference_english_tokens": 157,
+          "missing_english_tokens": 0,
+          "coverage": {
+            "total_latin": 512,
+            "english_guarded": 169,
+            "pvd_resolved": 290,
+            "context_resolved": 0,
+            "unresolved_total": 53,
+            "unresolved_below_threshold": 36,
+            "unresolved_pvd_miss": 17,
+            "raw_coverage": 0.566406,
+            "honest_coverage": 0.845481
+          },
+          "token_accuracy": 0.807407,
+          "sentence_exact_match_rate": 0.151515,
+          "cer": 0.153427,
+          "wer": 0.194444,
+          "reference_tokens": 540,
+          "reference_chars": 2568,
+          "top_unresolved_latin": [
+            {
+              "token": "ma",
+              "count": 7
+            },
+            {
+              "token": "pani",
+              "count": 7
+            },
+            {
+              "token": "padalung",
+              "count": 2
+            },
+            {
+              "token": "vale",
+              "count": 1
+            },
+            {
+              "token": "kew",
+              "count": 1
+            },
+            {
+              "token": "wakai",
+              "count": 1
+            },
+            {
+              "token": "kurusing",
+              "count": 1
+            },
+            {
+              "token": "ma'am",
+              "count": 1
+            },
+            {
+              "token": "dd",
+              "count": 1
+            },
+            {
+              "token": "baeskar",
+              "count": 1
+            },
+            {
+              "token": "poi",
+              "count": 1
+            },
+            {
+              "token": "bade",
+              "count": 1
+            }
+          ],
+          "top_error_tokens": [
+            {
+              "expected_token": "पनि",
+              "actual_token": "pani",
+              "count": 7
+            },
+            {
+              "expected_token": "मा",
+              "actual_token": "ma",
+              "count": 6
+            },
+            {
+              "expected_token": "Nepal",
+              "actual_token": "नेपाल",
+              "count": 3
+            },
+            {
+              "expected_token": "BiBek",
+              "actual_token": "विवेक",
+              "count": 2
+            },
+            {
+              "expected_token": "nepal",
+              "actual_token": "नेपाल",
+              "count": 2
+            },
+            {
+              "expected_token": "कलाउटे",
+              "actual_token": "कलौटे",
+              "count": 2
+            },
+            {
+              "expected_token": "Ashis",
+              "actual_token": "आशिष",
+              "count": 1
+            },
+            {
+              "expected_token": "DNx",
+              "actual_token": "दिन्छ",
+              "count": 1
+            },
+            {
+              "expected_token": "Devika",
+              "actual_token": "देवीका",
+              "count": 1
+            },
+            {
+              "expected_token": "Dhorpatan",
+              "actual_token": "ढोरपाटन",
+              "count": 1
+            },
+            {
+              "expected_token": "HK",
+              "actual_token": "हक",
+              "count": 1
+            },
+            {
+              "expected_token": "Hemanta",
+              "actual_token": "हेमन्त",
+              "count": 1
+            }
+          ]
+        },
+        "real_mixed": {
+          "rows": 20,
+          "expected_rows": 20,
+          "expected_available": true,
+          "false_normalization_rate": 0.0,
+          "reference_english_tokens": 29,
+          "missing_english_tokens": 0,
+          "coverage": {
+            "total_latin": 63,
+            "english_guarded": 31,
+            "pvd_resolved": 18,
+            "context_resolved": 0,
+            "unresolved_total": 14,
+            "unresolved_below_threshold": 9,
+            "unresolved_pvd_miss": 5,
+            "raw_coverage": 0.285714,
+            "honest_coverage": 0.5625
+          },
+          "token_accuracy": 0.966592,
+          "sentence_exact_match_rate": 0.55,
+          "cer": 0.026121,
+          "wer": 0.033408,
+          "reference_tokens": 449,
+          "reference_chars": 2297,
+          "top_unresolved_latin": [
+            {
+              "token": "vten",
+              "count": 2
+            },
+            {
+              "token": "s",
+              "count": 1
+            },
+            {
+              "token": "t",
+              "count": 1
+            },
+            {
+              "token": "bhachan",
+              "count": 1
+            },
+            {
+              "token": "lol",
+              "count": 1
+            },
+            {
+              "token": "ma",
+              "count": 1
+            },
+            {
+              "token": "vidmate",
+              "count": 1
+            },
+            {
+              "token": "ntc",
+              "count": 1
+            },
+            {
+              "token": "videography",
+              "count": 1
+            },
+            {
+              "token": "guyd",
+              "count": 1
+            },
+            {
+              "token": "tesaiii",
+              "count": 1
+            },
+            {
+              "token": "vaiii",
+              "count": 1
+            }
+          ],
+          "top_error_tokens": [
+            {
+              "expected_token": "Radhe",
+              "actual_token": "राधे",
+              "count": 2
+            },
+            {
+              "expected_token": "Balen",
+              "actual_token": "बलेन",
+              "count": 1
+            },
+            {
+              "expected_token": "Rai",
+              "actual_token": "राई",
+              "count": 1
+            },
+            {
+              "expected_token": "Z",
+              "actual_token": "जा",
+              "count": 1
+            },
+            {
+              "expected_token": "Zen",
+              "actual_token": "जेन",
+              "count": 1
+            },
+            {
+              "expected_token": "alish",
+              "actual_token": "अलिश",
+              "count": 1
+            },
+            {
+              "expected_token": "balen",
+              "actual_token": "बलेन",
+              "count": 1
+            },
+            {
+              "expected_token": "k",
+              "actual_token": "के",
+              "count": 1
+            },
+            {
+              "expected_token": "kanxa",
+              "actual_token": "कान्छा",
+              "count": 1
+            },
+            {
+              "expected_token": "kharayo",
+              "actual_token": "खरायो",
+              "count": 1
+            },
+            {
+              "expected_token": "le",
+              "actual_token": "ले",
+              "count": 1
+            },
+            {
+              "expected_token": "parnk",
+              "actual_token": "prank",
+              "count": 1
+            }
+          ]
+        }
+      },
+      "typo_corrections_applied": 16,
+      "rows_with_typo_corrections": 13
+    },
+    "noop_subset": {
+      "rows": 51,
+      "expected_rows": 51,
+      "expected_available": true,
+      "false_normalization_rate": 0.0,
+      "reference_english_tokens": 87,
+      "missing_english_tokens": 0,
+      "coverage": {
+        "total_latin": 87,
+        "english_guarded": 87,
+        "pvd_resolved": 0,
+        "context_resolved": 0,
+        "unresolved_total": 0,
+        "unresolved_below_threshold": 0,
+        "unresolved_pvd_miss": 0,
+        "raw_coverage": 0.0,
+        "honest_coverage": 0.0
+      },
+      "token_accuracy": 1.0,
+      "sentence_exact_match_rate": 1.0,
+      "cer": 0.0,
+      "wer": 0.0,
+      "reference_tokens": 1068,
+      "reference_chars": 6588,
+      "by_category": {
+        "real_devanagari": {
+          "rows": 40,
+          "expected_rows": 40,
+          "expected_available": true,
+          "false_normalization_rate": 0.0,
+          "reference_english_tokens": 0,
+          "missing_english_tokens": 0,
+          "coverage": {
+            "total_latin": 0,
+            "english_guarded": 0,
+            "pvd_resolved": 0,
+            "context_resolved": 0,
+            "unresolved_total": 0,
+            "unresolved_below_threshold": 0,
+            "unresolved_pvd_miss": 0,
+            "raw_coverage": 0.0,
+            "honest_coverage": 0.0
+          },
+          "token_accuracy": 1.0,
+          "sentence_exact_match_rate": 1.0,
+          "cer": 0.0,
+          "wer": 0.0,
+          "reference_tokens": 977,
+          "reference_chars": 6193
+        },
+        "real_english_heavy": {
+          "rows": 11,
+          "expected_rows": 11,
+          "expected_available": true,
+          "false_normalization_rate": 0.0,
+          "reference_english_tokens": 87,
+          "missing_english_tokens": 0,
+          "coverage": {
+            "total_latin": 87,
+            "english_guarded": 87,
+            "pvd_resolved": 0,
+            "context_resolved": 0,
+            "unresolved_total": 0,
+            "unresolved_below_threshold": 0,
+            "unresolved_pvd_miss": 0,
+            "raw_coverage": 0.0,
+            "honest_coverage": 0.0
+          },
+          "token_accuracy": 1.0,
+          "sentence_exact_match_rate": 1.0,
+          "cer": 0.0,
+          "wer": 0.0,
+          "reference_tokens": 91,
+          "reference_chars": 395
+        }
+      },
+      "typo_corrections_applied": 0,
+      "rows_with_typo_corrections": 0
+    },
+    "typo_probes": {
+      "rows": 8,
+      "expected_rows": 8,
+      "expected_available": true,
+      "false_normalization_rate": 0.0,
+      "reference_english_tokens": 10,
+      "missing_english_tokens": 0,
+      "coverage": {
+        "total_latin": 34,
+        "english_guarded": 10,
+        "pvd_resolved": 21,
+        "context_resolved": 0,
+        "unresolved_total": 3,
+        "unresolved_below_threshold": 2,
+        "unresolved_pvd_miss": 1,
+        "raw_coverage": 0.617647,
+        "honest_coverage": 0.875
+      },
+      "token_accuracy": 1.0,
+      "sentence_exact_match_rate": 1.0,
+      "cer": 0.0,
+      "wer": 0.0,
+      "reference_tokens": 34,
+      "reference_chars": 177,
+      "top_unresolved_latin": [
+        {
+          "token": "ma",
+          "count": 2
+        },
+        {
+          "token": "acount",
+          "count": 1
+        }
+      ],
+      "by_category": {
+        "typo_probe": {
+          "rows": 8,
+          "expected_rows": 8,
+          "expected_available": true,
+          "false_normalization_rate": 0.0,
+          "reference_english_tokens": 10,
+          "missing_english_tokens": 0,
+          "coverage": {
+            "total_latin": 34,
+            "english_guarded": 10,
+            "pvd_resolved": 21,
+            "context_resolved": 0,
+            "unresolved_total": 3,
+            "unresolved_below_threshold": 2,
+            "unresolved_pvd_miss": 1,
+            "raw_coverage": 0.617647,
+            "honest_coverage": 0.875
+          },
+          "token_accuracy": 1.0,
+          "sentence_exact_match_rate": 1.0,
+          "cer": 0.0,
+          "wer": 0.0,
+          "reference_tokens": 34,
+          "reference_chars": 177,
+          "top_unresolved_latin": [
+            {
+              "token": "ma",
+              "count": 2
+            },
+            {
+              "token": "acount",
+              "count": 1
+            }
+          ]
+        }
+      },
+      "typo_corrections_applied": 8,
+      "rows_with_typo_corrections": 6
+    }
+  },
+  "delta": {
+    "gold": {
+      "baseline_fnr": 0.0,
+      "typo_fnr": 0.0,
+      "fnr_delta": 0.0,
+      "baseline_token_accuracy": 0.991124,
+      "typo_token_accuracy": 0.991124,
+      "token_accuracy_delta": 0.0,
+      "baseline_sentence_exact_match_rate": 0.957143,
+      "typo_sentence_exact_match_rate": 0.957143,
+      "sentence_exact_match_delta": 0.0,
+      "typo_corrections_applied": 0,
+      "rows_with_typo_corrections": 0
+    },
+    "labeled_real_subset": {
+      "baseline_fnr": 0.0,
+      "typo_fnr": 0.0,
+      "fnr_delta": 0.0,
+      "baseline_token_accuracy": 0.88271,
+      "typo_token_accuracy": 0.879676,
+      "token_accuracy_delta": -0.003034,
+      "baseline_sentence_exact_match_rate": 0.320755,
+      "typo_sentence_exact_match_rate": 0.301887,
+      "sentence_exact_match_delta": -0.018868,
+      "typo_corrections_applied": 16,
+      "rows_with_typo_corrections": 13
+    },
+    "noop_subset": {
+      "baseline_fnr": 0.0,
+      "typo_fnr": 0.0,
+      "fnr_delta": 0.0,
+      "baseline_token_accuracy": 1.0,
+      "typo_token_accuracy": 1.0,
+      "token_accuracy_delta": 0.0,
+      "baseline_sentence_exact_match_rate": 1.0,
+      "typo_sentence_exact_match_rate": 1.0,
+      "sentence_exact_match_delta": 0.0,
+      "typo_corrections_applied": 0,
+      "rows_with_typo_corrections": 0
+    },
+    "typo_probes": {
+      "baseline_fnr": 0.7,
+      "typo_fnr": 0.0,
+      "fnr_delta": -0.7,
+      "baseline_token_accuracy": 0.764706,
+      "typo_token_accuracy": 1.0,
+      "token_accuracy_delta": 0.235294,
+      "baseline_sentence_exact_match_rate": 0.25,
+      "typo_sentence_exact_match_rate": 1.0,
+      "sentence_exact_match_delta": 0.75,
+      "typo_corrections_applied": 8,
+      "rows_with_typo_corrections": 6
+    }
+  },
+  "core_v4": {
+    "basis": "core normalize() v4 default with typo pre-pass (isolates typo layer)",
+    "baseline": {
+      "gold": {
+        "rows": 70,
+        "expected_rows": 70,
+        "expected_available": true,
+        "false_normalization_rate": 0.0,
+        "reference_english_tokens": 125,
+        "missing_english_tokens": 0,
+        "coverage": {
+          "total_latin": 195,
+          "english_guarded": 125,
+          "pvd_resolved": 66,
+          "context_resolved": 0,
+          "unresolved_total": 4,
+          "unresolved_below_threshold": 4,
+          "unresolved_pvd_miss": 0,
+          "raw_coverage": 0.338462,
+          "honest_coverage": 0.942857
+        },
+        "token_accuracy": 0.988166,
+        "sentence_exact_match_rate": 0.942857,
+        "cer": 0.006028,
+        "wer": 0.011834,
+        "reference_tokens": 338,
+        "reference_chars": 1659,
+        "top_unresolved_latin": [
+          {
+            "token": "ma",
+            "count": 3
+          },
+          {
+            "token": "pani",
+            "count": 1
+          }
+        ],
+        "top_error_tokens": [
+          {
+            "expected_token": "मा",
+            "actual_token": "ma",
+            "count": 2
+          },
+          {
+            "expected_token": "पानी",
+            "actual_token": "pani",
+            "count": 1
+          },
+          {
+            "expected_token": "म",
+            "actual_token": "ma",
+            "count": 1
+          }
+        ],
+        "by_category": {
+          "broken_unicode": {
+            "rows": 10,
+            "expected_rows": 10,
+            "expected_available": true,
+            "false_normalization_rate": 0.0,
+            "reference_english_tokens": 2,
+            "missing_english_tokens": 0,
+            "coverage": {
+              "total_latin": 7,
+              "english_guarded": 2,
+              "pvd_resolved": 5,
+              "context_resolved": 0,
+              "unresolved_total": 0,
+              "unresolved_below_threshold": 0,
+              "unresolved_pvd_miss": 0,
+              "raw_coverage": 0.714286,
+              "honest_coverage": 1.0
+            },
+            "token_accuracy": 1.0,
+            "sentence_exact_match_rate": 1.0,
+            "cer": 0.0,
+            "wer": 0.0,
+            "reference_tokens": 17,
+            "reference_chars": 79
+          },
+          "clean_devanagari": {
+            "rows": 15,
+            "expected_rows": 15,
+            "expected_available": true,
+            "false_normalization_rate": 0.0,
+            "reference_english_tokens": 0,
+            "missing_english_tokens": 0,
+            "coverage": {
+              "total_latin": 0,
+              "english_guarded": 0,
+              "pvd_resolved": 0,
+              "context_resolved": 0,
+              "unresolved_total": 0,
+              "unresolved_below_threshold": 0,
+              "unresolved_pvd_miss": 0,
+              "raw_coverage": 0.0,
+              "honest_coverage": 0.0
+            },
+            "token_accuracy": 1.0,
+            "sentence_exact_match_rate": 1.0,
+            "cer": 0.0,
+            "wer": 0.0,
+            "reference_tokens": 72,
+            "reference_chars": 379
+          },
+          "english_heavy": {
+            "rows": 15,
+            "expected_rows": 15,
+            "expected_available": true,
+            "false_normalization_rate": 0.0,
+            "reference_english_tokens": 113,
+            "missing_english_tokens": 0,
+            "coverage": {
+              "total_latin": 113,
+              "english_guarded": 113,
+              "pvd_resolved": 0,
+              "context_resolved": 0,
+              "unresolved_total": 0,
+              "unresolved_below_threshold": 0,
+              "unresolved_pvd_miss": 0,
+              "raw_coverage": 0.0,
+              "honest_coverage": 0.0
+            },
+            "token_accuracy": 1.0,
+            "sentence_exact_match_rate": 1.0,
+            "cer": 0.0,
+            "wer": 0.0,
+            "reference_tokens": 135,
+            "reference_chars": 667
+          },
+          "mixed_chat": {
+            "rows": 20,
+            "expected_rows": 20,
+            "expected_available": true,
+            "false_normalization_rate": 0.0,
+            "reference_english_tokens": 10,
+            "missing_english_tokens": 0,
+            "coverage": {
+              "total_latin": 75,
+              "english_guarded": 10,
+              "pvd_resolved": 61,
+              "context_resolved": 0,
+              "unresolved_total": 4,
+              "unresolved_below_threshold": 4,
+              "unresolved_pvd_miss": 0,
+              "raw_coverage": 0.813333,
+              "honest_coverage": 0.938462
+            },
+            "token_accuracy": 0.949367,
+            "sentence_exact_match_rate": 0.8,
+            "cer": 0.027855,
+            "wer": 0.050633,
+            "reference_tokens": 79,
+            "reference_chars": 359,
+            "top_unresolved_latin": [
+              {
+                "token": "ma",
+                "count": 3
+              },
+              {
+                "token": "pani",
+                "count": 1
+              }
+            ],
+            "top_error_tokens": [
+              {
+                "expected_token": "मा",
+                "actual_token": "ma",
+                "count": 2
+              },
+              {
+                "expected_token": "पानी",
+                "actual_token": "pani",
+                "count": 1
+              },
+              {
+                "expected_token": "म",
+                "actual_token": "ma",
+                "count": 1
+              }
+            ]
+          },
+          "preeti": {
+            "rows": 10,
+            "expected_rows": 10,
+            "expected_available": true,
+            "false_normalization_rate": 0.0,
+            "reference_english_tokens": 0,
+            "missing_english_tokens": 0,
+            "coverage": {
+              "total_latin": 0,
+              "english_guarded": 0,
+              "pvd_resolved": 0,
+              "context_resolved": 0,
+              "unresolved_total": 0,
+              "unresolved_below_threshold": 0,
+              "unresolved_pvd_miss": 0,
+              "raw_coverage": 0.0,
+              "honest_coverage": 0.0
+            },
+            "token_accuracy": 1.0,
+            "sentence_exact_match_rate": 1.0,
+            "cer": 0.0,
+            "wer": 0.0,
+            "reference_tokens": 35,
+            "reference_chars": 175
+          }
+        },
+        "typo_corrections_applied": 0,
+        "rows_with_typo_corrections": 0
+      },
+      "labeled_real_subset": {
+        "rows": 53,
+        "expected_rows": 53,
+        "expected_available": true,
+        "false_normalization_rate": 0.0,
+        "reference_english_tokens": 186,
+        "missing_english_tokens": 0,
+        "coverage": {
+          "total_latin": 575,
+          "english_guarded": 195,
+          "pvd_resolved": 300,
+          "context_resolved": 0,
+          "unresolved_total": 80,
+          "unresolved_below_threshold": 50,
+          "unresolved_pvd_miss": 30,
+          "raw_coverage": 0.521739,
+          "honest_coverage": 0.789474
+        },
+        "token_accuracy": 0.88271,
+        "sentence_exact_match_rate": 0.320755,
+        "cer": 0.097636,
+        "wer": 0.118301,
+        "reference_tokens": 989,
+        "reference_chars": 4865,
+        "top_unresolved_latin": [
+          {
+            "token": "ma",
+            "count": 8
+          },
+          {
+            "token": "pani",
+            "count": 7
+          },
+          {
+            "token": "vten",
+            "count": 2
+          },
+          {
+            "token": "padalung",
+            "count": 2
+          },
+          {
+            "token": "s",
+            "count": 1
+          },
+          {
+            "token": "t",
+            "count": 1
+          },
+          {
+            "token": "bhachan",
+            "count": 1
+          },
+          {
+            "token": "parnk",
+            "count": 1
+          },
+          {
+            "token": "lol",
+            "count": 1
+          },
+          {
+            "token": "vidmate",
+            "count": 1
+          },
+          {
+            "token": "ntc",
+            "count": 1
+          },
+          {
+            "token": "videography",
+            "count": 1
+          }
+        ],
+        "top_error_tokens": [
+          {
+            "expected_token": "पनि",
+            "actual_token": "pani",
+            "count": 7
+          },
+          {
+            "expected_token": "मा",
+            "actual_token": "ma",
+            "count": 7
+          },
+          {
+            "expected_token": "Nepal",
+            "actual_token": "नेपाल",
+            "count": 3
+          },
+          {
+            "expected_token": "BiBek",
+            "actual_token": "विवेक",
+            "count": 2
+          },
+          {
+            "expected_token": "Radhe",
+            "actual_token": "राधे",
+            "count": 2
+          },
+          {
+            "expected_token": "alish",
+            "actual_token": "अलिश",
+            "count": 2
+          },
+          {
+            "expected_token": "nepal",
+            "actual_token": "नेपाल",
+            "count": 2
+          },
+          {
+            "expected_token": "कलाउटे",
+            "actual_token": "कलौटे",
+            "count": 2
+          },
+          {
+            "expected_token": "Ashis",
+            "actual_token": "आशिष",
+            "count": 1
+          },
+          {
+            "expected_token": "Balen",
+            "actual_token": "बलेन",
+            "count": 1
+          },
+          {
+            "expected_token": "DNx",
+            "actual_token": "दिन्छ",
+            "count": 1
+          },
+          {
+            "expected_token": "Devika",
+            "actual_token": "देवीका",
+            "count": 1
+          }
+        ],
+        "by_category": {
+          "real_latin": {
+            "rows": 33,
+            "expected_rows": 33,
+            "expected_available": true,
+            "false_normalization_rate": 0.0,
+            "reference_english_tokens": 157,
+            "missing_english_tokens": 0,
+            "coverage": {
+              "total_latin": 512,
+              "english_guarded": 165,
+              "pvd_resolved": 282,
+              "context_resolved": 0,
+              "unresolved_total": 65,
+              "unresolved_below_threshold": 40,
+              "unresolved_pvd_miss": 25,
+              "raw_coverage": 0.550781,
+              "honest_coverage": 0.81268
+            },
+            "token_accuracy": 0.811111,
+            "sentence_exact_match_rate": 0.151515,
+            "cer": 0.162383,
+            "wer": 0.190741,
+            "reference_tokens": 540,
+            "reference_chars": 2568,
+            "top_unresolved_latin": [
+              {
+                "token": "ma",
+                "count": 7
+              },
+              {
+                "token": "pani",
+                "count": 7
+              },
+              {
+                "token": "padalung",
+                "count": 2
+              },
+              {
+                "token": "vale",
+                "count": 1
+              },
+              {
+                "token": "kew",
+                "count": 1
+              },
+              {
+                "token": "wakai",
+                "count": 1
+              },
+              {
+                "token": "comming",
+                "count": 1
+              },
+              {
+                "token": "ister",
+                "count": 1
+              },
+              {
+                "token": "kurusing",
+                "count": 1
+              },
+              {
+                "token": "ma'am",
+                "count": 1
+              },
+              {
+                "token": "dd",
+                "count": 1
+              },
+              {
+                "token": "baeskar",
+                "count": 1
+              }
+            ],
+            "top_error_tokens": [
+              {
+                "expected_token": "पनि",
+                "actual_token": "pani",
+                "count": 7
+              },
+              {
+                "expected_token": "मा",
+                "actual_token": "ma",
+                "count": 6
+              },
+              {
+                "expected_token": "Nepal",
+                "actual_token": "नेपाल",
+                "count": 3
+              },
+              {
+                "expected_token": "BiBek",
+                "actual_token": "विवेक",
+                "count": 2
+              },
+              {
+                "expected_token": "nepal",
+                "actual_token": "नेपाल",
+                "count": 2
+              },
+              {
+                "expected_token": "कलाउटे",
+                "actual_token": "कलौटे",
+                "count": 2
+              },
+              {
+                "expected_token": "Ashis",
+                "actual_token": "आशिष",
+                "count": 1
+              },
+              {
+                "expected_token": "DNx",
+                "actual_token": "दिन्छ",
+                "count": 1
+              },
+              {
+                "expected_token": "Devika",
+                "actual_token": "देवीका",
+                "count": 1
+              },
+              {
+                "expected_token": "Dhorpatan",
+                "actual_token": "ढोरपाटन",
+                "count": 1
+              },
+              {
+                "expected_token": "HK",
+                "actual_token": "हक",
+                "count": 1
+              },
+              {
+                "expected_token": "Hemanta",
+                "actual_token": "हेमन्त",
+                "count": 1
+              }
+            ]
+          },
+          "real_mixed": {
+            "rows": 20,
+            "expected_rows": 20,
+            "expected_available": true,
+            "false_normalization_rate": 0.0,
+            "reference_english_tokens": 29,
+            "missing_english_tokens": 0,
+            "coverage": {
+              "total_latin": 63,
+              "english_guarded": 30,
+              "pvd_resolved": 18,
+              "context_resolved": 0,
+              "unresolved_total": 15,
+              "unresolved_below_threshold": 10,
+              "unresolved_pvd_miss": 5,
+              "raw_coverage": 0.285714,
+              "honest_coverage": 0.545455
+            },
+            "token_accuracy": 0.96882,
+            "sentence_exact_match_rate": 0.6,
+            "cer": 0.02525,
+            "wer": 0.03118,
+            "reference_tokens": 449,
+            "reference_chars": 2297,
+            "top_unresolved_latin": [
+              {
+                "token": "vten",
+                "count": 2
+              },
+              {
+                "token": "s",
+                "count": 1
+              },
+              {
+                "token": "t",
+                "count": 1
+              },
+              {
+                "token": "bhachan",
+                "count": 1
+              },
+              {
+                "token": "parnk",
+                "count": 1
+              },
+              {
+                "token": "lol",
+                "count": 1
+              },
+              {
+                "token": "ma",
+                "count": 1
+              },
+              {
+                "token": "vidmate",
+                "count": 1
+              },
+              {
+                "token": "ntc",
+                "count": 1
+              },
+              {
+                "token": "videography",
+                "count": 1
+              },
+              {
+                "token": "guyd",
+                "count": 1
+              },
+              {
+                "token": "tesaiii",
+                "count": 1
+              }
+            ],
+            "top_error_tokens": [
+              {
+                "expected_token": "Radhe",
+                "actual_token": "राधे",
+                "count": 2
+              },
+              {
+                "expected_token": "Balen",
+                "actual_token": "बलेन",
+                "count": 1
+              },
+              {
+                "expected_token": "Rai",
+                "actual_token": "राई",
+                "count": 1
+              },
+              {
+                "expected_token": "Z",
+                "actual_token": "जा",
+                "count": 1
+              },
+              {
+                "expected_token": "Zen",
+                "actual_token": "जेन",
+                "count": 1
+              },
+              {
+                "expected_token": "alish",
+                "actual_token": "अलिश",
+                "count": 1
+              },
+              {
+                "expected_token": "balen",
+                "actual_token": "बलेन",
+                "count": 1
+              },
+              {
+                "expected_token": "k",
+                "actual_token": "के",
+                "count": 1
+              },
+              {
+                "expected_token": "kanxa",
+                "actual_token": "कान्छा",
+                "count": 1
+              },
+              {
+                "expected_token": "kharayo",
+                "actual_token": "खरायो",
+                "count": 1
+              },
+              {
+                "expected_token": "le",
+                "actual_token": "ले",
+                "count": 1
+              },
+              {
+                "expected_token": "टुक्रा",
+                "actual_token": "Tukraa",
+                "count": 1
+              }
+            ]
+          }
+        },
+        "typo_corrections_applied": 0,
+        "rows_with_typo_corrections": 0
+      },
+      "noop_subset": {
+        "rows": 51,
+        "expected_rows": 51,
+        "expected_available": true,
+        "false_normalization_rate": 0.0,
+        "reference_english_tokens": 87,
+        "missing_english_tokens": 0,
+        "coverage": {
+          "total_latin": 87,
+          "english_guarded": 87,
+          "pvd_resolved": 0,
+          "context_resolved": 0,
+          "unresolved_total": 0,
+          "unresolved_below_threshold": 0,
+          "unresolved_pvd_miss": 0,
+          "raw_coverage": 0.0,
+          "honest_coverage": 0.0
+        },
+        "token_accuracy": 1.0,
+        "sentence_exact_match_rate": 1.0,
+        "cer": 0.0,
+        "wer": 0.0,
+        "reference_tokens": 1068,
+        "reference_chars": 6588,
+        "by_category": {
+          "real_devanagari": {
+            "rows": 40,
+            "expected_rows": 40,
+            "expected_available": true,
+            "false_normalization_rate": 0.0,
+            "reference_english_tokens": 0,
+            "missing_english_tokens": 0,
+            "coverage": {
+              "total_latin": 0,
+              "english_guarded": 0,
+              "pvd_resolved": 0,
+              "context_resolved": 0,
+              "unresolved_total": 0,
+              "unresolved_below_threshold": 0,
+              "unresolved_pvd_miss": 0,
+              "raw_coverage": 0.0,
+              "honest_coverage": 0.0
+            },
+            "token_accuracy": 1.0,
+            "sentence_exact_match_rate": 1.0,
+            "cer": 0.0,
+            "wer": 0.0,
+            "reference_tokens": 977,
+            "reference_chars": 6193
+          },
+          "real_english_heavy": {
+            "rows": 11,
+            "expected_rows": 11,
+            "expected_available": true,
+            "false_normalization_rate": 0.0,
+            "reference_english_tokens": 87,
+            "missing_english_tokens": 0,
+            "coverage": {
+              "total_latin": 87,
+              "english_guarded": 87,
+              "pvd_resolved": 0,
+              "context_resolved": 0,
+              "unresolved_total": 0,
+              "unresolved_below_threshold": 0,
+              "unresolved_pvd_miss": 0,
+              "raw_coverage": 0.0,
+              "honest_coverage": 0.0
+            },
+            "token_accuracy": 1.0,
+            "sentence_exact_match_rate": 1.0,
+            "cer": 0.0,
+            "wer": 0.0,
+            "reference_tokens": 91,
+            "reference_chars": 395
+          }
+        },
+        "typo_corrections_applied": 0,
+        "rows_with_typo_corrections": 0
+      }
+    },
+    "typo_tolerant": {
+      "gold": {
+        "rows": 70,
+        "expected_rows": 70,
+        "expected_available": true,
+        "false_normalization_rate": 0.0,
+        "reference_english_tokens": 125,
+        "missing_english_tokens": 0,
+        "coverage": {
+          "total_latin": 195,
+          "english_guarded": 125,
+          "pvd_resolved": 66,
+          "context_resolved": 0,
+          "unresolved_total": 4,
+          "unresolved_below_threshold": 4,
+          "unresolved_pvd_miss": 0,
+          "raw_coverage": 0.338462,
+          "honest_coverage": 0.942857
+        },
+        "token_accuracy": 0.988166,
+        "sentence_exact_match_rate": 0.942857,
+        "cer": 0.006028,
+        "wer": 0.011834,
+        "reference_tokens": 338,
+        "reference_chars": 1659,
+        "top_unresolved_latin": [
+          {
+            "token": "ma",
+            "count": 3
+          },
+          {
+            "token": "pani",
+            "count": 1
+          }
+        ],
+        "top_error_tokens": [
+          {
+            "expected_token": "मा",
+            "actual_token": "ma",
+            "count": 2
+          },
+          {
+            "expected_token": "पानी",
+            "actual_token": "pani",
+            "count": 1
+          },
+          {
+            "expected_token": "म",
+            "actual_token": "ma",
+            "count": 1
+          }
+        ],
+        "by_category": {
+          "broken_unicode": {
+            "rows": 10,
+            "expected_rows": 10,
+            "expected_available": true,
+            "false_normalization_rate": 0.0,
+            "reference_english_tokens": 2,
+            "missing_english_tokens": 0,
+            "coverage": {
+              "total_latin": 7,
+              "english_guarded": 2,
+              "pvd_resolved": 5,
+              "context_resolved": 0,
+              "unresolved_total": 0,
+              "unresolved_below_threshold": 0,
+              "unresolved_pvd_miss": 0,
+              "raw_coverage": 0.714286,
+              "honest_coverage": 1.0
+            },
+            "token_accuracy": 1.0,
+            "sentence_exact_match_rate": 1.0,
+            "cer": 0.0,
+            "wer": 0.0,
+            "reference_tokens": 17,
+            "reference_chars": 79
+          },
+          "clean_devanagari": {
+            "rows": 15,
+            "expected_rows": 15,
+            "expected_available": true,
+            "false_normalization_rate": 0.0,
+            "reference_english_tokens": 0,
+            "missing_english_tokens": 0,
+            "coverage": {
+              "total_latin": 0,
+              "english_guarded": 0,
+              "pvd_resolved": 0,
+              "context_resolved": 0,
+              "unresolved_total": 0,
+              "unresolved_below_threshold": 0,
+              "unresolved_pvd_miss": 0,
+              "raw_coverage": 0.0,
+              "honest_coverage": 0.0
+            },
+            "token_accuracy": 1.0,
+            "sentence_exact_match_rate": 1.0,
+            "cer": 0.0,
+            "wer": 0.0,
+            "reference_tokens": 72,
+            "reference_chars": 379
+          },
+          "english_heavy": {
+            "rows": 15,
+            "expected_rows": 15,
+            "expected_available": true,
+            "false_normalization_rate": 0.0,
+            "reference_english_tokens": 113,
+            "missing_english_tokens": 0,
+            "coverage": {
+              "total_latin": 113,
+              "english_guarded": 113,
+              "pvd_resolved": 0,
+              "context_resolved": 0,
+              "unresolved_total": 0,
+              "unresolved_below_threshold": 0,
+              "unresolved_pvd_miss": 0,
+              "raw_coverage": 0.0,
+              "honest_coverage": 0.0
+            },
+            "token_accuracy": 1.0,
+            "sentence_exact_match_rate": 1.0,
+            "cer": 0.0,
+            "wer": 0.0,
+            "reference_tokens": 135,
+            "reference_chars": 667
+          },
+          "mixed_chat": {
+            "rows": 20,
+            "expected_rows": 20,
+            "expected_available": true,
+            "false_normalization_rate": 0.0,
+            "reference_english_tokens": 10,
+            "missing_english_tokens": 0,
+            "coverage": {
+              "total_latin": 75,
+              "english_guarded": 10,
+              "pvd_resolved": 61,
+              "context_resolved": 0,
+              "unresolved_total": 4,
+              "unresolved_below_threshold": 4,
+              "unresolved_pvd_miss": 0,
+              "raw_coverage": 0.813333,
+              "honest_coverage": 0.938462
+            },
+            "token_accuracy": 0.949367,
+            "sentence_exact_match_rate": 0.8,
+            "cer": 0.027855,
+            "wer": 0.050633,
+            "reference_tokens": 79,
+            "reference_chars": 359,
+            "top_unresolved_latin": [
+              {
+                "token": "ma",
+                "count": 3
+              },
+              {
+                "token": "pani",
+                "count": 1
+              }
+            ],
+            "top_error_tokens": [
+              {
+                "expected_token": "मा",
+                "actual_token": "ma",
+                "count": 2
+              },
+              {
+                "expected_token": "पानी",
+                "actual_token": "pani",
+                "count": 1
+              },
+              {
+                "expected_token": "म",
+                "actual_token": "ma",
+                "count": 1
+              }
+            ]
+          },
+          "preeti": {
+            "rows": 10,
+            "expected_rows": 10,
+            "expected_available": true,
+            "false_normalization_rate": 0.0,
+            "reference_english_tokens": 0,
+            "missing_english_tokens": 0,
+            "coverage": {
+              "total_latin": 0,
+              "english_guarded": 0,
+              "pvd_resolved": 0,
+              "context_resolved": 0,
+              "unresolved_total": 0,
+              "unresolved_below_threshold": 0,
+              "unresolved_pvd_miss": 0,
+              "raw_coverage": 0.0,
+              "honest_coverage": 0.0
+            },
+            "token_accuracy": 1.0,
+            "sentence_exact_match_rate": 1.0,
+            "cer": 0.0,
+            "wer": 0.0,
+            "reference_tokens": 35,
+            "reference_chars": 175
+          }
+        },
+        "typo_corrections_applied": 0,
+        "rows_with_typo_corrections": 0
+      },
+      "labeled_real_subset": {
+        "rows": 53,
+        "expected_rows": 53,
+        "expected_available": true,
+        "false_normalization_rate": 0.0,
+        "reference_english_tokens": 186,
+        "missing_english_tokens": 0,
+        "coverage": {
+          "total_latin": 575,
+          "english_guarded": 200,
+          "pvd_resolved": 308,
+          "context_resolved": 0,
+          "unresolved_total": 67,
+          "unresolved_below_threshold": 45,
+          "unresolved_pvd_miss": 22,
+          "raw_coverage": 0.535652,
+          "honest_coverage": 0.821333
+        },
+        "token_accuracy": 0.879676,
+        "sentence_exact_match_rate": 0.301887,
+        "cer": 0.09332,
+        "wer": 0.121335,
+        "reference_tokens": 989,
+        "reference_chars": 4865,
+        "top_unresolved_latin": [
+          {
+            "token": "ma",
+            "count": 8
+          },
+          {
+            "token": "pani",
+            "count": 7
+          },
+          {
+            "token": "vten",
+            "count": 2
+          },
+          {
+            "token": "padalung",
+            "count": 2
+          },
+          {
+            "token": "s",
+            "count": 1
+          },
+          {
+            "token": "t",
+            "count": 1
+          },
+          {
+            "token": "bhachan",
+            "count": 1
+          },
+          {
+            "token": "lol",
+            "count": 1
+          },
+          {
+            "token": "vidmate",
+            "count": 1
+          },
+          {
+            "token": "ntc",
+            "count": 1
+          },
+          {
+            "token": "videography",
+            "count": 1
+          },
+          {
+            "token": "guyd",
+            "count": 1
+          }
+        ],
+        "top_error_tokens": [
+          {
+            "expected_token": "पनि",
+            "actual_token": "pani",
+            "count": 7
+          },
+          {
+            "expected_token": "मा",
+            "actual_token": "ma",
+            "count": 7
+          },
+          {
+            "expected_token": "Nepal",
+            "actual_token": "नेपाल",
+            "count": 3
+          },
+          {
+            "expected_token": "BiBek",
+            "actual_token": "विवेक",
+            "count": 2
+          },
+          {
+            "expected_token": "Radhe",
+            "actual_token": "राधे",
+            "count": 2
+          },
+          {
+            "expected_token": "alish",
+            "actual_token": "अलिश",
+            "count": 2
+          },
+          {
+            "expected_token": "nepal",
+            "actual_token": "नेपाल",
+            "count": 2
+          },
+          {
+            "expected_token": "कलाउटे",
+            "actual_token": "कलौटे",
+            "count": 2
+          },
+          {
+            "expected_token": "Ashis",
+            "actual_token": "आशिष",
+            "count": 1
+          },
+          {
+            "expected_token": "Balen",
+            "actual_token": "बलेन",
+            "count": 1
+          },
+          {
+            "expected_token": "DNx",
+            "actual_token": "दिन्छ",
+            "count": 1
+          },
+          {
+            "expected_token": "Devika",
+            "actual_token": "देवीका",
+            "count": 1
+          }
+        ],
+        "by_category": {
+          "real_latin": {
+            "rows": 33,
+            "expected_rows": 33,
+            "expected_available": true,
+            "false_normalization_rate": 0.0,
+            "reference_english_tokens": 157,
+            "missing_english_tokens": 0,
+            "coverage": {
+              "total_latin": 512,
+              "english_guarded": 169,
+              "pvd_resolved": 290,
+              "context_resolved": 0,
+              "unresolved_total": 53,
+              "unresolved_below_threshold": 36,
+              "unresolved_pvd_miss": 17,
+              "raw_coverage": 0.566406,
+              "honest_coverage": 0.845481
+            },
+            "token_accuracy": 0.807407,
+            "sentence_exact_match_rate": 0.151515,
+            "cer": 0.153427,
+            "wer": 0.194444,
+            "reference_tokens": 540,
+            "reference_chars": 2568,
+            "top_unresolved_latin": [
+              {
+                "token": "ma",
+                "count": 7
+              },
+              {
+                "token": "pani",
+                "count": 7
+              },
+              {
+                "token": "padalung",
+                "count": 2
+              },
+              {
+                "token": "vale",
+                "count": 1
+              },
+              {
+                "token": "kew",
+                "count": 1
+              },
+              {
+                "token": "wakai",
+                "count": 1
+              },
+              {
+                "token": "kurusing",
+                "count": 1
+              },
+              {
+                "token": "ma'am",
+                "count": 1
+              },
+              {
+                "token": "dd",
+                "count": 1
+              },
+              {
+                "token": "baeskar",
+                "count": 1
+              },
+              {
+                "token": "poi",
+                "count": 1
+              },
+              {
+                "token": "bade",
+                "count": 1
+              }
+            ],
+            "top_error_tokens": [
+              {
+                "expected_token": "पनि",
+                "actual_token": "pani",
+                "count": 7
+              },
+              {
+                "expected_token": "मा",
+                "actual_token": "ma",
+                "count": 6
+              },
+              {
+                "expected_token": "Nepal",
+                "actual_token": "नेपाल",
+                "count": 3
+              },
+              {
+                "expected_token": "BiBek",
+                "actual_token": "विवेक",
+                "count": 2
+              },
+              {
+                "expected_token": "nepal",
+                "actual_token": "नेपाल",
+                "count": 2
+              },
+              {
+                "expected_token": "कलाउटे",
+                "actual_token": "कलौटे",
+                "count": 2
+              },
+              {
+                "expected_token": "Ashis",
+                "actual_token": "आशिष",
+                "count": 1
+              },
+              {
+                "expected_token": "DNx",
+                "actual_token": "दिन्छ",
+                "count": 1
+              },
+              {
+                "expected_token": "Devika",
+                "actual_token": "देवीका",
+                "count": 1
+              },
+              {
+                "expected_token": "Dhorpatan",
+                "actual_token": "ढोरपाटन",
+                "count": 1
+              },
+              {
+                "expected_token": "HK",
+                "actual_token": "हक",
+                "count": 1
+              },
+              {
+                "expected_token": "Hemanta",
+                "actual_token": "हेमन्त",
+                "count": 1
+              }
+            ]
+          },
+          "real_mixed": {
+            "rows": 20,
+            "expected_rows": 20,
+            "expected_available": true,
+            "false_normalization_rate": 0.0,
+            "reference_english_tokens": 29,
+            "missing_english_tokens": 0,
+            "coverage": {
+              "total_latin": 63,
+              "english_guarded": 31,
+              "pvd_resolved": 18,
+              "context_resolved": 0,
+              "unresolved_total": 14,
+              "unresolved_below_threshold": 9,
+              "unresolved_pvd_miss": 5,
+              "raw_coverage": 0.285714,
+              "honest_coverage": 0.5625
+            },
+            "token_accuracy": 0.966592,
+            "sentence_exact_match_rate": 0.55,
+            "cer": 0.026121,
+            "wer": 0.033408,
+            "reference_tokens": 449,
+            "reference_chars": 2297,
+            "top_unresolved_latin": [
+              {
+                "token": "vten",
+                "count": 2
+              },
+              {
+                "token": "s",
+                "count": 1
+              },
+              {
+                "token": "t",
+                "count": 1
+              },
+              {
+                "token": "bhachan",
+                "count": 1
+              },
+              {
+                "token": "lol",
+                "count": 1
+              },
+              {
+                "token": "ma",
+                "count": 1
+              },
+              {
+                "token": "vidmate",
+                "count": 1
+              },
+              {
+                "token": "ntc",
+                "count": 1
+              },
+              {
+                "token": "videography",
+                "count": 1
+              },
+              {
+                "token": "guyd",
+                "count": 1
+              },
+              {
+                "token": "tesaiii",
+                "count": 1
+              },
+              {
+                "token": "vaiii",
+                "count": 1
+              }
+            ],
+            "top_error_tokens": [
+              {
+                "expected_token": "Radhe",
+                "actual_token": "राधे",
+                "count": 2
+              },
+              {
+                "expected_token": "Balen",
+                "actual_token": "बलेन",
+                "count": 1
+              },
+              {
+                "expected_token": "Rai",
+                "actual_token": "राई",
+                "count": 1
+              },
+              {
+                "expected_token": "Z",
+                "actual_token": "जा",
+                "count": 1
+              },
+              {
+                "expected_token": "Zen",
+                "actual_token": "जेन",
+                "count": 1
+              },
+              {
+                "expected_token": "alish",
+                "actual_token": "अलिश",
+                "count": 1
+              },
+              {
+                "expected_token": "balen",
+                "actual_token": "बलेन",
+                "count": 1
+              },
+              {
+                "expected_token": "k",
+                "actual_token": "के",
+                "count": 1
+              },
+              {
+                "expected_token": "kanxa",
+                "actual_token": "कान्छा",
+                "count": 1
+              },
+              {
+                "expected_token": "kharayo",
+                "actual_token": "खरायो",
+                "count": 1
+              },
+              {
+                "expected_token": "le",
+                "actual_token": "ले",
+                "count": 1
+              },
+              {
+                "expected_token": "parnk",
+                "actual_token": "prank",
+                "count": 1
+              }
+            ]
+          }
+        },
+        "typo_corrections_applied": 16,
+        "rows_with_typo_corrections": 13
+      },
+      "noop_subset": {
+        "rows": 51,
+        "expected_rows": 51,
+        "expected_available": true,
+        "false_normalization_rate": 0.0,
+        "reference_english_tokens": 87,
+        "missing_english_tokens": 0,
+        "coverage": {
+          "total_latin": 87,
+          "english_guarded": 87,
+          "pvd_resolved": 0,
+          "context_resolved": 0,
+          "unresolved_total": 0,
+          "unresolved_below_threshold": 0,
+          "unresolved_pvd_miss": 0,
+          "raw_coverage": 0.0,
+          "honest_coverage": 0.0
+        },
+        "token_accuracy": 1.0,
+        "sentence_exact_match_rate": 1.0,
+        "cer": 0.0,
+        "wer": 0.0,
+        "reference_tokens": 1068,
+        "reference_chars": 6588,
+        "by_category": {
+          "real_devanagari": {
+            "rows": 40,
+            "expected_rows": 40,
+            "expected_available": true,
+            "false_normalization_rate": 0.0,
+            "reference_english_tokens": 0,
+            "missing_english_tokens": 0,
+            "coverage": {
+              "total_latin": 0,
+              "english_guarded": 0,
+              "pvd_resolved": 0,
+              "context_resolved": 0,
+              "unresolved_total": 0,
+              "unresolved_below_threshold": 0,
+              "unresolved_pvd_miss": 0,
+              "raw_coverage": 0.0,
+              "honest_coverage": 0.0
+            },
+            "token_accuracy": 1.0,
+            "sentence_exact_match_rate": 1.0,
+            "cer": 0.0,
+            "wer": 0.0,
+            "reference_tokens": 977,
+            "reference_chars": 6193
+          },
+          "real_english_heavy": {
+            "rows": 11,
+            "expected_rows": 11,
+            "expected_available": true,
+            "false_normalization_rate": 0.0,
+            "reference_english_tokens": 87,
+            "missing_english_tokens": 0,
+            "coverage": {
+              "total_latin": 87,
+              "english_guarded": 87,
+              "pvd_resolved": 0,
+              "context_resolved": 0,
+              "unresolved_total": 0,
+              "unresolved_below_threshold": 0,
+              "unresolved_pvd_miss": 0,
+              "raw_coverage": 0.0,
+              "honest_coverage": 0.0
+            },
+            "token_accuracy": 1.0,
+            "sentence_exact_match_rate": 1.0,
+            "cer": 0.0,
+            "wer": 0.0,
+            "reference_tokens": 91,
+            "reference_chars": 395
+          }
+        },
+        "typo_corrections_applied": 0,
+        "rows_with_typo_corrections": 0
+      }
+    },
+    "delta": {
+      "gold": {
+        "baseline_fnr": 0.0,
+        "typo_fnr": 0.0,
+        "fnr_delta": 0.0,
+        "baseline_token_accuracy": 0.988166,
+        "typo_token_accuracy": 0.988166,
+        "token_accuracy_delta": 0.0,
+        "baseline_sentence_exact_match_rate": 0.942857,
+        "typo_sentence_exact_match_rate": 0.942857,
+        "sentence_exact_match_delta": 0.0,
+        "typo_corrections_applied": 0,
+        "rows_with_typo_corrections": 0
+      },
+      "labeled_real_subset": {
+        "baseline_fnr": 0.0,
+        "typo_fnr": 0.0,
+        "fnr_delta": 0.0,
+        "baseline_token_accuracy": 0.88271,
+        "typo_token_accuracy": 0.879676,
+        "token_accuracy_delta": -0.003034,
+        "baseline_sentence_exact_match_rate": 0.320755,
+        "typo_sentence_exact_match_rate": 0.301887,
+        "sentence_exact_match_delta": -0.018868,
+        "typo_corrections_applied": 16,
+        "rows_with_typo_corrections": 13
+      },
+      "noop_subset": {
+        "baseline_fnr": 0.0,
+        "typo_fnr": 0.0,
+        "fnr_delta": 0.0,
+        "baseline_token_accuracy": 1.0,
+        "typo_token_accuracy": 1.0,
+        "token_accuracy_delta": 0.0,
+        "baseline_sentence_exact_match_rate": 1.0,
+        "typo_sentence_exact_match_rate": 1.0,
+        "sentence_exact_match_delta": 0.0,
+        "typo_corrections_applied": 0,
+        "rows_with_typo_corrections": 0
+      }
+    },
+    "matches_frozen_v4_report_baseline": {
+      "gold_token_accuracy": true,
+      "gold_sentence_exact_match_rate": true,
+      "gold_fnr": true,
+      "labeled_real_token_accuracy": true,
+      "labeled_real_sentence_exact_match_rate": true,
+      "labeled_real_fnr": true
+    },
+    "all_match_frozen_v4_report_baseline": true,
+    "typo_fnr_remains_zero": true
+  },
+  "probes": [
+    {
+      "probe_id": "english_transposition",
+      "input": "mero transcation check gara",
+      "expected": "मेरो transaction check गर",
+      "purpose": "transcation -> transaction (ED-1 transposition)",
+      "baseline": {
+        "output": "मेरो transcation check गर",
+        "exact_match": false,
+        "typo_corrections": [],
+        "unresolved": [
+          "transcation"
+        ]
+      },
+      "typo_tolerant": {
+        "output": "मेरो transaction check गर",
+        "exact_match": true,
+        "typo_corrections": [
+          {
+            "input": "transcation",
+            "original": "transcation",
+            "corrected": "transaction",
+            "kind": "english",
+            "edit_kind": "transposition",
+            "source": "english_wordlist.txt",
+            "display": "transcation → transaction"
+          }
+        ],
+        "unresolved": []
+      }
+    },
+    {
+      "probe_id": "english_insertion_balance",
+      "input": "mero account ko balnce kati cha",
+      "expected": "मेरो account को balance कति छ",
+      "purpose": "balnce -> balance (ED-1 insertion)",
+      "baseline": {
+        "output": "मेरो account को balnce कति छ",
+        "exact_match": false,
+        "typo_corrections": [],
+        "unresolved": [
+          "balnce"
+        ]
+      },
+      "typo_tolerant": {
+        "output": "मेरो account को balance कति छ",
+        "exact_match": true,
+        "typo_corrections": [
+          {
+            "input": "balnce",
+            "original": "balnce",
+            "corrected": "balance",
+            "kind": "english",
+            "edit_kind": "insertion",
+            "source": "english_wordlist.txt",
+            "display": "balnce → balance"
+          }
+        ],
+        "unresolved": []
+      }
+    },
+    {
+      "probe_id": "english_insertion_account",
+      "input": "usko accout ma paisa xaina",
+      "expected": "उसको account ma पैसा छैन",
+      "purpose": "accout -> account (ED-1 insertion)",
+      "baseline": {
+        "output": "उसको accout ma पैसा छैन",
+        "exact_match": false,
+        "typo_corrections": [],
+        "unresolved": [
+          "accout",
+          "ma"
+        ]
+      },
+      "typo_tolerant": {
+        "output": "उसको account ma पैसा छैन",
+        "exact_match": true,
+        "typo_corrections": [
+          {
+            "input": "accout",
+            "original": "accout",
+            "corrected": "account",
+            "kind": "english",
+            "edit_kind": "insertion",
+            "source": "english_wordlist.txt",
+            "display": "accout → account"
+          }
+        ],
+        "unresolved": [
+          "ma"
+        ]
+      }
+    },
+    {
+      "probe_id": "english_with_colloquial",
+      "input": "maile transcation gareko tiye",
+      "expected": "मैले transaction गरेको थिएँ",
+      "purpose": "typo recovery composes with colloquial cues",
+      "baseline": {
+        "output": "मैले transcation गरेको थिएँ",
+        "exact_match": false,
+        "typo_corrections": [],
+        "unresolved": [
+          "transcation"
+        ]
+      },
+      "typo_tolerant": {
+        "output": "मैले transaction गरेको थिएँ",
+        "exact_match": true,
+        "typo_corrections": [
+          {
+            "input": "transcation",
+            "original": "transcation",
+            "corrected": "transaction",
+            "kind": "english",
+            "edit_kind": "transposition",
+            "source": "english_wordlist.txt",
+            "display": "transcation → transaction"
+          }
+        ],
+        "unresolved": []
+      }
+    },
+    {
+      "probe_id": "romanized_nepali_unique",
+      "input": "maile garekoo",
+      "expected": "मैले गरेको",
+      "purpose": "garekoo -> gareko (unique ED-1 surface-lexicon match)",
+      "baseline": {
+        "output": "मैले garekoo",
+        "exact_match": false,
+        "typo_corrections": [],
+        "unresolved": [
+          "garekoo"
+        ]
+      },
+      "typo_tolerant": {
+        "output": "मैले गरेको",
+        "exact_match": true,
+        "typo_corrections": [
+          {
+            "input": "garekoo",
+            "original": "garekoo",
+            "corrected": "gareko",
+            "kind": "romanized_nepali",
+            "edit_kind": "deletion",
+            "source": "surface_lexicon_v4.json",
+            "display": "garekoo → gareko"
+          }
+        ],
+        "unresolved": []
+      }
+    },
+    {
+      "probe_id": "three_typos_one_sentence",
+      "input": "transcation balnce accout",
+      "expected": "transaction balance account",
+      "purpose": "all three required English typo examples recover together",
+      "baseline": {
+        "output": "transcation balnce accout",
+        "exact_match": false,
+        "typo_corrections": [],
+        "unresolved": [
+          "transcation",
+          "balnce",
+          "accout"
+        ]
+      },
+      "typo_tolerant": {
+        "output": "transaction balance account",
+        "exact_match": true,
+        "typo_corrections": [
+          {
+            "input": "transcation",
+            "original": "transcation",
+            "corrected": "transaction",
+            "kind": "english",
+            "edit_kind": "transposition",
+            "source": "english_wordlist.txt",
+            "display": "transcation → transaction"
+          },
+          {
+            "input": "balnce",
+            "original": "balnce",
+            "corrected": "balance",
+            "kind": "english",
+            "edit_kind": "insertion",
+            "source": "english_wordlist.txt",
+            "display": "balnce → balance"
+          },
+          {
+            "input": "accout",
+            "original": "accout",
+            "corrected": "account",
+            "kind": "english",
+            "edit_kind": "insertion",
+            "source": "english_wordlist.txt",
+            "display": "accout → account"
+          }
+        ],
+        "unresolved": []
+      }
+    },
+    {
+      "probe_id": "short_words_protected",
+      "input": "ma xa ka ko ni ta",
+      "expected": "ma छ का को नि त",
+      "purpose": "short Nepali words are never falsely corrected",
+      "baseline": {
+        "output": "ma छ का को नि त",
+        "exact_match": true,
+        "typo_corrections": [],
+        "unresolved": [
+          "ma"
+        ]
+      },
+      "typo_tolerant": {
+        "output": "ma छ का को नि त",
+        "exact_match": true,
+        "typo_corrections": [],
+        "unresolved": [
+          "ma"
+        ]
+      }
+    },
+    {
+      "probe_id": "ambiguous_tie_untouched",
+      "input": "mero acount check gara",
+      "expected": "मेरो acount check गर",
+      "purpose": "ambiguous ED-1 English tie (account/amount) stays untouched",
+      "baseline": {
+        "output": "मेरो acount check गर",
+        "exact_match": true,
+        "typo_corrections": [],
+        "unresolved": [
+          "acount"
+        ]
+      },
+      "typo_tolerant": {
+        "output": "मेरो acount check गर",
+        "exact_match": true,
+        "typo_corrections": [],
+        "unresolved": [
+          "acount"
+        ]
+      }
+    }
+  ],
+  "probe_summary": {
+    "total": 8,
+    "improved_exact_match": 6,
+    "unchanged_output": 2
+  },
+  "latency_typo_layer": {
+    "method": {
+      "fixture": "tests/fixtures/benchmark_1000.txt",
+      "sentences": 1000,
+      "warmup_sentences": 100,
+      "runs": 3,
+      "measured": "correct_typo() over Latin tokens only (length-bucketed single-delete index)"
+    },
+    "ms_per_100_chars": {
+      "mean": 0.009294,
+      "p50": 0.0068,
+      "p95": 0.01912,
+      "p99": 0.039096
+    },
+    "under_2ms_per_100_chars": true
+  },
+  "safety_checks": {
+    "short_words_no_corrections": true,
+    "short_words_output_unchanged": true,
+    "ambiguous_tie_no_corrections": true,
+    "ambiguous_tie_output_unchanged": true,
+    "exact_surface_protected": true,
+    "exact_english_protected": true
+  },
+  "fnr_remains_zero": true,
+  "notes": [
+    "benchmarks/v4_report.json is read-only for this script; its SHA-256 is recorded.",
+    "Synthetic probes are diagnostic fixtures, not human-labeled corpus data.",
+    "Core normalize() defaults, PVD/assets, and v4 benchmark fixtures are unchanged."
+  ]
+}

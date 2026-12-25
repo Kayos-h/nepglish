@@ -40,6 +40,7 @@ from nepglish_norm.speech_norm import apply_speech_postprocessing, normalize_for
 from nepglish_norm.surface_lexicon import SurfaceLexicon, load_surface_lexicon
 from nepglish_norm.tokenizer import Token, tokenize
 from nepglish_norm.translate import translate_text
+from nepglish_norm.typo_correction import TypoCorrection, correct_typo
 from nepglish_norm.unicode_repair import RepairEvent, repair_unicode
 from nepglish_norm.variant_dictionary import DEFAULT_SEED_PATH, VariantDictionary
 from nepglish_norm.water_context import water_context_reason
@@ -140,6 +141,7 @@ class _TokenContext:
     corpus_context: bool
     bigram_model: BigramModel | None
     preeti_applied: bool
+    typo_recovery: bool
 
 
 @lru_cache(maxsize=8)
@@ -334,6 +336,7 @@ def _non_latin_entry(
         "preeti": bool(preeti_applied and token.script == "devanagari"),
         "unicode_repaired": unicode_repaired,
         "threshold": threshold,
+        "typo_corrected": None,
     }
 
 
@@ -348,18 +351,31 @@ def _latin_entry(
     water_cue_reason: str | None = None,
 ) -> dict[str, Any]:
     """Decide and describe one Latin token using the real core decision path."""
-    code = phonetic_code(token.text)
-    surface_candidates = _surface_candidates(token.text, ctx.surface)
+    typo_correction: TypoCorrection | None = None
+    decision_token = token
+    if ctx.typo_recovery:
+        typo_correction = correct_typo(token.text)
+        if typo_correction is not None:
+            decision_token = Token(
+                text=typo_correction.corrected,
+                script=token.script,
+                start=token.start,
+                end=token.end,
+            )
+    code = phonetic_code(decision_token.text)
+    surface_candidates = _surface_candidates(decision_token.text, ctx.surface)
     numeric_prefix = (
         prev_text.strip()
         if prev_text is not None and prev_text.strip().isdigit()
         else ""
     )
     is_numeric_suffix = (
-        len(token.text) == 1 and token.text.isalpha() and bool(numeric_prefix)
+        len(decision_token.text) == 1
+        and decision_token.text.isalpha()
+        and bool(numeric_prefix)
     )
     output, replacement, _is_unresolved = _decide_latin(
-        token,
+        decision_token,
         ctx.pvd,
         ctx.confidence_threshold,
         context_disambiguate=ctx.context_disambiguate,
@@ -403,7 +419,7 @@ def _latin_entry(
             category = "english"
             status = "Preserved English"
             reason = (
-                f"Kept Latin — '{token.text}' is protected by the English guard "
+                f"Kept Latin — '{decision_token.text}' is protected by the English guard "
                 "(wordlist / possessive / single uppercase unit suffix), which runs "
                 "before PVD lookup; no candidates were evaluated."
             )
@@ -432,7 +448,7 @@ def _latin_entry(
             category = "resolved"
             status = "Resolved (surface lexicon)"
             reason = (
-                f"Exact spelling '{token.text}' matched the surface lexicon; top "
+                f"Exact spelling '{decision_token.text}' matched the surface lexicon; top "
                 f"candidate '{replacement.chosen}' has weight "
                 f"{replacement.confidence:.3f} ≥ threshold "
                 f"{ctx.confidence_threshold:.2f}."
@@ -442,7 +458,7 @@ def _latin_entry(
             category = "resolved"
             status = "Resolved (PVD)"
             reason = (
-                f"No surface-lexicon entry for '{token.text}'; phonetic code {code} "
+                f"No surface-lexicon entry for '{decision_token.text}'; phonetic code {code} "
                 f"→ '{replacement.chosen}' with top weight "
                 f"{replacement.confidence:.3f} ≥ threshold "
                 f"{ctx.confidence_threshold:.2f}."
@@ -473,6 +489,26 @@ def _latin_entry(
     if not water_override:
         chosen_value = replacement.chosen
         confidence_value = replacement.confidence
+    typo_payload: dict[str, str] | None = None
+    if typo_correction is not None:
+        typo_payload = {
+            "input": typo_correction.input,
+            "corrected": typo_correction.corrected,
+            "kind": typo_correction.kind,
+            "edit_kind": typo_correction.edit_kind,
+            "source": typo_correction.source,
+        }
+        reason = (
+            f"Typo-corrected '{typo_correction.input}' → "
+            f"'{typo_correction.corrected}' (unique edit-distance-1 "
+            f"{typo_correction.edit_kind} match in {typo_correction.source}). {reason}"
+        )
+        if rule == "english_wordlist":
+            status = "Preserved English (typo-corrected)"
+        elif rule == "surface_lexicon":
+            status = "Resolved (surface lexicon, typo-corrected)"
+        elif rule == "pvd":
+            status = "Resolved (PVD, typo-corrected)"
     guard_kept = rule in {"english_wordlist", "numeric_suffix"}
     return {
         "index": index,
@@ -493,6 +529,7 @@ def _latin_entry(
         "preeti": False,
         "unicode_repaired": unicode_repaired,
         "threshold": ctx.confidence_threshold,
+        "typo_corrected": typo_payload,
     }
 
 
@@ -610,6 +647,7 @@ def _colloquial_entry(
         "preeti": False,
         "unicode_repaired": unicode_repaired,
         "threshold": threshold,
+        "typo_corrected": None,
     }
 
 
@@ -621,6 +659,7 @@ def inspect_text(
     confidence_threshold: float = CONFIDENCE_THRESHOLD,
     context_disambiguate: bool = False,
     corpus_context: bool = False,
+    typo_recovery: bool = True,
 ) -> dict[str, Any]:
     """Normalize ``text`` and return output plus per-token provenance.
 
@@ -630,8 +669,11 @@ def inspect_text(
     colloquial surface/phrase cues resolve ``tiye``, verb-followed ``ka``,
     location/account ``mani``, and ``gai/gayi sakyo``. Bare/unsignaled forms
     keep core behavior, so core ``normalize()`` defaults and benchmarks are
-    unchanged. ``english_output`` goes through the pluggable translation layer
-    (OpenAI-compatible API when configured, fixed deterministic gloss fallback).
+    unchanged. With ``typo_recovery`` (default on for the UI), bounded
+    Damerau-Levenshtein-1 correction runs per unknown Latin token before the
+    decision; corrections are reported in ``typo_corrections``. ``english_output``
+    goes through the local offline NLLB translator when available, with the
+    fixed deterministic gloss mapper as fallback.
     """
     resolved_mode = _validate_mode(mode)
     if not (0.0 < confidence_threshold <= 1.0):
@@ -663,6 +705,7 @@ def inspect_text(
         corpus_context=corpus_context,
         bigram_model=load_bigram_model() if corpus_context else None,
         preeti_applied=preeti_applied,
+        typo_recovery=typo_recovery,
     )
 
     entries: list[dict[str, Any]] = []
@@ -735,6 +778,7 @@ def inspect_text(
         for entry in entries
         if entry["status"] == _WATER_CUE_STATUS
         or entry["rule"] in {"colloquial_surface", "colloquial_phrase"}
+        or entry.get("typo_corrected") is not None
     ]
     unresolved_out = list(result.unresolved)
     for entry in overridden_entries:
@@ -759,6 +803,28 @@ def inspect_text(
                 "Final speech output differs from the core token output; compare "
                 "core_output with output."
             )
+
+    typo_corrections: list[dict[str, str]] = []
+    seen_typos: set[tuple[str, str, str]] = set()
+    for entry in entries:
+        payload = entry.get("typo_corrected")
+        if not isinstance(payload, dict):
+            continue
+        key = (str(payload["input"]), str(payload["corrected"]), str(payload["kind"]))
+        if key in seen_typos:
+            continue
+        seen_typos.add(key)
+        typo_corrections.append(
+            {
+                "input": str(payload["input"]),
+                "original": str(payload["input"]),
+                "corrected": str(payload["corrected"]),
+                "kind": str(payload["kind"]),
+                "edit_kind": str(payload["edit_kind"]),
+                "source": str(payload["source"]),
+                "display": f"{payload['input']} → {payload['corrected']}",
+            }
+        )
 
     translation = translate_text(ui_output)
     english_output = {
@@ -790,8 +856,11 @@ def inspect_text(
             "confidence_threshold": confidence_threshold,
             "context_disambiguate": context_disambiguate,
             "corpus_context": corpus_context,
+            "typo_recovery": typo_recovery,
         },
         "unicode_repaired": bool(repair_events),
+        "typo_recovery": typo_recovery,
+        "typo_corrections": typo_corrections,
         "preprocessing": [_event_dict(event) for event in repair_events],
         "preeti": {
             "detected": preeti_applied,
@@ -837,6 +906,14 @@ def build_options() -> dict[str, Any]:
             "confidence_threshold": CONFIDENCE_THRESHOLD,
             "context_disambiguate": False,
             "corpus_context": False,
+            "typo_recovery": True,
+        },
+        "typo_recovery": {
+            "default": True,
+            "engine": "deterministic_damerau_levenshtein_1",
+            "min_length": 5,
+            "english_source": "english_wordlist.txt",
+            "romanized_source": "surface_lexicon_v4.json",
         },
         "threshold": {"min": 0.5, "max": 0.9, "step": 0.01, "default": CONFIDENCE_THRESHOLD},
         "presets": PRESETS,

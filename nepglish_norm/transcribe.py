@@ -10,14 +10,20 @@ is installed and a transcription is requested.
 The model is chosen for multilingual Nepali/English code-mixed speech (default
 ``small``; override with ``NEPGLISH_WHISPER_MODEL=medium`` or similar). A
 code-switching initial prompt nudges Whisper toward mixed Nepali (Devanagari)
-and English output. Generation uses ``temperature=0.0`` and a fixed beam size
+and English output. Language detection is left on (``language=None``) so mixed
+utterances are not forced to one language, and VAD is disabled
+(``vad_filter=False``) because short/quiet MediaRecorder clips were otherwise
+dropped as silence. Generation uses ``temperature=0.0`` and a fixed beam size
 for the most deterministic output the backend supports.
 """
 
 from __future__ import annotations
 
+import gc
 import importlib
 import importlib.util
+import io
+import logging
 import os
 import tempfile
 from pathlib import Path
@@ -31,6 +37,8 @@ WHISPER_INITIAL_PROMPT = (
     "and English naturally: मेरो नाम राम हो, mero account ko balance kati cha, "
     "aaja 10:30 baje meeting cha, thik cha, dhanyabad."
 )
+
+logger = logging.getLogger(__name__)
 
 _MODEL_CACHE: dict[tuple[str, str, str], Any] = {}
 
@@ -71,6 +79,8 @@ def _unavailable_payload(model: str, reason: str) -> dict[str, Any]:
         "reason": reason,
         "text": None,
         "initial_prompt": WHISPER_INITIAL_PROMPT,
+        "vad_filter": False,
+        "language_mode": "auto",
     }
 
 
@@ -95,6 +105,8 @@ def whisper_status() -> dict[str, Any]:
         "reason": None,
         "text": None,
         "initial_prompt": WHISPER_INITIAL_PROMPT,
+        "vad_filter": False,
+        "language_mode": "auto",
     }
 
 
@@ -114,6 +126,11 @@ def _audio_suffix(content_type: str | None) -> str:
     return ".webm"
 
 
+def audio_suffix(content_type: str | None) -> str:
+    """Public wrapper returning the temp-file suffix hint for a content type."""
+    return _audio_suffix(content_type)
+
+
 def _get_model(model_cls: Any, model_name: str) -> Any:
     """Load and cache a Whisper model instance."""
     key = (model_name, _device(), _compute_type())
@@ -124,8 +141,84 @@ def _get_model(model_cls: Any, model_name: str) -> Any:
     return cached
 
 
+def _decode_audio_compat(path: Path) -> Any:
+    """Decode audio to 16 kHz mono float32 when PyAV 19 breaks av.open kwargs.
+
+    ``faster-whisper`` 1.2.1 calls ``av.open(..., metadata_errors="ignore")``,
+    which PyAV 19 removed (``TypeError: unexpected keyword argument``). When
+    that happens we decode the temp file with a compatible ``av.open`` call and
+    pass the waveform ndarray directly to ``model.transcribe`` so decoding is
+    not attempted twice by faster-whisper.
+    """
+    av: Any = importlib.import_module("av")
+    np: Any = importlib.import_module("numpy")
+    fw_audio: Any = importlib.import_module("faster_whisper.audio")
+    resampler = av.audio.resampler.AudioResampler(
+        format="s16", layout="mono", rate=16000
+    )
+    raw_buffer = io.BytesIO()
+    dtype: Any = None
+    try:
+        container_cm = av.open(str(path), mode="r", metadata_errors="ignore")
+    except TypeError:
+        container_cm = av.open(str(path), mode="r")
+    with container_cm as container:
+        frames = container.decode(audio=0)
+        frames = fw_audio._ignore_invalid_frames(frames)
+        frames = fw_audio._group_frames(frames, 500000)
+        frames = fw_audio._resample_frames(frames, resampler)
+        for frame in frames:
+            array = frame.to_ndarray()
+            dtype = array.dtype
+            raw_buffer.write(array)
+    del resampler
+    gc.collect()
+    if dtype is None:
+        raise ValueError("decoded audio contained no frames")
+    audio = np.frombuffer(raw_buffer.getbuffer(), dtype=dtype)
+    waveform: Any = audio.astype(np.float32) / 32768.0
+    return waveform
+
+
+def _collect_transcription(
+    model: Any,
+    audio_source: Any,
+    **kwargs: Any,
+) -> tuple[str, object]:
+    """Run ``model.transcribe`` and join all segment texts."""
+    segments, info = model.transcribe(audio_source, **kwargs)
+    text = " ".join(
+        str(getattr(segment, "text", "")).strip() for segment in segments
+    ).strip()
+    return text, info
+
+
+def _transcribe_with_compat(
+    model: Any,
+    temp_path: Path,
+    **kwargs: Any,
+) -> tuple[str, object]:
+    """Transcribe a temp file, decoding locally if PyAV breaks av.open kwargs."""
+    try:
+        return _collect_transcription(model, str(temp_path), **kwargs)
+    except TypeError as exc:
+        if "metadata_errors" not in str(exc):
+            raise
+        logger.info(
+            "PyAV compatibility fallback: decoding audio locally because "
+            "faster-whisper's av.open(metadata_errors=...) is unsupported"
+        )
+        waveform = _decode_audio_compat(temp_path)
+        return _collect_transcription(model, waveform, **kwargs)
+
+
 def _transcribe_success_payload(
-    model_name: str, text: str, info: object
+    model_name: str,
+    text: str,
+    info: object,
+    *,
+    blob_bytes: int,
+    suffix: str,
 ) -> dict[str, Any]:
     """Build the success JSON payload from Whisper segments/info."""
     language = getattr(info, "language", None)
@@ -144,6 +237,38 @@ def _transcribe_success_payload(
         ),
         "duration": float(duration) if isinstance(duration, (int, float)) else None,
         "initial_prompt": WHISPER_INITIAL_PROMPT,
+        "vad_filter": False,
+        "language_mode": "auto",
+        "blob_bytes": blob_bytes,
+        "suffix": suffix,
+        "decoder_error": None,
+    }
+
+
+def _error_payload(
+    model_name: str,
+    *,
+    error: str,
+    reason: str,
+    blob_bytes: int,
+    suffix: str,
+    decoder_error: str | None,
+) -> dict[str, Any]:
+    """Build the structured transcription error payload with exact diagnostics."""
+    return {
+        "available": True,
+        "status": "error",
+        "error": error,
+        "backend": WHISPER_BACKEND,
+        "model": model_name,
+        "reason": reason,
+        "text": None,
+        "initial_prompt": WHISPER_INITIAL_PROMPT,
+        "vad_filter": False,
+        "language_mode": "auto",
+        "blob_bytes": blob_bytes,
+        "suffix": suffix,
+        "decoder_error": decoder_error,
     }
 
 
@@ -163,7 +288,9 @@ def transcribe_audio(
     Returns:
         A JSON-ready status dictionary. Unavailable fallback returns HTTP-200
         friendly ``{"available": False, "status": "unavailable", ...}`` without
-        raising. Empty audio raises ``ValueError``.
+        raising. Empty audio raises ``ValueError``. Decoder/ffmpeg failures
+        return ``status="error"`` with ``blob_bytes``, ``suffix`` and
+        ``decoder_error`` diagnostics.
     """
     resolved_model = model_name or _model_name()
     status = whisper_status()
@@ -171,6 +298,8 @@ def transcribe_audio(
         return status
     if not audio_bytes:
         raise ValueError("empty audio body")
+    suffix = _audio_suffix(content_type)
+    blob_bytes = len(audio_bytes)
     try:
         module = importlib.import_module("faster_whisper")
         model_cls: Any = vars(module).get("WhisperModel")
@@ -189,36 +318,59 @@ def transcribe_audio(
     try:
         with tempfile.NamedTemporaryFile(
             prefix="nepglish_audio_",
-            suffix=_audio_suffix(content_type),
+            suffix=suffix,
             delete=False,
         ) as handle:
             handle.write(audio_bytes)
             temp_path = Path(handle.name)
         try:
             model = _get_model(model_cls, resolved_model)
-            segments, info = model.transcribe(
-                str(temp_path),
-                language="ne",
+        except Exception as exc:
+            reason = (
+                f"local whisper model load failed: {exc} "
+                f"(blob_bytes={blob_bytes}, suffix={suffix})"
+            )
+            logger.warning("Local Whisper error: %s", reason)
+            return _error_payload(
+                resolved_model,
+                error="model_load_failed",
+                reason=reason,
+                blob_bytes=blob_bytes,
+                suffix=suffix,
+                decoder_error=None,
+            )
+        try:
+            text, info = _transcribe_with_compat(
+                model,
+                temp_path,
+                language=None,
                 initial_prompt=WHISPER_INITIAL_PROMPT,
                 beam_size=5,
                 temperature=0.0,
                 condition_on_previous_text=False,
-                vad_filter=True,
+                vad_filter=False,
             )
-            text = " ".join(
-                str(getattr(segment, "text", "")).strip() for segment in segments
-            ).strip()
-            return _transcribe_success_payload(resolved_model, text, info)
         except Exception as exc:
-            return {
-                "available": True,
-                "status": "error",
-                "backend": WHISPER_BACKEND,
-                "model": resolved_model,
-                "reason": f"local whisper transcription failed: {exc}",
-                "text": None,
-                "initial_prompt": WHISPER_INITIAL_PROMPT,
-            }
+            reason = (
+                f"local whisper transcription failed: {exc} "
+                f"(blob_bytes={blob_bytes}, suffix={suffix}; ffmpeg/decoder error)"
+            )
+            logger.warning("Local Whisper decode error: %s", reason)
+            return _error_payload(
+                resolved_model,
+                error="decode_failed",
+                reason=reason,
+                blob_bytes=blob_bytes,
+                suffix=suffix,
+                decoder_error=str(exc),
+            )
+        return _transcribe_success_payload(
+            resolved_model,
+            text,
+            info,
+            blob_bytes=blob_bytes,
+            suffix=suffix,
+        )
     finally:
         if temp_path is not None:
             try:

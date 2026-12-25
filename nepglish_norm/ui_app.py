@@ -16,12 +16,13 @@ Endpoints:
 
 from __future__ import annotations
 
+import logging
 from importlib import resources
 from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 import nepglish_norm
@@ -35,10 +36,13 @@ from nepglish_norm.real53_review import (
 )
 from nepglish_norm.transcribe import (
     MAX_AUDIO_BYTES,
+    audio_suffix,
     transcribe_audio,
     whisper_status,
 )
 from nepglish_norm.translate import translation_status
+
+logger = logging.getLogger(__name__)
 
 UiMode = Literal["standard", "pre_tts", "post_asr"]
 UiPvdChoice = Literal["v4_default", "v4_no_surface", "seed_legacy", "corpus_v3_legacy"]
@@ -55,6 +59,7 @@ class InspectRequest(BaseModel):
     )
     context_disambiguate: bool = False
     corpus_context: bool = False
+    typo_recovery: bool = True
 
 
 class ExpectedUpdate(BaseModel):
@@ -112,36 +117,88 @@ def create_app(*, real53_path: Path | None = None) -> FastAPI:
                 confidence_threshold=request.confidence_threshold,
                 context_disambiguate=request.context_disambiguate,
                 corpus_context=request.corpus_context,
+                typo_recovery=request.typo_recovery,
             )
         except (ValueError, FileNotFoundError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    @app.post("/api/transcribe")
-    async def transcribe(request: Request) -> dict[str, Any]:
+    def _transcribe_rejection(
+        status_code: int,
+        *,
+        detail: str,
+        reason: str,
+        error: str,
+        blob_bytes: int,
+        suffix: str,
+    ) -> JSONResponse:
+        """Return a structured 4xx audio-upload rejection with diagnostics."""
+        logger.warning("Local Whisper request rejected: %s", reason)
+        return JSONResponse(
+            status_code=status_code,
+            content={
+                "available": True,
+                "status": "error",
+                "error": error,
+                "detail": detail,
+                "reason": reason,
+                "blob_bytes": blob_bytes,
+                "suffix": suffix,
+                "decoder_error": None,
+                "text": None,
+            },
+        )
+
+    @app.post("/api/transcribe", response_model=None)
+    async def transcribe(request: Request) -> dict[str, Any] | JSONResponse:
         """Transcribe recorded audio with optional local faster-whisper.
 
         If faster-whisper is not installed, returns HTTP 200 with a clear
         ``available: false`` JSON status so the UI can gracefully keep Browser
         Web Speech mode active. When available, reads raw audio bytes
-        (WebM/Opus or WAV) up to ``MAX_AUDIO_BYTES``.
+        (WebM/Opus or WAV) up to ``MAX_AUDIO_BYTES`` and returns structured
+        diagnostics (``blob_bytes``, ``suffix``, ``decoder_error``) on empty or
+        undecodable uploads so the UI can show the exact failure reason.
         """
         status = whisper_status()
         if not status["available"]:
             return status
+        content_type = request.headers.get("content-type")
+        suffix = audio_suffix(content_type)
         audio = await request.body()
-        if len(audio) > MAX_AUDIO_BYTES:
-            raise HTTPException(
-                status_code=413,
-                detail=f"audio upload exceeds {MAX_AUDIO_BYTES} bytes",
+        blob_bytes = len(audio)
+        if blob_bytes > MAX_AUDIO_BYTES:
+            detail = f"audio upload exceeds {MAX_AUDIO_BYTES} bytes"
+            return _transcribe_rejection(
+                413,
+                detail=detail,
+                reason=f"{detail} (blob_bytes={blob_bytes}, suffix={suffix})",
+                error="audio_too_large",
+                blob_bytes=blob_bytes,
+                suffix=suffix,
             )
         if not audio:
-            raise HTTPException(status_code=400, detail="empty audio body")
-        try:
-            return transcribe_audio(
-                audio, content_type=request.headers.get("content-type")
+            return _transcribe_rejection(
+                400,
+                detail="empty audio body",
+                reason=f"empty audio upload (blob_bytes=0, suffix={suffix})",
+                error="empty_audio",
+                blob_bytes=0,
+                suffix=suffix,
             )
+        try:
+            return transcribe_audio(audio, content_type=content_type)
         except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
+            return _transcribe_rejection(
+                400,
+                detail=str(exc),
+                reason=(
+                    f"audio validation failed: {exc} "
+                    f"(blob_bytes={blob_bytes}, suffix={suffix})"
+                ),
+                error="invalid_audio",
+                blob_bytes=blob_bytes,
+                suffix=suffix,
+            )
 
     @app.get("/api/real53")
     def get_real53() -> dict[str, Any]:

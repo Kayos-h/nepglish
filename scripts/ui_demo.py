@@ -10,7 +10,9 @@ Then open http://127.0.0.1:8000 in a browser. The server binds to localhost
 only by default and has no external CDN or Node/npm build step. Output 2 uses
 the offline local fine-tuned NLLB model in ``models/nllb-ne-en-ft/`` when its
 weights are present (no API key/cloud calls), falling back to the deterministic
-``to_english`` gloss mapper otherwise.
+``to_english`` gloss mapper otherwise. Output 1 includes the toggleable
+deterministic ED-1 typo recovery layer (D41), and Local Whisper upload
+diagnostics/recording safeguards are reported in the mic status line.
 """
 
 from __future__ import annotations

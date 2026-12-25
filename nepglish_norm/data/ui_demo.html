@@ -175,6 +175,29 @@
   .mic-status { font-size: 12px; color: var(--muted); flex: 1 1 190px; min-width: 170px; padding-top: 18px; line-height: 1.4; }
   .mic-status.listening { color: var(--red); font-weight: 600; }
   .mic-status.error { color: var(--red); font-weight: 600; }
+  .mic-meter-field { flex: 0 0 132px; }
+  .mic-meter {
+    position: relative; width: 100%; height: 10px; border-radius: 999px;
+    background: #e6eaf2; border: 1px solid var(--line); overflow: hidden; margin-top: 4px;
+  }
+  .mic-meter-fill {
+    height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, #22c55e, #f59e0b 72%, #ef4444);
+    transition: width .06s linear;
+  }
+  .mic-level-label { font-size: 10.5px; color: var(--muted); font-weight: 500; text-transform: none; letter-spacing: 0; }
+  .typo-note {
+    margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+    font-size: 11px; color: var(--muted); line-height: 1.4;
+  }
+  .typo-note.hidden { display: none; }
+  .typo-note-label { font-weight: 600; color: var(--muted); }
+  .typo-chip {
+    display: inline-flex; align-items: center; gap: 2px; border: 1px solid #d0d5dd;
+    background: #fff; border-radius: 6px; padding: 1px 6px; font-family: var(--mono);
+    font-size: 10.5px; color: #475467; font-weight: 500;
+  }
+  .typo-chip code { font-family: inherit; }
 
   /* Controls */
   .control-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
@@ -478,6 +501,18 @@
                 <option value="en-US">en-US (English US)</option>
               </select>
             </label>
+            <label class="voice-field" for="micDevice">Microphone
+              <select id="micDevice" title="Audio input device for Local Whisper recording">
+                <option value="">Default microphone</option>
+              </select>
+            </label>
+            <div class="voice-field mic-meter-field">
+              <span>Input level</span>
+              <div class="mic-meter" id="micMeter" role="progressbar" aria-label="Microphone input level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" title="Live microphone input level (AudioContext + AnalyserNode)">
+                <div class="mic-meter-fill" id="micMeterFill"></div>
+              </div>
+              <span class="mic-level-label" id="micLevelLabel">idle 0%</span>
+            </div>
             <label class="switch voice-switch" id="localWhisperSwitch" title="Record audio with MediaRecorder and transcribe locally via faster-whisper (only if installed)">
               <input type="checkbox" id="localWhisperToggle" disabled>
               <span class="slider"></span>
@@ -534,6 +569,11 @@
                   <span class="slider"></span>
                   <span class="switch-label">Curated context <small>hand-built surface/bigram cues (default off)</small></span>
                 </label>
+                <label class="switch" title="Deterministic Damerau-Levenshtein-1 typo recovery for unknown English and Romanized Nepali tokens (default on)">
+                  <input type="checkbox" id="typoRecovery" checked>
+                  <span class="slider"></span>
+                  <span class="switch-label">Typo recovery <small>edit-distance-1 English + Romanized Nepali (default on)</small></span>
+                </label>
               </div>
             </div>
           </div>
@@ -551,11 +591,12 @@
               <div class="output-head">
                 <div class="output-title">
                   <span class="output-kicker">Output 1</span>
-                  <h3>Normalized Nepali + English</h3>
+                  <h3>Normalized Nepali + English <span class="det-badge" id="typoModeBadge">typo recovery</span></h3>
                 </div>
                 <button class="btn small" type="button" id="copyOutput1" title="Copy Output 1">Copy</button>
               </div>
               <div id="outputText" class="output-text empty">Output appears here…</div>
+              <div id="typoNote" class="typo-note hidden"></div>
             </div>
             <div class="output-panel output-2">
               <div class="output-head">
@@ -695,6 +736,24 @@
       mediaRecorder: null,
       mediaStream: null,
       chunks: [],
+      dataEventCount: 0,
+      stopRequested: false,
+      stopEventFired: false,
+      waitingForFinalData: false,
+      finalDataReceived: false,
+      finalDataWaitExpired: false,
+      finalDataTimer: null,
+      recorderFinalizePending: false,
+      finalized: false,
+      audioContext: null,
+      analyser: null,
+      meterSource: null,
+      meterRaf: null,
+      statusNote: "",
+      lastBlobBytes: 0,
+      lastBlobType: "",
+      lastMimeType: "",
+      deviceListAvailable: false,
       baseText: "",
       resultsFinal: {},
       resultsInterim: {},
@@ -777,6 +836,7 @@
       confidence_threshold: Number($("#threshold").value),
       context_disambiguate: $("#curatedContext").checked,
       corpus_context: $("#corpusContext").checked,
+      typo_recovery: $("#typoRecovery").checked,
     };
   }
 
@@ -856,8 +916,12 @@
     updateThresholdLabel();
     $("#curatedContext").checked = Boolean(defaults.context_disambiguate);
     $("#corpusContext").checked = Boolean(defaults.corpus_context);
+    $("#typoRecovery").checked = defaults.typo_recovery !== undefined
+      ? Boolean(defaults.typo_recovery)
+      : true;
     setupWhisper(data.local_whisper);
     setMicMode("browser");
+    refreshMicDevices();
 
     const presetsEl = $("#presets");
     presetsEl.innerHTML = "";
@@ -938,6 +1002,7 @@
     }
     const lang = $("#speechLang");
     if (lang) lang.disabled = resolved === "whisper";
+    if (resolved === "whisper") refreshMicDevices();
     updateMicUi();
   }
 
@@ -952,20 +1017,27 @@
     button.setAttribute("aria-pressed", mic.active ? "true" : "false");
     button.disabled = Boolean(mic.transcribing);
     label.textContent = mic.active ? "Stop mic" : (mic.transcribing ? "Working…" : "Start mic");
+    const deviceSelect = $("#micDevice");
+    if (deviceSelect) deviceSelect.disabled = Boolean(mic.active || mic.transcribing);
     status.classList.toggle("listening", (mic.active || mic.transcribing) && !mic.errorText);
     status.classList.toggle("error", Boolean(mic.errorText));
     if (mic.errorText) {
       status.textContent = mic.errorText;
     } else if (mic.transcribing) {
-      status.textContent = `Transcribing locally with faster-whisper (${state.whisper.model})…`;
+      const prefix = mic.statusNote ? mic.statusNote + " · " : "";
+      status.textContent = `${prefix}Transcribing locally with faster-whisper (${state.whisper.model})…`;
     } else if (mic.active) {
       if (mic.mode === "whisper") {
-        status.textContent = `Recording… click Stop to transcribe with Local Whisper (${state.whisper.model})`;
+        status.textContent = mic.stopRequested
+          ? "Stopping… waiting for final ondataavailable + onstop…"
+          : `Recording… click Stop to transcribe with Local Whisper (${state.whisper.model})`;
       } else {
         status.textContent = `Listening… Browser Web Speech (${$("#speechLang").value}) · live interim text`;
       }
     } else if (mic.mode === "whisper") {
-      status.textContent = `Mic off · Local Whisper (faster-whisper ${state.whisper.model})`;
+      status.textContent = mic.statusNote
+        ? `${mic.statusNote} · Mic off · Local Whisper (${state.whisper.model})`
+        : `Mic off · Local Whisper (faster-whisper ${state.whisper.model})`;
     } else {
       status.textContent = `Mic off · Browser Web Speech · ${$("#speechLang").value}`;
     }
@@ -979,8 +1051,119 @@
     badge.classList.toggle("whisper", mic.mode === "whisper");
   }
 
+  function setMicMeter(level, label) {
+    const bounded = Math.max(0, Math.min(100, Math.round(Number(level) || 0)));
+    const fill = $("#micMeterFill");
+    if (fill) fill.style.width = bounded + "%";
+    const meter = $("#micMeter");
+    if (meter) {
+      meter.setAttribute("aria-valuenow", String(bounded));
+      meter.classList.toggle("active", bounded > 3);
+    }
+    const labelEl = $("#micLevelLabel");
+    if (labelEl) labelEl.textContent = label || `idle ${bounded}%`;
+  }
+
+  function stopAudioMeter() {
+    const mic = state.mic;
+    if (mic.meterRaf) {
+      cancelAnimationFrame(mic.meterRaf);
+      mic.meterRaf = null;
+    }
+    if (mic.meterSource) {
+      try { mic.meterSource.disconnect(); } catch (_err) { /* ignore */ }
+      mic.meterSource = null;
+    }
+    if (mic.analyser) mic.analyser = null;
+    if (mic.audioContext) {
+      try {
+        const closing = mic.audioContext.close();
+        if (closing && typeof closing.catch === "function") closing.catch(() => {});
+      } catch (_err) { /* ignore */ }
+      mic.audioContext = null;
+    }
+    setMicMeter(0, "idle 0%");
+  }
+
+  function startAudioMeter(stream) {
+    stopAudioMeter();
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) {
+      setMicMeter(0, "meter unavailable");
+      return;
+    }
+    try {
+      const audioContext = new AudioCtx();
+      if (audioContext.state === "suspended" && typeof audioContext.resume === "function") {
+        const resuming = audioContext.resume();
+        if (resuming && typeof resuming.catch === "function") resuming.catch(() => {});
+      }
+      const source = audioContext.createMediaStreamSource(stream);
+      const analyser = audioContext.createAnalyser();
+      analyser.fftSize = 512;
+      analyser.smoothingTimeConstant = 0.65;
+      source.connect(analyser);
+      const mic = state.mic;
+      mic.audioContext = audioContext;
+      mic.meterSource = source;
+      mic.analyser = analyser;
+      const samples = new Uint8Array(analyser.fftSize);
+      let smoothed = 0;
+      const tick = () => {
+        if (!mic.analyser || mic.analyser !== analyser) return;
+        analyser.getByteTimeDomainData(samples);
+        let sum = 0;
+        let peak = 0;
+        for (let i = 0; i < samples.length; i += 1) {
+          const value = (samples[i] - 128) / 128;
+          sum += value * value;
+          const abs = Math.abs(value);
+          if (abs > peak) peak = abs;
+        }
+        const rms = Math.sqrt(sum / samples.length);
+        const rawLevel = Math.min(100, Math.round(Math.max(rms * 420, peak * 180)));
+        smoothed = Math.max(rawLevel, smoothed * 0.72);
+        const level = Math.max(0, Math.min(100, Math.round(smoothed)));
+        setMicMeter(level, (level > 3 ? "live " : "idle ") + level + "%");
+        mic.meterRaf = requestAnimationFrame(tick);
+      };
+      mic.meterRaf = requestAnimationFrame(tick);
+    } catch (_err) {
+      setMicMeter(0, "meter unavailable");
+    }
+  }
+
+  async function refreshMicDevices() {
+    const select = $("#micDevice");
+    if (!select) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+      select.disabled = true;
+      select.title = "enumerateDevices is unavailable in this browser.";
+      return;
+    }
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const inputs = devices.filter((device) => device.kind === "audioinput");
+      const current = select.value;
+      select.innerHTML = `<option value="">Default microphone</option>` + inputs.map((device, idx) => {
+        const label = device.label || `Microphone ${idx + 1}`;
+        return `<option value="${esc(device.deviceId)}">${esc(label)}</option>`;
+      }).join("");
+      if (Array.from(select.options).some((option) => option.value === current)) {
+        select.value = current;
+      }
+      select.dataset.deviceCount = String(inputs.length);
+      state.mic.deviceListAvailable = true;
+    } catch (_err) {
+      select.innerHTML = `<option value="">Default microphone</option>`;
+      select.dataset.deviceCount = "0";
+      state.mic.deviceListAvailable = false;
+    }
+  }
+
   function stopMediaStream() {
     const mic = state.mic;
+    stopAudioMeter();
     if (mic.mediaStream) {
       for (const track of mic.mediaStream.getTracks()) track.stop();
       mic.mediaStream = null;
@@ -1111,6 +1294,7 @@
   async function startWhisperRecording() {
     const mic = state.mic;
     mic.errorText = "";
+    mic.statusNote = "";
     if (!state.whisper.available) {
       mic.errorText = "Local Whisper is unavailable; staying on Browser Web Speech.";
       setMicMode("browser");
@@ -1124,8 +1308,36 @@
       toast(mic.errorText, "error");
       return;
     }
+    const deviceSelect = $("#micDevice");
+    const selectedDeviceId = deviceSelect ? deviceSelect.value : "";
+    let stream = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia(
+        selectedDeviceId
+          ? { audio: { deviceId: { exact: selectedDeviceId } } }
+          : { audio: true }
+      );
+      const audioTracks = stream.getAudioTracks();
+      const liveTrack = audioTracks.find((track) => track.readyState === "live");
+      if (!liveTrack) {
+        const states = audioTracks.map((track) => track.readyState).join(", ") || "none";
+        stream.getTracks().forEach((track) => track.stop());
+        mic.errorText = "No live audio track available (readyState: " + states + "). Check microphone permissions/device.";
+        updateMicUi();
+        toast(mic.errorText, "error");
+        return;
+      }
+      mic.mediaStream = stream;
+      if (typeof liveTrack.addEventListener === "function") {
+        liveTrack.addEventListener("ended", () => {
+          if (mic.active && mic.mode === "whisper") {
+            mic.errorText = "Microphone track ended unexpectedly.";
+            updateMicUi();
+          }
+        });
+      }
+      startAudioMeter(stream);
+      refreshMicDevices();
       const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
       let mimeType = "";
       for (const candidate of candidates) {
@@ -1136,76 +1348,176 @@
       }
       const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
       mic.mediaRecorder = recorder;
-      mic.mediaStream = stream;
       mic.chunks = [];
+      mic.dataEventCount = 0;
+      mic.stopRequested = false;
+      mic.stopEventFired = false;
+      mic.waitingForFinalData = false;
+      mic.finalDataReceived = false;
+      mic.finalDataWaitExpired = false;
+      if (mic.finalDataTimer) { clearTimeout(mic.finalDataTimer); mic.finalDataTimer = null; }
+      mic.recorderFinalizePending = false;
+      mic.finalized = false;
+      mic.lastMimeType = mimeType || recorder.mimeType || "";
+      mic.lastBlobBytes = 0;
+      mic.lastBlobType = "";
       mic.baseText = $("#inputText").value;
       mic.lastTranscript = "";
       mic.recordingStartedAt = Date.now();
       mic.active = true;
       mic.errorText = "";
       recorder.ondataavailable = (event) => {
-        if (event.data && event.data.size > 0) mic.chunks.push(event.data);
+        const chunk = event && event.data ? event.data : null;
+        if (chunk && chunk.size > 0) mic.chunks.push(chunk);
+        mic.dataEventCount += 1;
+        if (mic.waitingForFinalData) {
+          mic.finalDataReceived = true;
+          maybeFinalizeWhisperRecording();
+        }
       };
       recorder.onstop = () => {
         if (mic.recordingTimer) { clearInterval(mic.recordingTimer); mic.recordingTimer = null; }
+        mic.stopEventFired = true;
         stopMediaStream();
         mic.active = false;
-        updateMicUi();
-        const blob = new Blob(mic.chunks, { type: recorder.mimeType || mimeType || "audio/webm" });
-        mic.chunks = [];
-        if (!blob.size) {
-          mic.errorText = "No audio recorded.";
-          updateMicUi();
-          toast(mic.errorText, "error");
-          return;
+        if (mic.waitingForFinalData && !mic.finalDataReceived) {
+          mic.finalDataTimer = setTimeout(() => {
+            mic.finalDataTimer = null;
+            mic.finalDataWaitExpired = true;
+            maybeFinalizeWhisperRecording();
+          }, 350);
         }
-        transcribeWithWhisper(blob);
+        maybeFinalizeWhisperRecording();
       };
       recorder.onerror = (event) => {
         if (mic.recordingTimer) { clearInterval(mic.recordingTimer); mic.recordingTimer = null; }
+        if (mic.finalDataTimer) { clearTimeout(mic.finalDataTimer); mic.finalDataTimer = null; }
+        mic.recorderFinalizePending = false;
+        mic.finalized = true;
         stopMediaStream();
         mic.active = false;
-        const errorName = event && event.error ? (event.error.name || String(event.error)) : "unknown";
-        mic.errorText = "MediaRecorder error: " + errorName;
+        mic.mediaRecorder = null;
+        const errObj = event && event.error ? event.error : null;
+        const errorName = errObj ? (errObj.name || String(errObj)) : "unknown";
+        const errorMessage = errObj && errObj.message ? ": " + errObj.message : "";
+        mic.errorText = "MediaRecorder error: " + errorName + errorMessage +
+          " (chunks=" + mic.chunks.length + ", dataEvents=" + mic.dataEventCount + ")";
         updateMicUi();
         toast(mic.errorText, "error");
       };
       recorder.start(250);
       mic.recordingTimer = setInterval(() => {
         if (!mic.active || mic.errorText) return;
+        if (mic.stopRequested) {
+          $("#micStatus").textContent = "Stopping… waiting for final ondataavailable + onstop…";
+          return;
+        }
         const seconds = Math.floor((Date.now() - mic.recordingStartedAt) / 1000);
         $("#micStatus").textContent = `Recording… ${seconds}s · click Stop to transcribe with Local Whisper (${state.whisper.model})`;
       }, 500);
       updateMicUi();
     } catch (err) {
+      if (stream) stream.getTracks().forEach((track) => track.stop());
       stopMediaStream();
       mic.active = false;
       mic.mediaRecorder = null;
-      mic.errorText = "Microphone access failed: " + (err && err.message ? err.message : String(err));
+      const errorName = err && err.name ? err.name : "";
+      const errorMessage = err && err.message ? err.message : String(err);
+      let hint = "";
+      if (errorName === "NotAllowedError" || errorName === "SecurityError") {
+        hint = " — allow microphone permission in the browser and retry.";
+      } else if (errorName === "NotFoundError" || errorName === "DevicesNotFoundError") {
+        hint = " — no microphone device found.";
+      } else if (errorName === "NotReadableError" || errorName === "TrackStartError") {
+        hint = " — the selected microphone is busy or unreadable; choose another device.";
+      }
+      mic.errorText = "Microphone access failed: " + (errorName ? errorName + ": " : "") + errorMessage + hint;
       updateMicUi();
       toast(mic.errorText, "error");
     }
   }
 
+  function maybeFinalizeWhisperRecording() {
+    const mic = state.mic;
+    if (!mic.recorderFinalizePending || mic.finalized) return;
+    if (!mic.stopEventFired || mic.active) return;
+    if (!mic.finalDataReceived && !mic.finalDataWaitExpired) return;
+    mic.recorderFinalizePending = false;
+    mic.finalized = true;
+    if (mic.finalDataTimer) { clearTimeout(mic.finalDataTimer); mic.finalDataTimer = null; }
+    const recorder = mic.mediaRecorder;
+    const chunks = mic.chunks.slice();
+    mic.chunks = [];
+    mic.mediaRecorder = null;
+    const blobType = (recorder && recorder.mimeType) ||
+      (chunks[0] && chunks[0].type) || mic.lastMimeType || "audio/webm";
+    const blob = new Blob(chunks, { type: blobType });
+    mic.lastBlobBytes = blob.size;
+    mic.lastBlobType = blob.type;
+    if (blob.size === 0) {
+      mic.errorText = "No audio recorded: blob.size=0 bytes, blob.type=" +
+        (blob.type || "(empty)") + ", chunks=" + chunks.length +
+        ". Check the live input level/microphone and record for at least 1 second.";
+      updateMicUi();
+      toast("No audio recorded (blob.size = 0)", "error");
+      return;
+    }
+    transcribeWithWhisper(blob);
+  }
+
   function stopWhisperRecording() {
     const mic = state.mic;
+    if (mic.stopRequested) return;
     if (mic.mediaRecorder && mic.mediaRecorder.state !== "inactive") {
+      mic.stopRequested = true;
+      mic.waitingForFinalData = true;
+      mic.recorderFinalizePending = true;
+      mic.finalDataReceived = false;
+      mic.finalDataWaitExpired = false;
+      mic.stopEventFired = false;
+      updateMicUi();
       try {
         mic.mediaRecorder.stop();
       } catch (err) {
+        if (mic.recordingTimer) { clearInterval(mic.recordingTimer); mic.recordingTimer = null; }
+        if (mic.finalDataTimer) { clearTimeout(mic.finalDataTimer); mic.finalDataTimer = null; }
+        mic.recorderFinalizePending = false;
+        mic.finalized = true;
         stopMediaStream();
         mic.active = false;
         mic.mediaRecorder = null;
         mic.errorText = "Failed to stop recording: " + (err && err.message ? err.message : String(err));
         updateMicUi();
       }
+    } else {
+      mic.active = false;
+      updateMicUi();
     }
+  }
+
+  function formatBlobSize(bytes) {
+    if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+    return (bytes / 1024).toFixed(1) + " KB";
+  }
+
+  function transcribeDiagnostics(data, blob) {
+    const parts = [];
+    const blobBytes = data && data.blob_bytes !== undefined ? data.blob_bytes : blob.size;
+    parts.push("blob_bytes=" + blobBytes);
+    parts.push("type=" + (blob.type || "(empty)"));
+    if (data && data.suffix) parts.push("suffix=" + data.suffix);
+    if (data && data.decoder_error) parts.push("decoder_error=" + data.decoder_error);
+    if (data && data.vad_filter !== undefined) parts.push("vad_filter=" + data.vad_filter);
+    return parts.join(", ");
   }
 
   async function transcribeWithWhisper(blob) {
     const mic = state.mic;
     mic.errorText = "";
     mic.transcribing = true;
+    mic.lastBlobBytes = blob.size;
+    mic.lastBlobType = blob.type;
+    mic.statusNote = `Sent ${formatBlobSize(blob.size)} (${blob.size} bytes, ${blob.type || "(empty)"})`;
     updateMicUi();
     try {
       const response = await fetch("/api/transcribe", {
@@ -1217,7 +1529,8 @@
       try { data = await response.json(); } catch (_err) { data = null; }
       if (!response.ok) {
         const detail = data && data.detail !== undefined ? data.detail : "HTTP " + response.status;
-        throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+        const detailText = typeof detail === "string" ? detail : JSON.stringify(detail);
+        throw new Error(detailText + " [" + transcribeDiagnostics(data, blob) + "]");
       }
       if (!data || !data.available) {
         state.whisper.available = false;
@@ -1233,13 +1546,15 @@
         return;
       }
       if (data.status !== "ok") {
-        mic.errorText = data.reason || "Local Whisper transcription failed.";
+        const reason = data.reason || data.detail || "Local Whisper transcription failed.";
+        mic.errorText = reason + " [" + transcribeDiagnostics(data, blob) + "] · " + mic.statusNote;
+        mic.statusNote = mic.statusNote + " · failed";
         toast(mic.errorText, "error");
         return;
       }
       const transcript = String(data.text || "").trim();
       if (!transcript) {
-        mic.errorText = "Local Whisper returned no speech.";
+        mic.errorText = "Local Whisper returned no speech. [" + transcribeDiagnostics(data, blob) + "]";
         toast(mic.errorText, "error");
         return;
       }
@@ -1248,11 +1563,13 @@
       $$(".preset-btn").forEach((btn) => btn.classList.remove("active"));
       $("#modeSelect").value = "post_asr";
       mic.lastTranscript = transcript;
+      mic.statusNote = mic.statusNote + " · transcribed";
       clearTimeout(state.inspectTimer);
       await runInspect();
       toast("Transcribed with Local Whisper → post_asr");
     } catch (err) {
-      mic.errorText = "Transcription request failed: " + (err && err.message ? err.message : String(err));
+      const message = err && err.message ? err.message : String(err);
+      mic.errorText = "Transcription request failed: " + message + " · " + mic.statusNote;
       toast(mic.errorText, "error");
     } finally {
       mic.transcribing = false;
@@ -1314,6 +1631,33 @@
     }
     $("#copyOutput1").disabled = !data.output;
 
+    const typoOn = data.typo_recovery !== false;
+    const typoCorrections = Array.isArray(data.typo_corrections) ? data.typo_corrections : [];
+    const typoBadge = $("#typoModeBadge");
+    if (typoBadge) {
+      typoBadge.textContent = typoOn ? "typo recovery" : "typo recovery off";
+      typoBadge.title = typoOn
+        ? "Deterministic edit-distance-1 typo recovery is applied to unknown English/Romanized Nepali tokens."
+        : "Typo recovery toggle is off; tokens go through the normal pipeline unchanged.";
+      typoBadge.classList.toggle("natural", typoOn);
+    }
+    const typoNote = $("#typoNote");
+    if (typoNote) {
+      if (typoCorrections.length) {
+        typoNote.innerHTML = `<span class="typo-note-label">Autocorrected</span>` +
+          typoCorrections.map((item) => {
+            const from = item.input || item.original || "";
+            const to = item.corrected || "";
+            const title = `${item.kind || "typo"} · ${item.edit_kind || "edit-distance-1"} · ${item.source || ""}`;
+            return `<span class="typo-chip" title="${esc(title)}"><code>${esc(from)}</code> → <code>${esc(to)}</code></span>`;
+          }).join("");
+        typoNote.classList.remove("hidden");
+      } else {
+        typoNote.innerHTML = "";
+        typoNote.classList.add("hidden");
+      }
+    }
+
     const english = data.english_output || {
       text: "", unmapped: [], unmapped_count: 0, translated_words: 0, english_words: 0,
       mode: "gloss", model: null, backend: "deterministic_lexicon_v1",
@@ -1369,7 +1713,8 @@
     const engine = data.engine;
     $("#runContext").textContent =
       `${engine.label} · mode ${data.mode} · threshold ${Number(engine.confidence_threshold).toFixed(2)}` +
-      ` · corpus_context ${engine.corpus_context ? "on" : "off"} · curated context ${engine.context_disambiguate ? "on" : "off"}`;
+      ` · corpus_context ${engine.corpus_context ? "on" : "off"} · curated context ${engine.context_disambiguate ? "on" : "off"}` +
+      ` · typo recovery ${typoOn ? "on" : "off"}`;
 
     const counts = data.counts;
     const resolved = counts.resolved_surface + counts.resolved_pvd;
@@ -1384,6 +1729,7 @@
     ];
     if (counts.preeti) chips.push(summaryChip("teal", `${counts.preeti} Preeti`, "Devanagari produced by Preeti conversion"));
     if (counts.unicode_repair) chips.push(summaryChip("teal", `${counts.unicode_repair} repaired`, "Tokens changed by Unicode repair"));
+    if (typoCorrections.length) chips.push(summaryChip("teal", `${typoCorrections.length} typo fixed`, "Deterministic edit-distance-1 typo recovery"));
     if (engine.surface_lexicon) chips.push(summaryChip("", "surface on", engine.pvd_file));
     else chips.push(summaryChip("", "surface off", engine.pvd_file));
     $("#summaryChips").innerHTML = chips.join("");
@@ -1499,6 +1845,10 @@
       ["Threshold", esc(Number(token.threshold).toFixed(2))],
       ["Decision rule", `<code>${esc(token.rule)}</code>`],
       ["Candidate source", esc(sourceLabel)],
+      ...(token.typo_corrected ? [[
+        "Typo correction",
+        `<code>${esc(token.typo_corrected.input)} → ${esc(token.typo_corrected.corrected)}</code> (${esc(token.typo_corrected.kind)} · ${esc(token.typo_corrected.edit_kind)})`,
+      ]] : []),
       ["Script", esc(token.script)],
       ["Preeti", token.preeti ? "yes" : "no"],
       ["Unicode repaired", token.unicode_repaired ? "yes" : "no"],
@@ -1829,6 +2179,7 @@
     });
     $("#corpusContext").addEventListener("change", () => scheduleInspect(0));
     $("#curatedContext").addEventListener("change", () => scheduleInspect(0));
+    $("#typoRecovery").addEventListener("change", () => scheduleInspect(0));
 
     $("#clearInput").addEventListener("click", () => {
       $("#inputText").value = "";
@@ -1844,6 +2195,9 @@
       $("#threshold").value = defaults ? Number(defaults.confidence_threshold).toFixed(2) : "0.70";
       $("#curatedContext").checked = false;
       $("#corpusContext").checked = false;
+      $("#typoRecovery").checked = defaults && defaults.typo_recovery !== undefined
+        ? Boolean(defaults.typo_recovery)
+        : true;
       updateThresholdLabel();
       clearTimeout(state.inspectTimer);
       runInspect();
@@ -1878,6 +2232,14 @@
 
     // Microphone controls
     $("#micButton").addEventListener("click", handleMicButton);
+    $("#micDevice").addEventListener("change", () => {
+      if (state.mic.active) {
+        toast("Microphone selection applies on the next Start mic.");
+      }
+    });
+    if (navigator.mediaDevices && typeof navigator.mediaDevices.addEventListener === "function") {
+      navigator.mediaDevices.addEventListener("devicechange", () => { refreshMicDevices(); });
+    }
     $("#speechLang").addEventListener("change", () => {
       if (state.mic.active && state.mic.mode === "browser") {
         stopBrowserMic();

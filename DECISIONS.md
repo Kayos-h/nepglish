@@ -1677,3 +1677,94 @@ are referenced from code comments and docstrings.
   core `normalize()` defaults/PVDs/surface/v1–v4 benchmark files untouched.
   `models/` and raw OPUS files remain gitignored; provenance/hashes/license
   notices documented in `data/raw/PROVENANCE.md` and README §8.
+
+
+### D41 — Local Whisper recording fixes + deterministic ED-1 typo recovery (separate delta report)
+
+- **Checkpoint:** before changes, saved `git commit --allow-empty -m
+  "checkpoint: working UI + local NLLB translator before mic and typo fixes"`
+  (`56f91f4`).
+- **Local Whisper frontend (`ui_demo.html`):** explicit
+  `getUserMedia({audio:true})` or selected `deviceId`; verify a live audio track
+  (`stream.getAudioTracks().find(track => track.readyState === "live")`);
+  microphone dropdown populated via `navigator.mediaDevices.enumerateDevices()`
+  (refreshed after permission and on `devicechange`); live level meter using
+  `AudioContext` + `AnalyserNode` (`micMeter`, `micMeterFill`, `micLevelLabel`,
+  `aria-valuenow`), cleaned up on stop/error; `MediaRecorder.start(250)`;
+  Stop sets `waitingForFinalData`/`recorderFinalizePending` and finalization
+  waits for both the final `ondataavailable` event and `onstop` (350 ms grace
+  only if a browser emits stop before data) before constructing the Blob or
+  uploading; exact `blob.size` and `blob.type` are shown in the status line
+  (`Sent 42.3 KB (43320 bytes, audio/webm;codecs=opus)`); zero-size Blob shows
+  `No audio recorded: blob.size=0 ...` directly; MediaRecorder/getUserMedia
+  errors include name/message/chunk counts; backend diagnostics are appended to
+  request errors.
+- **Local Whisper backend (`transcribe.py`, `ui_app.py`):** `faster-whisper`
+  call now forces `language=None` (auto/mixed-language detection) and
+  `vad_filter=False` with the Nepali+English `initial_prompt`,
+  `temperature=0.0`, `beam_size=5`; success payload includes `blob_bytes`,
+  `suffix`, `vad_filter`, `language_mode`, `decoder_error: null`. Model-load
+  and decoder/ffmpeg failures return structured `status="error"` payloads with
+  `error` (`model_load_failed`/`decode_failed`), `blob_bytes`, `suffix`,
+  `decoder_error`, and exact reason, logged at WARNING. `/api/transcribe`
+  validates size/empty before calling and returns structured JSON responses
+  (HTTP 413 for `> MAX_AUDIO_BYTES`, 400 for empty/invalid) with `detail`,
+  `status`, `error`, `blob_bytes`, `suffix`, `reason`, logged at WARNING;
+  unavailable remains HTTP-200 `available:false`. (Real `faster-whisper` is
+  still not installed here; verified with mocked model/decoder tests + browser
+  MediaRecorder/route tests.)
+- **Typo layer (`nepglish_norm/typo_correction.py`):** deterministic bounded
+  Damerau-Levenshtein-1 recovery using a cached length-bucketed single-delete
+  index (`TypoIndex.words_by_len` + `delete_index`) instead of lexicon scans.
+  ASCII alphabetic tokens length ≥ 5 only; `PROTECTED_SHORT_TOKENS` explicitly
+  covers `ma`/`xa`/`ka`/`ko`/`ni`/`ta`. Exact guarded English words and exact
+  `surface_lexicon_v4.json` keys always win (no override); ambiguous ties are
+  left untouched. English lookup first (token must not be a known surface
+  form), then Romanized Nepali lookup. A unique adjacent-transposition match
+  beats substitution alternatives, resolving the real wordlist tie
+  `transcation` → `transaction` vs `translation`; two transposition matches or
+  transposition+insertion ties remain untouched. Preserves simple
+  `Title`/`UPPER` casing.
+  - **Documented example conflicts:** `garek` and `xain` are already exact
+    surface-lexicon keys (`garek → गरेका`, `xain → छैन`), so the explicit
+    never-override-exact-match rule leaves them unchanged; `garekoo` →
+    `gareko` → `गरेको` exercises unique Romanized ED-1 recovery, and
+    `xain` still yields `छैन` via exact surface lookup. `blanace` is DL
+    distance 2 from `balance` and is intentionally not recovered under DL1;
+    `balnce` is DL1 and recovers.
+- **Inspector/API/UI wiring:** `inspect_text(..., typo_recovery=True)` (also
+  `/api/inspect` request `typo_recovery`, default true; `build_options`
+  defaults/metadata). Per-token `typo_corrected` payload + prefixed reason,
+  status labels (`Preserved English (typo-corrected)`, `Resolved (surface
+  lexicon, typo-corrected)`), top-level `typo_corrections` (deduped, with
+  `input`/`original`/`corrected`/`kind`/`edit_kind`/`source`/`display`) and
+  `typo_recovery`; corrected token goes through `_decide_latin`, so English
+  preserves spelling and Romanized resolves via surface/PVD; Output 2 receives
+  corrected Output 1. Unresolved/stats adjust for typo-corrected tokens.
+  UI toggle `#typoRecovery` (default on) + `#typoModeBadge` + subtle
+  `#typoNote` chips (`transcation → transaction`); core `normalize()` and all
+  PVD/surface assets untouched.
+- **Separate delta benchmark (`scripts/benchmark_typo_v4.py` →
+  `benchmarks/v4_typo_report.json`):** never writes/modifies
+  `benchmarks/v4_report.json` (records its SHA-256). Evaluates both the UI
+  Output-1 layer (baseline `typo_recovery=false` vs true) and core v4
+  `normalize()` with the same typo pre-pass; core baseline reproduces frozen
+  v4 metrics exactly (gold `0.988166`, labeled real `0.88271`, FNR `0.0`).
+  Core UI/output probes: 8 explicitly synthetic diagnostic probes (not corpus),
+  template FNR `0.7 → 0.0`, token accuracy `0.764706 → 1.0`, sentence EM
+  `0.25 → 1.0`, 6 improved / 2 safety-unchanged; all safety checks pass.
+  Honest tradeoff: on assistant-drafted Real53, 16 corrections across 13 rows
+  change token accuracy `0.88271 → 0.879676` and EM `0.320755 → 0.301887`
+  because draft labels retain some input spellings/typos; FNR stays `0.0`.
+  Typo layer latency: mean `0.0093 ms/100 chars`, p95 `0.0191` (well under
+  2 ms/100 chars). Output-2 translation is forced to gloss inside the
+  benchmark so only Output 1 is measured and no GPU model loads.
+- **Tests/hygiene:** new `tests/test_typo_correction.py` (23 tests, 99%
+  coverage incl. synthetic tie/case/edit-kind branches + latency gate), new
+  `tests/test_benchmark_typo_v4.py`, updated
+  `tests/test_transcribe.py`, `tests/test_ui_app.py`,
+  `tests/test_inspector.py` (short words, ties, exact surface, toggle off,
+  route diagnostics/logging, UI IDs). Gates: **891 passed**, **97% total
+  coverage** (`typo_correction` 99%, `transcribe` 99%, `to_english` 98%,
+  `ui_app` 100%, `inspector` 99%), mypy strict clean **43 files**, ruff clean,
+  zero `print()` / bare `except:`, `benchmarks/v4_report.json` byte-unchanged.

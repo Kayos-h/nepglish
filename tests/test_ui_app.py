@@ -71,6 +71,25 @@ def test_index_serves_self_contained_ui(client: TestClient) -> None:
         "Local Whisper",
         "Start mic",
         "pip install faster-whisper",
+        "typoRecovery",
+        "typoNote",
+        "typoModeBadge",
+        "typo recovery",
+        "Autocorrected",
+        "micDevice",
+        "micMeter",
+        "micMeterFill",
+        "micLevelLabel",
+        "enumerateDevices",
+        "AudioContext",
+        "AnalyserNode",
+        "requestAnimationFrame",
+        "getUserMedia",
+        "MediaRecorder",
+        "ondataavailable",
+        "onstop",
+        "blob.size=0",
+        "Sent ",
         (
             "Web Speech API requires Google cloud access (blocked in Brave/some "
             "VPNs/shields). Try Chrome/Edge with shields off, or use Local Whisper."
@@ -169,7 +188,10 @@ def test_inspect_route_standard_and_speech(client: TestClient) -> None:
     assert "pani of bottle" not in data["english_output"]["text"]
     assert "water of bottle" not in data["english_output"]["text"]
     assert data["mode"] == "standard"
+    assert data["typo_recovery"] is True
+    assert data["typo_corrections"] == []
     assert data["engine"]["choice"] == "v4_default"
+    assert data["engine"]["typo_recovery"] is True
     assert data["stats"] == {"tokens": 15, "replaced": 10, "unresolved": 0}
     assert data["counts"]["resolved_surface"] == 9
     assert data["counts"]["context"] == 1
@@ -461,6 +483,50 @@ def test_inspect_route_colloquial_sentence_and_fixed_ko_reorder(client: TestClie
     )
 
 
+def test_inspect_route_typo_recovery_toggle_short_words_and_ties(client: TestClient) -> None:
+    text = "mero transcation balnce accout check gara"
+    enabled = client.post("/api/inspect", json={"text": text, "typo_recovery": True})
+    assert enabled.status_code == 200
+    data = enabled.json()
+    assert data["typo_recovery"] is True
+    assert data["output"] == "मेरो transaction balance account check गर"
+    assert [item["corrected"] for item in data["typo_corrections"]] == [
+        "transaction",
+        "balance",
+        "account",
+    ]
+    assert data["typo_corrections"][0]["display"] == "transcation → transaction"
+    assert data["unresolved"] == []
+    assert "transaction balance account" in data["english_output"]["text"]
+
+    disabled = client.post("/api/inspect", json={"text": text, "typo_recovery": False})
+    assert disabled.status_code == 200
+    disabled_data = disabled.json()
+    assert disabled_data["typo_recovery"] is False
+    assert disabled_data["typo_corrections"] == []
+    assert "transcation" in disabled_data["output"]
+    assert "balnce" in disabled_data["output"]
+    assert "accout" in disabled_data["output"]
+    assert disabled_data["engine"]["typo_recovery"] is False
+
+    short = client.post(
+        "/api/inspect", json={"text": "ma xa ka ko ni ta"}
+    ).json()
+    assert short["typo_corrections"] == []
+    assert all(
+        token["typo_corrected"] is None and token["rule"] != "english_wordlist"
+        for token in short["tokens"]
+    )
+
+    tie = client.post("/api/inspect", json={"text": "mero acount check gara"}).json()
+    assert tie["typo_corrections"] == []
+    assert "acount" in tie["output"]
+
+    nepali = client.post("/api/inspect", json={"text": "maile garekoo"}).json()
+    assert nepali["output"] == "मैले गरेको"
+    assert nepali["typo_corrections"][0]["kind"] == "romanized_nepali"
+
+
 def test_transcribe_route_fallback_when_whisper_unavailable(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -493,7 +559,7 @@ def test_transcribe_route_fallback_when_whisper_unavailable(
 
 
 def test_transcribe_route_available_paths_and_errors(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     available = {
         "available": True,
@@ -540,12 +606,27 @@ def test_transcribe_route_available_paths_and_errors(
         "/api/transcribe", content=b"abcd", headers={"content-type": "audio/webm"}
     )
     assert too_large.status_code == 413
-    assert "exceeds 3 bytes" in too_large.json()["detail"]
+    too_large_data = too_large.json()
+    assert "exceeds 3 bytes" in too_large_data["detail"]
+    assert too_large_data["status"] == "error"
+    assert too_large_data["error"] == "audio_too_large"
+    assert too_large_data["blob_bytes"] == 4
+    assert too_large_data["suffix"] == ".webm"
+    assert "blob_bytes=4" in too_large_data["reason"]
     monkeypatch.setattr(ui_app, "MAX_AUDIO_BYTES", 25 * 1024 * 1024)
 
-    empty = client.post("/api/transcribe", content=b"")
+    with caplog.at_level("WARNING"):
+        empty = client.post("/api/transcribe", content=b"")
     assert empty.status_code == 400
-    assert empty.json()["detail"] == "empty audio body"
+    empty_data = empty.json()
+    assert empty_data["detail"] == "empty audio body"
+    assert empty_data["status"] == "error"
+    assert empty_data["error"] == "empty_audio"
+    assert empty_data["blob_bytes"] == 0
+    assert empty_data["suffix"] == ".webm"
+    assert empty_data["reason"] == "empty audio upload (blob_bytes=0, suffix=.webm)"
+    assert "Local Whisper request rejected" in caplog.text
+    assert "empty audio upload" in caplog.text
 
     def raise_value_error(
         _audio: bytes, *, content_type: str | None = None
@@ -553,6 +634,70 @@ def test_transcribe_route_available_paths_and_errors(
         raise ValueError("empty audio body from helper")
 
     monkeypatch.setattr(ui_app, "transcribe_audio", raise_value_error)
-    bad = client.post("/api/transcribe", content=b"abc")
+    bad = client.post(
+        "/api/transcribe", content=b"abc", headers={"content-type": "audio/ogg"}
+    )
     assert bad.status_code == 400
-    assert bad.json()["detail"] == "empty audio body from helper"
+    bad_data = bad.json()
+    assert bad_data["detail"] == "empty audio body from helper"
+    assert bad_data["status"] == "error"
+    assert bad_data["error"] == "invalid_audio"
+    assert bad_data["blob_bytes"] == 3
+    assert bad_data["suffix"] == ".ogg"
+    assert "blob_bytes=3" in bad_data["reason"]
+    assert "suffix=.ogg" in bad_data["reason"]
+
+
+def test_transcribe_route_returns_structured_decoder_error_diagnostics(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    available = {
+        "available": True,
+        "status": "available",
+        "backend": "faster-whisper",
+        "model": "small",
+        "reason": None,
+        "text": None,
+        "initial_prompt": "Nepali-English code-mixed speech.",
+        "vad_filter": False,
+        "language_mode": "auto",
+    }
+    monkeypatch.setattr(ui_app, "whisper_status", lambda: available)
+
+    def fake_decode_error(
+        audio_bytes: bytes, *, content_type: str | None = None
+    ) -> dict[str, object]:
+        return {
+            "available": True,
+            "status": "error",
+            "error": "decode_failed",
+            "backend": "faster-whisper",
+            "model": "small",
+            "reason": (
+                "local whisper transcription failed: ffmpeg failed "
+                f"(blob_bytes={len(audio_bytes)}, suffix=.webm; ffmpeg/decoder error)"
+            ),
+            "text": None,
+            "initial_prompt": "Nepali-English code-mixed speech.",
+            "vad_filter": False,
+            "language_mode": "auto",
+            "blob_bytes": len(audio_bytes),
+            "suffix": ".webm",
+            "decoder_error": "ffmpeg failed",
+        }
+
+    monkeypatch.setattr(ui_app, "transcribe_audio", fake_decode_error)
+    response = client.post(
+        "/api/transcribe",
+        content=b"not-a-real-webm",
+        headers={"content-type": "audio/webm;codecs=opus"},
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["status"] == "error"
+    assert payload["error"] == "decode_failed"
+    assert payload["blob_bytes"] == len(b"not-a-real-webm")
+    assert payload["suffix"] == ".webm"
+    assert payload["decoder_error"] == "ffmpeg failed"
+    assert payload["vad_filter"] is False
+    assert "ffmpeg/decoder error" in payload["reason"]

@@ -285,16 +285,28 @@ after pinned dependencies (`shuddha==0.1.1`) are installed.
   run that (plus its audio decode stack), and the first transcription
   downloads/caches a model (network required on first use, model weights never
   committed). Default model is `small` (`NEPGLISH_WHISPER_MODEL` can select
-  `medium`, etc.), biased with a Nepali/English code-mixing prompt and fixed
-  `language="ne"`, `temperature=0.0`, `beam_size=5`; defaults are CPU
-  `int8` on Windows so no CUDA is required (`NEPGLISH_WHISPER_DEVICE`/
-  `NEPGLISH_WHISPER_COMPUTE_TYPE` can override). Real-audio accuracy, latency,
-  and GPU behaviour were not benchmarked in this environment because the
-  package is absent. When absent, `/api/transcribe` and `/api/options` return
-  clear `available:false,status:"unavailable"` JSON and the UI disables the
-  toggle, staying on Browser Web Speech. Raw uploads are capped at 25 MB, temp
-  files are deleted after transcription, and the UI requires
-  MediaRecorder/getUserMedia support.
+  `medium`, etc.), biased with a Nepali/English code-mixing prompt and
+  `language=None` (auto language detection), `vad_filter=False`,
+  `temperature=0.0`, `beam_size=5`; defaults are CPU `int8` on Windows so no
+  CUDA is required (`NEPGLISH_WHISPER_DEVICE`/`NEPGLISH_WHISPER_COMPUTE_TYPE`
+  can override). The frontend explicitly requests `getUserMedia({audio:true})`
+  (or the selected device), verifies a live audio track, lists microphones via
+  `enumerateDevices()`, shows a live `AudioContext` + `AnalyserNode` input
+  meter, records with `MediaRecorder.start(250)`, and waits for the final
+  `ondataavailable` event plus `onstop` before building/uploading the Blob;
+  the status line displays exact `blob.size`/`blob.type` (e.g.
+  `Sent 42.3 KB (43320 bytes, audio/webm;codecs=opus)`) and a zero-size Blob
+  shows the diagnostic directly. Empty/oversized uploads return structured
+  400/413 diagnostics (`blob_bytes`, `suffix`, `reason`); decoder/ffmpeg and
+  model-load failures return `status:"error"` with `blob_bytes`, `suffix`,
+  `decoder_error` and the exact exception (logged at WARNING). Real-audio
+  accuracy, latency, and GPU behaviour were not benchmarked in this environment
+  because `faster-whisper` and its decode stack are absent; diagnostics are
+  covered with mocked audio/decoder tests. When absent, `/api/transcribe` and
+  `/api/options` return clear `available:false,status:"unavailable"` JSON and
+  the UI disables the toggle, staying on Browser Web Speech. Raw uploads are
+  capped at 25 MB, temp files are deleted after transcription, and the UI
+  requires MediaRecorder/getUserMedia support.
 - **Targeted `pani` water cue (UI only):** `nepglish_norm/water_context.py`
   resolves ambiguous Latin `pani` to `पानी` in the UI Output 1 only for narrow
   curated cues (`pani ko bottle/glass/बोतल`, `pani khanu`, `pani paryo`,
@@ -313,6 +325,24 @@ after pinned dependencies (`shuddha==0.1.1`) are installed.
   general grammar model); core `normalize()` and v1–v4 benchmarks remain
   unchanged, so the UI Output 1 intentionally differs from bare core defaults
   where these cues match.
+- **Typo recovery (D41, UI/API inspection layer, toggle default on):**
+  `nepglish_norm/typo_correction.py` uses a bounded Damerau-Levenshtein-1
+  delete-1 index for ASCII alphabetic tokens of length ≥ 5 only. English tokens
+  are checked against `english_wordlist.txt` only when they are not exact
+  surface-lexicon tokens; Romanized Nepali tokens are checked against
+  `surface_lexicon_v4.json` and never override exact surface matches or guarded
+  English words. Ambiguous ties are left untouched, except that a unique
+  adjacent-transposition match beats substitution alternatives so
+  `transcation` → `transaction` (rather than `translation`). Because
+  `garek` and `xain` are already exact surface entries (`गरेका` and `छैन`), the
+  never-override-exact-match rule leaves them unchanged; short words
+  (`ma`, `xa`, `ka`, `ko`, `ni`, `ta`) are excluded. On the assistant-drafted
+  Real53 rows the layer changes 16 tokens across 13 rows and slightly lowers
+  draft-reference token accuracy (`0.88271 → 0.879676`) while FNR stays `0.0`;
+  it is deliberately not part of core `normalize()` or the frozen v4 report.
+  Synthetic diagnostic probes are not corpus data. Latency (delete-1 index,
+  warm) is ~0.009 ms/100 chars, well under the 2 ms/100 chars target. See
+  `DECISIONS.md` D41 and `benchmarks/v4_typo_report.json`.
 - Inspector token attribution mirrors the core decision path rather than
   changing it. Unicode repair can merge/split tokens (mojibake); affected
   tokens are attributed via token-sequence matching, and the exact repair
@@ -324,10 +354,12 @@ after pinned dependencies (`shuddha==0.1.1`) are installed.
   Output 2 too); colloquial phrase entries merge two source tokens into one
   inspector entry/token count.
 - HTML/CSS/JS live in a single package-data file (`ui_demo.html`) and are not
-  measured by Python coverage; backend coverage is 93–100% for the UI/local
-  model modules (`colloquial_context` 100%, `water_context` 100%, `translate`
-  100%, `inspector` 99%, `local_translator` 93%, `to_english` 97%,
-  `transcribe` 98%, `ui_app` 100%). `tests/test_local_translator.py` requires
+  measured by Python coverage (frontend MediaRecorder/meter/device behavior is
+  covered by static/route tests and browser checks, not unit-tested in JS);
+  backend coverage is 93–100% for the UI/local model modules
+  (`typo_correction` 99%, `colloquial_context` 100%, `water_context` 100%,
+  `translate` 100%, `inspector` 99%, `local_translator` 93%, `to_english` 98%,
+  `transcribe` 99%, `ui_app` 100%). `tests/test_local_translator.py` requires
   the locally built gitignored weights `models/nllb-ne-en-ft/`; without them
   the rest of the suite still uses deterministic gloss fallback.
 - FastAPI/uvicorn are optional `[ui]` dependencies; core library/CLI runtime
