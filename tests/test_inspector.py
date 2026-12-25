@@ -88,6 +88,11 @@ def test_default_inspection_matches_normalize_and_describes_tokens() -> None:
         "translated_words": 10,
         "english_words": 3,
         "backend": "deterministic_lexicon_v1",
+        "mode": "gloss",
+        "status": "gloss_no_config",
+        "model": None,
+        "badge": "Deterministic gloss mode — configure TRANSLATE_API_KEY for natural English",
+        "reason": None,
     }
     assert result["stats"] == {"tokens": 15, "replaced": 10, "unresolved": 0}
     assert result["stats"]["tokens"] == len(result["tokens"])
@@ -426,6 +431,112 @@ def test_speech_modes_match_speech_api_and_keep_core_output() -> None:
     assert normalize_for_speech(
         "thik thikai", mode="pre_tts", use_surface_lexicon=False
     ).text == "thik thikai"
+
+
+def test_colloquial_surface_and_phrase_cues_regression() -> None:
+    text = (
+        "mero account ko paisa ka gayo , maile transaction gareko tiye "
+        "usko khata mani ako xaina mero bata gai sakyo"
+    )
+    result = inspect_text(text)
+    expected_output = (
+        "मेरो account को पैसा कहाँ गयो , मैले transaction गरेको थिएँ "
+        "उसको खाता मा नि आएको छैन मेरो बाट गइसक्यो"
+    )
+    assert result["output"] == expected_output
+    assert "कहाँ गयो" in result["output"]
+    assert "गरेको थिएँ" in result["output"]
+    assert "खाता मा नि" in result["output"]
+    assert "बाट गइसक्यो" in result["output"]
+    assert "का गयो" not in result["output"]
+    assert "tiye" not in result["output"]
+    assert "गए सक्यो" not in result["output"]
+
+    # Core defaults remain unchanged (UI-only colloquial cues).
+    core = normalize(text).text
+    assert "का गयो" in core
+    assert "tiye" in core
+    assert "मानि" in core
+    assert "गए सक्यो" in core
+
+    by_input = {token["input"]: token for token in result["tokens"]}
+    ka = by_input["ka"]
+    assert ka["output"] == "कहाँ"
+    assert ka["chosen"] == "कहाँ"
+    assert ka["rule"] == "colloquial_surface"
+    assert ka["category"] == "resolved"
+    assert ka["status"] == "Resolved (colloquial surface)"
+    assert ka["candidate_source"] == "colloquial_surface"
+    assert ka["confidence"] == 1.0
+    assert "before verb 'gayo'" in ka["reason"]
+
+    tiye = by_input["tiye"]
+    assert tiye["output"] == "थिएँ"
+    assert tiye["rule"] == "colloquial_surface"
+    assert tiye["chosen"] == "थिएँ"
+    assert "tiye" in tiye["reason"]
+
+    mani = by_input["mani"]
+    assert mani["output"] == "मा नि"
+    assert mani["rule"] == "colloquial_surface"
+    assert mani["chosen"] == "मा नि"
+    assert "khata mani" in mani["reason"]
+
+    phrase = by_input["gai sakyo"]
+    assert phrase["output"] == "गइसक्यो"
+    assert phrase["chosen"] == "गइसक्यो"
+    assert phrase["rule"] == "colloquial_phrase"
+    assert phrase["status"] == "Resolved (colloquial phrase)"
+    assert phrase["confidence"] == 1.0
+    assert "sakyo" not in by_input  # consumed into the phrase entry
+
+    assert result["stats"]["tokens"] == len(result["tokens"]) == 19
+    assert result["stats"]["unresolved"] == 0
+    assert result["unresolved"] == []
+    assert result["counts"]["resolved_surface"] == 16
+    assert result["counts"]["english"] == 2
+    assert result["counts"]["preserved"] == 1
+    assert result["core_output"] == result["output"]
+
+    english = result["english_output"]
+    assert "account's went money's" not in english["text"]
+    assert "my account's money" in english["text"]
+    assert english["unmapped"] == []
+    assert english["unmapped_count"] == 0
+    assert english["mode"] == "gloss"
+    assert english["status"] == "gloss_no_config"
+    assert english["badge"] == (
+        "Deterministic gloss mode — configure TRANSLATE_API_KEY for natural English"
+    )
+
+
+def test_colloquial_cues_require_their_contexts_and_phrase_variants() -> None:
+    ka_non_verb = inspect_text("ka ghar")
+    assert ka_non_verb["tokens"][0]["output"] == "का"
+    assert ka_non_verb["tokens"][0]["rule"] == "surface_lexicon"
+
+    bare_mani = inspect_text("mani")
+    assert bare_mani["tokens"][0]["output"] == "मानि"
+    assert bare_mani["tokens"][0]["rule"] == "surface_lexicon"
+
+    gai_alone = inspect_text("gai")
+    assert gai_alone["tokens"][0]["output"] != "गइसक्यो"
+    assert gai_alone["tokens"][0]["rule"] != "colloquial_phrase"
+
+    for phrase_text in ("gai sakyo", "gayi sakyo"):
+        phrase_result = inspect_text(phrase_text)
+        assert phrase_result["output"] == "गइसक्यो"
+        assert phrase_result["tokens"][0]["rule"] == "colloquial_phrase"
+        assert phrase_result["tokens"][0]["input"] == phrase_text
+        assert phrase_result["stats"]["tokens"] == 1
+
+    for verb in ("gayo", "gaye", "cha", "x"):
+        ka_verb = inspect_text(f"ka {verb}")
+        assert ka_verb["tokens"][0]["output"] == "कहाँ"
+
+    for prev in ("khata", "account", "ghar"):
+        mani_ctx = inspect_text(f"{prev} mani")
+        assert mani_ctx["tokens"][1]["output"] == "मा नि"
 
 
 def test_speech_modes_keep_water_context_override_and_postprocessing_api() -> None:

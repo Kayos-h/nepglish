@@ -1461,3 +1461,103 @@ are referenced from code comments and docstrings.
   files, ruff clean. Browser E2E verified required sentence Output 1/Output 2,
   Context-disambiguated water-cue token detail, pip command in disabled
   Whisper status, and simulated Web Speech network-error guidance.
+
+### D39 — Colloquial Output-1 cues, strict `को` reorder, pluggable Output-2 translation
+
+- **Scope guard:** all changes are UI/introspection helpers (`inspector.py`,
+  new `colloquial_context.py`, new `translate.py`, `to_english.py`,
+  `ui_app.py`, `ui_demo.html`) plus tests/docs. Core `normalize()` defaults,
+  PVDs, `surface_lexicon_v4.json`, fixtures, and v1–v4 benchmark reports are
+  unchanged; `normalize("pani ko bottle")` still returns `"pani को bottle"`,
+  and core still leaves `tiye` unresolved / `ka`→`का` / `mani`→`मानि` /
+  `gai`→`गए`, `sakyo`→`सक्यो`.
+- **Output 1 colloquial cues (`nepglish_norm/colloquial_context.py`, 100%
+  coverage):** explicit deterministic UI-only mappings applied in the
+  inspector token loop before inspection:
+  - `tiye` → `थिएँ` (exact, case-insensitive).
+  - `ka` before a verb in `KA_NEXT_VERBS` (`gayo`, `gaye`, `gai`, `gaya`,
+    `cha`, `chha`, `x`, `xa`, `xaina`, `chhaina`, `bhayo`, `paryo`, `hola`,
+    `huncha`, `hunchha`, `jancha`, `jaancha`, `aaucha`, `aayo`) → `कहाँ`;
+    other `ka` keeps core `का` (e.g. `ka ghar`).
+  - `mani` after an account/location cue in `MANI_PREV_LOCATION_CUES`
+    (`khata`, `account`, `ghar`, `bank`, `bazar`, `kathmandu`, `desh`, `gaun`,
+    `sahar`, `office`, `school`, `college`, `bato`, `sadak`, `mobile`,
+    `email`, `phone`, `card`, `bag`, `bottle`, `pasal`, `galli`, ... plus
+    Devanagari forms) → `मा नि`; bare `mani` keeps core `मानि`.
+  - Phrase `gai sakyo` / `gayi sakyo` → single token `गइसक्यो`
+    (`rule="colloquial_phrase"`, `consume=2`, status `Resolved (colloquial
+    phrase)`); inspector consumes both source tokens into one entry whose
+    `input` is `"gai sakyo"`/`"gayi sakyo"`, updates cursor/pieces, sets
+    `stats["tokens"] = len(entries)`, recounts `replaced`, removes overridden
+    tokens from `unresolved`, and counts `colloquial_surface`/`colloquial_phrase`
+    as `resolved_surface`. Token entries use `candidate_source=
+    "colloquial_surface"` and candidate `[{word: cue.output, weight: 1.0}]`;
+    UI token detail displays `colloquial surface` and the reason.
+  - Regression sentence (`mero account ko paisa ka gayo , maile transaction
+    gareko tiye usko khata mani ako xaina mero bata gai sakyo`) Output 1:
+    `मेरो account को पैसा कहाँ गयो , मैले transaction गरेको थिएँ उसको खाता मा नि आएको छैन मेरो बाट गइसक्यो`
+    (19 tokens after phrase merge; stats replaced 16, unresolved 0; counts
+    resolved_surface 16, english 2, preserved 1).
+- **Output 2 `को` reorder fix (`to_english.py`):**
+  - `_resolve_genitives` now merges/flips only safe adjacent noun pairs:
+    owner and immediate following target must both have POS in
+    `{"noun","english"}` (known noun/English chunk); otherwise the genitive
+    becomes a literal `of` chunk with POS `"preposition"`.
+  - Flip (`Y of X` as one noun chunk) still applies for
+    substance/material owner + `WATER_CONTAINER_NOUNS` target
+    (`पानी को bottle` → `bottle of water`); other safe pairs get possessive
+    (`account को balance` → `account's balance`; `address को balance` →
+    `address' balance`). Unknown/non-noun targets and genitives followed by
+    verbs are not merged (`पैसा को गयो` → `money of went`, `पानी को दाम` →
+    `water of दाम` flagged).
+  - `_reorder` skips copula/verb movement when the preceding predicate is a
+    `preposition` chunk, so reordering never crosses an unmerged genitive.
+    Bug sentence clause `मेरो account को पैसा कहाँ गयो` → `my account's money
+    went where` (assert `"account's went money's"` absent). Added
+    `गइसक्यो` → `went` verb lexicon entry so the colloquial phrase has a gloss.
+- **Output 2 pluggable translation layer (`nepglish_norm/translate.py`, 99%
+  coverage):**
+  - `TRANSLATION_SYSTEM_PROMPT` exact: `"Translate the following Nepali and
+    English code-mixed text into clear, natural English. Preserve technical
+    English terms and proper nouns accurately. Output only the English
+    translation."`
+  - Config from env: `TRANSLATE_API_BASE` + `TRANSLATE_API_KEY` required;
+    `TRANSLATE_MODEL` default `deepseek-chat`; `TRANSLATE_TIMEOUT` default 20s
+    (invalid/nonpositive falls back to default). Endpoint = base (trailing `/`
+    stripped) + `/chat/completions`, or base unchanged if it already ends with
+    `/chat/completions`. POST JSON `{model, messages:[{role:system,...},
+    {role:user, content: Output1}], temperature:0.0, stream:false}` with
+    `Authorization: Bearer <key>`; uses stdlib `urllib.request` (no new
+    dependency). Parses OpenAI-style `choices[0].message.content` (string or
+    text-part list) or legacy `choices[0].text`; strips; empty/malformed
+    response raises and falls back.
+  - No config → no network call; `translate_text` returns gloss result with
+    `mode="gloss"`, `backend="deterministic_lexicon_v1"`,
+    `status="gloss_no_config"`, `badge="Deterministic gloss mode — configure
+    TRANSLATE_API_KEY for natural English"`, `reason=None`. API failure →
+    `status="gloss_api_error"`, same badge, reason includes error but never the
+    key. API success → `mode="natural"`, `backend="openai_compatible"`,
+    `status="ok"`, `model`, `badge=None`, blank unmapped fields. Empty text
+    with config returns natural empty without network.
+  - `inspector.inspect_text` now calls `translate_text(ui_output)` and returns
+    `english_output` with original fields + `mode`, `status`, `model`, `badge`,
+    `reason`. `/api/options` includes `translation` status (configured/mode/
+    backend/model/fallback_badge/system_prompt; never key). UI Output 2 shows
+    dynamic mode badge (`natural English · <model>` vs `deterministic gloss`)
+    and the exact fallback badge text when in gloss mode.
+- **Tests:** added `tests/test_colloquial_context.py` (100% coverage),
+  `tests/test_translate.py` (config/env/URL/response parsing/request shape/
+  fallback/no-network/error fallback), `tests/conftest.py` (autouse
+  `TRANSLATE_*` env clear so tests stay offline even if developer configured
+  API), updated `tests/test_to_english.py` (strict adjacent noun pair tests,
+  no cross-verb bug), `tests/test_inspector.py` (colloquial regression sentence,
+  context safety, new `english_output` fields), `tests/test_ui_app.py`
+  (required mixed sentence, colloquial sentence route, natural mode via
+  configured API+monkeypatched transport, HTML badge strings). Verification
+  with a real local mock OpenAI-compatible HTTP server confirmed actual
+  `urllib` POST path/auth/payload/response. Gates: **866 passed**, 97% total
+  coverage (`colloquial_context` 100%, `water_context` 100%, `translate` 99%,
+  `inspector` 99%, `to_english` 97%, `transcribe` 98%, `ui_app` 100%), mypy
+  strict clean 37 files, ruff clean. Browser E2E verified both required
+  sentences, Output 1 cues, fixed Output 2, exact fallback badge, and token
+  detail for colloquial entries.

@@ -376,6 +376,7 @@ LEXICON: dict[str, _Entry] = {
     "आउन": _e("to come", "verb"),
     "आइरहेको": _e("coming", "verb"),
     "गयो": _e("went", "verb"),
+    "गइसक्यो": _e("went", "verb"),
     "गएँ": _e("went", "verb"),
     "गयौ": _e("went", "verb"),
     "गए": _e("went", "verb"),
@@ -819,6 +820,7 @@ SUFFIX_RULES: tuple[tuple[str, str], ...] = (
 )
 
 _SUFFIXABLE_POS = frozenset({"noun"})
+_SAFE_GENITIVE_POS = frozenset({"noun", "english"})
 _NO_GENITIVE_MERGE_POS = frozenset(
     {
         "pronoun",
@@ -976,13 +978,18 @@ def _lookup_word(word: str) -> _Entry | None:
 
 
 def _resolve_genitives(chunks: list[_Chunk]) -> list[_Chunk]:
-    """Resolve a genitive particle (को/का/की) contextually.
+    """Resolve a genitive particle (को/का/की) only for safe adjacent noun pairs.
+
+    Applies only when the chunk immediately before the particle and the chunk
+    immediately after it are both known nouns/English nouns (adjacent pair). It
+    never merges/reorders across verbs, clauses, or unknown words:
 
     * Substance/material/inanimate ``X`` + ``को`` + container/object ``Y``
-      flips to ``Y of X`` (e.g. ``पानी को bottle`` -> ``bottle of water``).
-    * Otherwise attach possessive ``'s`` to a mergeable preceding noun
-      (``account को balance`` -> ``account's balance``); non-mergeable
-      predecessors keep ``of``.
+      → ``Y of X`` as one noun chunk (``पानी को bottle`` → ``bottle of water``).
+    * Other safe noun pairs → possessive ``X's Y`` (``account को balance`` →
+      ``account's balance``).
+    * Anything else keeps a literal ``of`` preposition chunk (so the verb
+      reorder rules do not move verbs across it).
     """
     resolved: list[_Chunk] = []
     index = 0
@@ -992,35 +999,30 @@ def _resolve_genitives(chunks: list[_Chunk]) -> list[_Chunk]:
             resolved.append(chunk)
             index += 1
             continue
-        if resolved and index + 1 < len(chunks):
-            owner = resolved[-1]
-            target = chunks[index + 1]
+        owner = resolved[-1] if resolved else None
+        target = chunks[index + 1] if index + 1 < len(chunks) else None
+        if (
+            owner is not None
+            and target is not None
+            and owner.pos in _SAFE_GENITIVE_POS
+            and target.pos in _SAFE_GENITIVE_POS
+            and owner.text
+            and target.text
+        ):
             owner_lower = owner.text.lower()
             target_lower = target.text.lower()
             if owner_lower in _SUBSTANCE_NOUNS and target_lower in WATER_CONTAINER_NOUNS:
                 resolved.pop()
-                resolved.append(target)
-                resolved.append(_Chunk("of", "word"))
-                resolved.append(owner)
+                resolved.append(_Chunk(f"{target.text} of {owner.text}", "noun"))
                 index += 2
                 continue
-            if owner.pos not in _NO_GENITIVE_MERGE_POS and owner.text:
-                possessive = (
-                    f"{owner.text}'" if owner.text.endswith("s") else f"{owner.text}'s"
-                )
-                resolved[-1] = _Chunk(possessive, "noun")
-                index += 1
-                continue
-        elif resolved:
-            owner = resolved[-1]
-            if owner.pos not in _NO_GENITIVE_MERGE_POS and owner.text:
-                possessive = (
-                    f"{owner.text}'" if owner.text.endswith("s") else f"{owner.text}'s"
-                )
-                resolved[-1] = _Chunk(possessive, "noun")
-                index += 1
-                continue
-        resolved.append(chunk)
+            possessive = (
+                f"{owner.text}'" if owner.text.endswith("s") else f"{owner.text}'s"
+            )
+            resolved[-1] = _Chunk(possessive, "noun")
+            index += 1
+            continue
+        resolved.append(_Chunk("of", "preposition"))
         index += 1
     return resolved
 
@@ -1107,6 +1109,8 @@ def _reorder(chunks: list[_Chunk]) -> list[_Chunk]:
 
     if len(chunks) >= 2 and last.pos == "copula":
         previous = chunks[-2]
+        if previous.pos == "preposition":
+            return chunks
         if previous.pos == "question":
             question = previous
             subject = chunks[:-2]
@@ -1141,6 +1145,8 @@ def _reorder(chunks: list[_Chunk]) -> list[_Chunk]:
         return [*prefix, last, predicate]
 
     if len(chunks) >= 2 and last.pos == "verb":
+        if chunks[-2].pos == "preposition":
+            return chunks
         if len(chunks) >= 3:
             prefix = chunks[:-2]
             predicate = chunks[-2]

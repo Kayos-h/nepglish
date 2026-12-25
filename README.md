@@ -114,32 +114,56 @@ no CDN, no Node/npm build step; the server binds localhost by default).
   opt-in `corpus_context` and curated context toggles (both off by default).
   - **Output 1 — Normalized Nepali + English:** the existing `nepglish_norm`
     output (Devanagari + guarded English, contractions/punctuation preserved),
-    with its own **Copy** button. In the UI, a targeted deterministic water
-    cue (`nepglish_norm/water_context.py`) resolves ambiguous Latin `pani` to
-    `पानी` when the surrounding tokens clearly signal water — `pani ko bottle`,
-    `pani ko glass`, `pani ko बोतल`, `pani khanu`, `pani paryo`, `tato pani`
-    (token status `Context-disambiguated (water cue)`). Bare `pani` / `pani
-    cha` / `ma pani` stay unresolved; core `normalize()` defaults and all
-    v1–v4 benchmarks are unchanged.
-  - **Output 2 — Pure English (Deterministic):** a new zero-LLM helper
-    (`nepglish_norm/to_english.py`, `to_english(text)`) maps the normalized
-    text with a curated ~640-entry Nepali→English lexicon, common multi-word
-    phrase table, explicit postposition suffix rules, and deterministic SOV→SVO
-    clause reordering (copula/finite-verb movement, question-word fronting,
-    time/currency/digit normalization). Genitive `X को Y` is contextual:
-    persons/pronouns/accounts keep possessive (`account को balance` →
-    `account's balance`), while substances/materials + container/object flip
-    to `Y of X` (`पानी को bottle` → `bottle of water`, `दूध को गिलास` →
-    `glass of milk`, `चिया को कप` → `cup of tea`); `पानी` always maps to
-    `water` (never `pani`). Existing English is preserved (including simple
-    inflections like `notes`/`meetings`); unknown words are kept verbatim and
-    reported, never guessed. The panel has its own **Copy** button and a subtle
-    badge/tag (`N kept as-is` + word chips, or `0 unmapped · all mapped`). Same
-    input always produces the same output. Examples:
-    `to_english("मेरो account को balance कति छ?").text` →
-    `"how much is my account's balance?"`; `to_english("मेरो नाम राम हो").text`
-    → `"my name is Ram"`; `to_english("पानी को bottle").text` →
-    `"bottle of water"`.
+    with its own **Copy** button. The UI layers targeted deterministic cues only
+    for the local inspect path (core `normalize()` defaults and all v1–v4
+    benchmarks are unchanged):
+    - `nepglish_norm/water_context.py` resolves ambiguous Latin `pani` to
+      `पानी` in clear water contexts — `pani ko bottle`, `pani ko glass`,
+      `pani ko बोतल`, `pani khanu`, `pani paryo`, `tato pani` (token status
+      `Context-disambiguated (water cue)`). Bare `pani` / `pani cha` /
+      `ma pani` stay unresolved.
+    - `nepglish_norm/colloquial_context.py` adds explicit colloquial surface
+      and phrase cues: `tiye` → `थिएँ`; `ka` before a verb (`gayo`, `gaye`,
+      `cha`, `x`, ...) → `कहाँ` (otherwise core `का`); `mani` after an
+      account/location word (`khata mani`) → `मा नि`; and phrase `gai sakyo` /
+      `gayi sakyo` → `गइसक्यो` (merged token). Examples:
+      `mero account ko paisa ka gayo , maile transaction gareko tiye usko khata
+      mani ako xaina mero bata gai sakyo` →
+      `मेरो account को पैसा कहाँ गयो , मैले transaction गरेको थिएँ उसको खाता मा नि आएको छैन मेरो बाट गइसक्यो`.
+  - **Output 2 — Pure English:** pluggable translation layer
+    (`nepglish_norm/translate.py`) + fixed deterministic gloss fallback:
+    - **Primary (Natural English):** when `TRANSLATE_API_BASE` and
+      `TRANSLATE_API_KEY` are configured (optional `TRANSLATE_MODEL`, default
+      `deepseek-chat`; optional `TRANSLATE_TIMEOUT`, default 20s), Output 1 is
+      sent to an OpenAI-compatible `POST <base>/chat/completions` endpoint
+      (DeepSeek, OpenRouter, Gemini OpenAI-compatible, local Ollama via
+      `TRANSLATE_API_BASE=http://localhost:11434/v1` and any key). Fixed system
+      prompt: "Translate the following Nepali and English code-mixed text into
+      clear, natural English. Preserve technical English terms and proper nouns
+      accurately. Output only the English translation." API keys are never
+      logged/returned; any provider/network error falls back cleanly to gloss.
+    - **Fallback (Deterministic Gloss):** with no API configured (or on
+      failure), the fixed zero-LLM helper (`nepglish_norm/to_english.py`,
+      `to_english(text)`) maps Output 1 using a curated ~640-entry
+      Nepali→English lexicon, ~45 phrase entries, explicit suffix rules, and
+      deterministic clause reordering (time/currency/digit normalization,
+      time-subject and question fronting). `को` genitive reordering is
+      restricted strictly to safe adjacent noun pairs: substances/materials +
+      container/object flip to `Y of X` (`पानी को bottle` → `bottle of water`,
+      `दूध को गिलास` → `glass of milk`, `चिया को कप` → `cup of tea`), while
+      other safe noun pairs keep possessive (`account को balance` →
+      `account's balance`); genitives before verbs/unknowns/clauses stay a
+      literal `of` and never merge across verbs (`my account's money went
+      where`, never `account's went money's`). `पानी` always maps to `water`
+      (never `pani`). Existing English is preserved (including simple
+      inflections like `notes`/`meetings`); unknown words are kept verbatim and
+      reported, never guessed. The UI shows a subtle badge:
+      `Deterministic gloss mode — configure TRANSLATE_API_KEY for natural English`.
+    - The panel has its own **Copy** button, mode badge (`natural English ·
+      <model>` vs `deterministic gloss`), and unmapped/kept-as-is badge/tag.
+      Examples: `to_english("मेरो account को balance कति छ?").text` →
+      `"how much is my account's balance?"`; `to_english("पानी को bottle").text`
+      → `"bottle of water"`.
 - **Microphone input (button on the side of the input box):**
   - **Browser Mic (default, zero dependencies):** Web Speech API
     (`SpeechRecognition`/`webkitSpeechRecognition`) defaulting to `ne-NP`, with
@@ -187,21 +211,27 @@ no CDN, no Node/npm build step; the server binds localhost by default).
   Use `--fixture` to point at a copy for safe experimentation.
 - **Backend/API:** `nepglish_norm/ui_app.py` (FastAPI app factory
   `create_app`), `nepglish_norm/inspector.py` (read-only decision introspection
-  that reuses the core decision path plus the targeted water cue and attaches
+  that reuses the core decision path plus the UI cues and attaches
   `english_output`), `nepglish_norm/water_context.py` (targeted deterministic
-  `pani` water-context cues), `nepglish_norm/to_english.py` (deterministic
-  pure-English helper), `nepglish_norm/transcribe.py` (optional faster-whisper
-  wrapper/fallback), `nepglish_norm/real53_review.py` (load/atomic save
-  helpers), `scripts/ui_demo.py` (runner). Routes: `GET /`, `GET /api/health`,
-  `GET /api/options`, `POST /api/inspect`, `POST /api/transcribe`,
-  `GET /api/real53`, `PUT /api/real53/{row_id}`.
-- **Scope:** local single-user tool (no auth, no core logic changes; no changes
-  to `normalize()` defaults, `surface_lexicon_v4.json`, `pvd_v4.json`, or
-  v1–v4 benchmark reports; `speech_norm` only forwards an optional
-  `use_surface_lexicon` keyword to `normalize` and exposes its pure text
-  post-processing helper for the UI inspector). Tests:
+  `pani` water-context cues), `nepglish_norm/colloquial_context.py` (UI
+  colloquial surface/phrase cues), `nepglish_norm/translate.py` (pluggable
+  OpenAI-compatible natural translation + gloss fallback),
+  `nepglish_norm/to_english.py` (deterministic gloss helper),
+  `nepglish_norm/transcribe.py` (optional faster-whisper wrapper/fallback),
+  `nepglish_norm/real53_review.py` (load/atomic save helpers),
+  `scripts/ui_demo.py` (runner). Routes: `GET /`, `GET /api/health`,
+  `GET /api/options` (includes `translation` and `local_whisper` status),
+  `POST /api/inspect`, `POST /api/transcribe`, `GET /api/real53`,
+  `PUT /api/real53/{row_id}`.
+- **Scope:** local single-user tool (no auth; core normalization defaults, PVDs,
+  surface lexicon, and v1–v4 benchmark reports unchanged; `speech_norm` only
+  forwards an optional `use_surface_lexicon` keyword to `normalize` and exposes
+  its pure text post-processing helper for the UI inspector). No outbound
+  translation network call happens unless both `TRANSLATE_API_BASE` and
+  `TRANSLATE_API_KEY` are set. Tests:
   `tests/test_inspector.py`, `tests/test_water_context.py`,
-  `tests/test_to_english.py`, `tests/test_transcribe.py`,
+  `tests/test_colloquial_context.py`, `tests/test_to_english.py`,
+  `tests/test_translate.py`, `tests/test_transcribe.py`,
   `tests/test_real53_review.py`, `tests/test_ui_app.py`.
 
 ## 3. Pipeline
@@ -418,14 +448,15 @@ evaluation-only; raw files stay gitignored.
 
 ### 6.5 Quality gates (v4 + UI)
 
-- `python -m pytest` — **752 passed, 0 failed, 0 skipped/xfailed**.
-- Coverage: **97% statement+branch total**; `water_context` 100%,
-  `inspector` 99%, `to_english` 97%, `transcribe` 98%, `real53_review` 98%,
-  `ui_app` 100%, `surface_lexicon` 100%, `bigram_context` 97%, `cli` 95%,
-  `normalize` 92%, `phonetic_code` 100%, `preeti_convert` 100%,
-  `speech_norm` 100%, `tokenizer` 94%, `unicode_repair` 95%,
-  `variant_dictionary` 92%, `__init__`/`__main__` 100%.
-- `python -m mypy nepglish_norm scripts` — strict clean, 35 source files.
+- `python -m pytest` — **866 passed, 0 failed, 0 skipped/xfailed**.
+- Coverage: **97% statement+branch total**; `colloquial_context` 100%,
+  `water_context` 100%, `translate` 99%, `inspector` 99%, `to_english` 97%,
+  `transcribe` 98%, `real53_review` 98%, `ui_app` 100%,
+  `surface_lexicon` 100%, `bigram_context` 97%, `cli` 95%, `normalize` 92%,
+  `phonetic_code` 100%, `preeti_convert` 100%, `speech_norm` 100%,
+  `tokenizer` 94%, `unicode_repair` 95%, `variant_dictionary` 92%,
+  `__init__`/`__main__` 100%.
+- `python -m mypy nepglish_norm scripts` — strict clean, 37 source files.
 - `python -m ruff check .` — clean (E, F, W, I, B, UP; line length 100).
 - Clean git tree; v1/v2/v3 reports untouched, v4 report/fixtures/provenance
   committed; no changes to core `normalize()` defaults, `surface_lexicon_v4.json`,

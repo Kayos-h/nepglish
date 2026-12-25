@@ -67,6 +67,21 @@ def test_sentence_mappings(
     assert result.english_words == english
 
 
+def test_genitive_reorder_strict_adjacent_noun_pairs_only() -> None:
+    fixed = to_english("मेरो account को पैसा कहाँ गयो")
+    assert fixed.text == "my account's money went where"
+    assert "account's went money's" not in fixed.text
+    # A genitive followed by a verb is not a safe noun pair; never merge.
+    unsafe = to_english("पैसा को गयो")
+    assert unsafe.text == "money of went"
+    assert "money's" not in unsafe.text
+    assert to_english("account को balance").text == "account's balance"
+    assert to_english("पानी को bottle").text == "bottle of water"
+    assert to_english("पानी को bottle छ").text == "it is bottle of water"
+    assert to_english("पानी को दाम").text == "water of दाम"
+    assert to_english("पानी को दाम").unmapped == ("दाम",)
+
+
 def test_water_ko_container_reorder_and_possessive_rule() -> None:
     assert to_english("पानी").text == "water"
     assert to_english("पानी").unmapped == ()
@@ -78,9 +93,9 @@ def test_water_ko_container_reorder_and_possessive_rule() -> None:
     assert to_english("तेल को बोतल").text == "bottle of oil"
     assert to_english("account को balance").text == "account's balance"
     assert to_english("मेरो account को balance").text == "my account's balance"
-    # Non-container target keeps possessive rather than flipping.
+    # Unknown/non-noun target is not a safe adjacent noun pair: keep literal of.
     possessive = to_english("पानी को दाम")
-    assert possessive.text == "water's दाम"
+    assert possessive.text == "water of दाम"
     assert possessive.unmapped == ("दाम",)
     # Bare pani without water context stays safe/unmapped in the helper.
     bare = to_english("pani")
@@ -100,7 +115,8 @@ def test_water_ko_container_reorder_and_possessive_rule() -> None:
         ("रामको", "Ram's"),
         ("रामका", "Ram's"),
         ("रामकी", "Ram's"),
-        ("address को", "address'"),
+        ("address को", "address of"),
+        ("address को balance", "address' balance"),
         ("को", "of"),
         ("मेरो को", "my of"),
         ("मेरोमा", "मेरोमा"),

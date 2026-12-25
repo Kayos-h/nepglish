@@ -17,6 +17,7 @@ from typing import Any, Literal
 
 import nepglish_norm
 from nepglish_norm.bigram_context import BigramModel, load_bigram_model
+from nepglish_norm.colloquial_context import ColloquialCue, colloquial_cue
 from nepglish_norm.normalize import (
     CONFIDENCE_THRESHOLD,
     DEFAULT_PVD_PATH,
@@ -37,8 +38,8 @@ from nepglish_norm.phonetic_code import phonetic_code
 from nepglish_norm.preeti_convert import is_preeti, preeti_to_unicode
 from nepglish_norm.speech_norm import apply_speech_postprocessing, normalize_for_speech
 from nepglish_norm.surface_lexicon import SurfaceLexicon, load_surface_lexicon
-from nepglish_norm.to_english import to_english
 from nepglish_norm.tokenizer import Token, tokenize
+from nepglish_norm.translate import translate_text
 from nepglish_norm.unicode_repair import RepairEvent, repair_unicode
 from nepglish_norm.variant_dictionary import DEFAULT_SEED_PATH, VariantDictionary
 from nepglish_norm.water_context import water_context_reason
@@ -540,7 +541,7 @@ def _count_categories(entries: list[dict[str, Any]]) -> dict[str, int]:
     }
     for entry in entries:
         rule = str(entry["rule"])
-        if rule == "surface_lexicon":
+        if rule in {"surface_lexicon", "colloquial_surface", "colloquial_phrase"}:
             counts["resolved_surface"] += 1
         elif rule == "pvd":
             counts["resolved_pvd"] += 1
@@ -580,6 +581,38 @@ def _changed_token_indices(original: str, prepared: str, events: list[RepairEven
     return set(range(len(after_tokens))) - unchanged
 
 
+def _colloquial_entry(
+    token: Token,
+    index: int,
+    cue: ColloquialCue,
+    *,
+    input_text: str,
+    unicode_repaired: bool,
+    threshold: float,
+) -> dict[str, Any]:
+    """Build an inspection entry for a targeted colloquial surface/phrase cue."""
+    return {
+        "index": index,
+        "input": input_text,
+        "output": cue.output,
+        "script": token.script,
+        "category": "resolved",
+        "status": cue.status,
+        "rule": cue.rule,
+        "reason": cue.reason,
+        "changed": cue.output != input_text,
+        "chosen": cue.output,
+        "confidence": 1.0,
+        "phonetic_code": phonetic_code(token.text),
+        "candidates": [{"word": cue.output, "weight": 1.0}],
+        "surface_hit": True,
+        "candidate_source": "colloquial_surface",
+        "preeti": False,
+        "unicode_repaired": unicode_repaired,
+        "threshold": threshold,
+    }
+
+
 def inspect_text(
     text: str,
     *,
@@ -592,11 +625,13 @@ def inspect_text(
     """Normalize ``text`` and return output plus per-token provenance.
 
     ``output`` follows the public normalization function the library/CLI use,
-    with one targeted deterministic UI cue: ambiguous Latin ``pani`` is
-    resolved to ``पानी`` when a clear water-context signal is present (e.g.
-    ``pani ko bottle``/``pani khanu``/``pani paryo``); bare ``pani`` stays
-    unresolved, so core ``normalize()`` defaults and benchmarks are unchanged.
-    Per-token entries mirror the core decision path plus that cue.
+    with targeted deterministic UI cues layered on top: ambiguous Latin
+    ``pani`` resolves to ``पानी`` in clear water contexts, and explicit
+    colloquial surface/phrase cues resolve ``tiye``, verb-followed ``ka``,
+    location/account ``mani``, and ``gai/gayi sakyo``. Bare/unsignaled forms
+    keep core behavior, so core ``normalize()`` defaults and benchmarks are
+    unchanged. ``english_output`` goes through the pluggable translation layer
+    (OpenAI-compatible API when configured, fixed deterministic gloss fallback).
     """
     resolved_mode = _validate_mode(mode)
     if not (0.0 < confidence_threshold <= 1.0):
@@ -642,7 +677,28 @@ def inspect_text(
         for chunk in chunks:
             chunk_tokens = tokenize(chunk)
             cursor = 0
-            for local_index, token in enumerate(chunk_tokens):
+            local_index = 0
+            while local_index < len(chunk_tokens):
+                token = chunk_tokens[local_index]
+                colloquial = colloquial_cue(chunk_tokens, local_index)
+                if colloquial is not None:
+                    last_index = local_index + colloquial.consume - 1
+                    consumed_last = chunk_tokens[last_index]
+                    core_pieces.append(chunk[cursor : token.start])
+                    entry = _colloquial_entry(
+                        token,
+                        global_index,
+                        colloquial,
+                        input_text=chunk[token.start : consumed_last.end],
+                        unicode_repaired=global_index in changed_indices,
+                        threshold=ctx.confidence_threshold,
+                    )
+                    entries.append(entry)
+                    core_pieces.append(colloquial.output)
+                    cursor = consumed_last.end
+                    global_index += 1
+                    local_index += colloquial.consume
+                    continue
                 core_pieces.append(chunk[cursor : token.start])
                 cursor = token.end
                 prev_text = chunk_tokens[local_index - 1].text if local_index > 0 else None
@@ -663,6 +719,7 @@ def inspect_text(
                 entries.append(entry)
                 core_pieces.append(str(entry["output"]))
                 global_index += 1
+                local_index += 1
             core_pieces.append(chunk[cursor:])
     ui_core_text = "".join(core_pieces)
 
@@ -673,7 +730,12 @@ def inspect_text(
     else:
         ui_output = apply_speech_postprocessing(ui_core_text, mode="post_asr")
 
-    overridden_entries = [entry for entry in entries if entry["status"] == _WATER_CUE_STATUS]
+    overridden_entries = [
+        entry
+        for entry in entries
+        if entry["status"] == _WATER_CUE_STATUS
+        or entry["rule"] in {"colloquial_surface", "colloquial_phrase"}
+    ]
     unresolved_out = list(result.unresolved)
     for entry in overridden_entries:
         try:
@@ -681,6 +743,7 @@ def inspect_text(
         except ValueError:
             pass
     stats_out = dict(result.stats)
+    stats_out["tokens"] = len(entries)
     stats_out["replaced"] = sum(1 for entry in entries if entry["chosen"] is not None)
     stats_out["unresolved"] = len(unresolved_out)
 
@@ -697,14 +760,19 @@ def inspect_text(
                 "core_output with output."
             )
 
-    english = to_english(ui_output)
+    translation = translate_text(ui_output)
     english_output = {
-        "text": english.text,
-        "unmapped": list(english.unmapped),
-        "unmapped_count": english.unmapped_count,
-        "translated_words": english.translated_words,
-        "english_words": english.english_words,
-        "backend": "deterministic_lexicon_v1",
+        "text": translation.text,
+        "unmapped": list(translation.unmapped),
+        "unmapped_count": translation.unmapped_count,
+        "translated_words": translation.translated_words,
+        "english_words": translation.english_words,
+        "backend": translation.backend,
+        "mode": translation.mode,
+        "status": translation.status,
+        "model": translation.model,
+        "badge": translation.badge,
+        "reason": translation.reason,
     }
     return {
         "input": text,

@@ -38,6 +38,7 @@ from nepglish_norm.transcribe import (
     transcribe_audio,
     whisper_status,
 )
+from nepglish_norm.translate import translation_status
 
 UiMode = Literal["standard", "pre_tts", "post_asr"]
 UiPvdChoice = Literal["v4_default", "v4_no_surface", "seed_legacy", "corpus_v3_legacy"]
@@ -97,6 +98,7 @@ def create_app(*, real53_path: Path | None = None) -> FastAPI:
             "file": fixture_path.name,
         }
         payload["local_whisper"] = whisper_status()
+        payload["translation"] = translation_status()
         return payload
 
     @app.post("/api/inspect")

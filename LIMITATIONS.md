@@ -228,21 +228,31 @@ after pinned dependencies (`shuddha==0.1.1`) are installed.
   labels does not change their `assistant_drafted_pending_human_verification`
   provenance status, and will invalidate hard-coded v4 benchmark metrics until
   the fixture is re-benchmarked. Use `--fixture <copy>` for safe experiments.
-- **Output 2 — deterministic pure English is not general machine translation.**
-  `nepglish_norm/to_english.py` uses a curated ~640-entry lexicon, ~45 phrase
-  entries, explicit noun postposition suffix rules, and deterministic clause
-  reordering; it never calls an LLM and never guesses unknown words. Genitive
-  `X को Y` uses a deterministic contextual rule: substances/materials plus a
-  container/object flip to `Y of X` (`पानी को bottle` → `bottle of water`),
-  while persons/pronouns/accounts keep possessive (`account को balance` →
-  `account's balance`); non-container targets keep possessive and may leave
-  unknown target words flagged. It can still produce literal/awkward English
-  word order on complex sentences, lacks morphological/idiomatic coverage, and
-  preserves unknown tokens verbatim with a `kept as-is` badge. `पानी` always
-  maps to `water` (never `pani`); bare unresolved Latin `pani` is contextually
-  mapped to `water` only when water cues match, otherwise kept/flagged. It is
-  a deterministic preview/assistive mapping, not a benchmarked translation
-  system, and it never alters Output 1 or core normalization.
+- **Output 2 — pluggable natural translation + deterministic gloss fallback.**
+  - **Natural English (primary)** uses an OpenAI-compatible API only when both
+    `TRANSLATE_API_BASE` and `TRANSLATE_API_KEY` are configured (optional
+    `TRANSLATE_MODEL`, `TRANSLATE_TIMEOUT`). When configured, Output 1
+    (normalized Nepali + English) is sent to that external endpoint; response
+    quality, latency, cost, determinism, and data handling are properties of
+    the chosen provider/model, not of `nepglish_norm`. Any network/provider/
+    response error falls back cleanly to deterministic gloss with the fallback
+    badge and a reason. No outbound call occurs when the env vars are absent;
+    API keys are never logged/returned.
+  - **Deterministic gloss (fallback)** (`nepglish_norm/to_english.py`) uses a
+    curated ~640-entry lexicon, ~45 phrase entries, explicit suffix rules, and
+    deterministic clause reordering. `X को Y` reordering is restricted strictly
+    to safe, adjacent noun pairs: substances/materials + container/object flip
+    to `Y of X` (`पानी को bottle` → `bottle of water`), other safe noun pairs
+    keep possessive (`account को balance` → `account's balance`); genitives
+    before verbs, clauses, or unknown words remain a literal `of` and never
+    merge/reorder across verbs (`my account's money went where`, never
+    `account's went money's`). It can still produce literal/awkward English
+    word order on complex sentences, lacks full morphology/idioms, and keeps
+    unknown tokens verbatim with a `kept as-is` badge and the UI badge
+    `Deterministic gloss mode — configure TRANSLATE_API_KEY for natural English`.
+    `पानी` always maps to `water` (never `pani`); Latin `pani` is mapped to
+    `water` only in clear water cues, otherwise kept/flagged. It never alters
+    Output 1 or core normalization.
 - **Browser microphone (Web Speech API):** zero-dependency mode requires
   `SpeechRecognition`/`webkitSpeechRecognition` (Chrome/Edge recommended;
   availability differs by browser), microphone permission, and may use the
@@ -281,18 +291,27 @@ after pinned dependencies (`shuddha==0.1.1`) are installed.
   Output 1 intentionally differs from the bare core default only when the
   water cue applies; the UI token inspector marks it
   `Context-disambiguated (water cue)` and shows the cue reason.
+- **Colloquial surface/phrase cues (UI only):**
+  `nepglish_norm/colloquial_context.py` adds exact UI output overrides
+  `tiye` → `थिएँ`, verb-followed `ka` → `कहाँ` (other `ka` keeps core `का`),
+  location/account `mani` → `मा नि`, and phrase `gai sakyo`/`gayi sakyo` →
+  `गइसक्यो`. These are curated narrow rules for the listed contexts (not a
+  general grammar model); core `normalize()` and v1–v4 benchmarks remain
+  unchanged, so the UI Output 1 intentionally differs from bare core defaults
+  where these cues match.
 - Inspector token attribution mirrors the core decision path rather than
   changing it. Unicode repair can merge/split tokens (mojibake); affected
   tokens are attributed via token-sequence matching, and the exact repair
   events are always listed separately. In speech modes, token chips describe
   core token decisions while the final output panels show the speech-rewritten
-  text (`core_output` is shown when they differ); the water cue is applied to
-  the core token output before speech post-processing. `english_output` is
+  text (`core_output` is shown when they differ); UI cues are applied to the
+  core token output before speech post-processing. `english_output` is
   computed from the final Output 1 text (so speech rewriting applies to
-  Output 2 too).
+  Output 2 too); colloquial phrase entries merge two source tokens into one
+  inspector entry/token count.
 - HTML/CSS/JS live in a single package-data file (`ui_demo.html`) and are not
   measured by Python coverage; backend coverage is 97–100% for the new modules
-  (`water_context` 100%, `to_english` 97%, `transcribe` 98%, `inspector` 99%,
-  `ui_app` 100%).
+  (`colloquial_context` 100%, `water_context` 100%, `translate` 99%,
+  `to_english` 97%, `transcribe` 98%, `inspector` 99%, `ui_app` 100%).
 - FastAPI/uvicorn are optional `[ui]` dependencies; core library/CLI runtime
   still requires only `shuddha==0.1.1`.

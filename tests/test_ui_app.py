@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from nepglish_norm import ui_app
+from nepglish_norm import translate, ui_app
 from nepglish_norm.ui_app import create_app
 from scripts import ui_demo
 
@@ -54,7 +54,10 @@ def test_index_serves_self_contained_ui(client: TestClient) -> None:
         "Normalized Nepali + English",
         "Output 2",
         "Pure English",
-        "deterministic · no LLM",
+        "deterministic gloss",
+        "englishModeBadge",
+        "glossBadge",
+        "Deterministic gloss mode — configure TRANSLATE_API_KEY for natural English",
         "copyOutput1",
         "copyOutput2",
         "micButton",
@@ -109,6 +112,20 @@ def test_health_and_options(client: TestClient) -> None:
     assert whisper["status"] in {"available", "unavailable"}
     assert "initial_prompt" in whisper
     assert "Nepali-English code-mixed" in whisper["initial_prompt"]
+    assert payload["translation"] == {
+        "configured": False,
+        "mode": "gloss",
+        "backend": "deterministic_lexicon_v1",
+        "model": None,
+        "fallback_badge": (
+            "Deterministic gloss mode — configure TRANSLATE_API_KEY for natural English"
+        ),
+        "system_prompt": (
+            "Translate the following Nepali and English code-mixed text into clear, "
+            "natural English. Preserve technical English terms and proper nouns "
+            "accurately. Output only the English translation."
+        ),
+    }
 
 
 def test_inspect_route_standard_and_speech(client: TestClient) -> None:
@@ -139,6 +156,11 @@ def test_inspect_route_standard_and_speech(client: TestClient) -> None:
         "translated_words": 10,
         "english_words": 3,
         "backend": "deterministic_lexicon_v1",
+        "mode": "gloss",
+        "status": "gloss_no_config",
+        "model": None,
+        "badge": "Deterministic gloss mode — configure TRANSLATE_API_KEY for natural English",
+        "reason": None,
     }
     assert "bottle of water" in data["english_output"]["text"]
     assert "pani of bottle" not in data["english_output"]["text"]
@@ -407,6 +429,97 @@ def test_ui_demo_parser_and_main_without_starting_server(
     exit_code_default = ui_demo.main([])
     assert exit_code_default == 0
     assert captured["real53_path"] is None
+
+
+def test_inspect_route_colloquial_sentence_and_fixed_ko_reorder(client: TestClient) -> None:
+    text = (
+        "mero account ko paisa ka gayo , maile transaction gareko tiye "
+        "usko khata mani ako xaina mero bata gai sakyo"
+    )
+    response = client.post("/api/inspect", json={"text": text})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["output"] == (
+        "मेरो account को पैसा कहाँ गयो , मैले transaction गरेको थिएँ "
+        "उसको खाता मा नि आएको छैन मेरो बाट गइसक्यो"
+    )
+    assert "कहाँ गयो" in data["output"]
+    assert "गरेको थिएँ" in data["output"]
+    assert "खाता मा नि" in data["output"]
+    assert "गइसक्यो" in data["output"]
+    assert data["unresolved"] == []
+    english = data["english_output"]
+    assert "account's went money's" not in english["text"]
+    assert "my account's money" in english["text"]
+    assert english["mode"] == "gloss"
+    assert english["status"] == "gloss_no_config"
+    assert english["badge"] == (
+        "Deterministic gloss mode — configure TRANSLATE_API_KEY for natural English"
+    )
+
+
+def test_inspect_route_uses_natural_translation_when_api_configured(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TRANSLATE_API_BASE", "https://api.example.test/v1")
+    monkeypatch.setenv("TRANSLATE_API_KEY", "test-secret")
+    monkeypatch.setenv("TRANSLATE_MODEL", "test-model")
+    captured: dict[str, object] = {}
+
+    class FakeResponse:
+        def read(self) -> bytes:
+            return json.dumps(
+                {
+                    "choices": [
+                        {
+                            "message": {
+                                "content": (
+                                    "Bhai, what did you say? How much is my account "
+                                    "balance? Bottle of water."
+                                )
+                            }
+                        }
+                    ]
+                }
+            ).encode("utf-8")
+
+        def __enter__(self) -> FakeResponse:
+            return self
+
+        def __exit__(self, *_exc: object) -> bool:
+            return False
+
+    def fake_urlopen(request: object, timeout: float) -> FakeResponse:
+        captured["url"] = getattr(request, "full_url", None)
+        captured["timeout"] = timeout
+        captured["payload"] = json.loads(request.data.decode("utf-8"))
+        return FakeResponse()
+
+    monkeypatch.setattr(translate, "urlopen", fake_urlopen)
+    text = "bhai k bhane chai? mero account ko balance kati cha. pani ko bottle"
+    response = client.post("/api/inspect", json={"text": text})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["output"] == (
+        "भाइ के भने चाहिँ? मेरो account को balance कति छ. पानी को bottle"
+    )
+    english = data["english_output"]
+    assert english["text"] == (
+        "Bhai, what did you say? How much is my account balance? Bottle of water."
+    )
+    assert english["mode"] == "natural"
+    assert english["backend"] == "openai_compatible"
+    assert english["status"] == "ok"
+    assert english["model"] == "test-model"
+    assert english["badge"] is None
+    assert english["reason"] is None
+    assert english["unmapped"] == []
+    assert captured["url"] == "https://api.example.test/v1/chat/completions"
+    payload = captured["payload"]
+    assert isinstance(payload, dict)
+    assert payload["model"] == "test-model"
+    assert payload["messages"][0]["content"] == translate.TRANSLATION_SYSTEM_PROMPT
+    assert payload["messages"][1]["content"] == data["output"]
 
 
 def test_transcribe_route_fallback_when_whisper_unavailable(
