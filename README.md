@@ -94,7 +94,7 @@ traceback. Passing an explicit `pvd=` disables the surface lexicon unless
 ### 2.1 Local Web UI (FastAPI + HTML/JS)
 
 A lightweight local playground for interactively testing v0.4.0 is included;
-it does **not** change core normalization logic or any benchmark report:
+it does **not** change core normalization logic, PVDs, or any benchmark report:
 
 ```bash
 pip install -e ".[ui]"     # FastAPI 0.136.3 + uvicorn 0.49.0 (already installed in dev env)
@@ -105,14 +105,56 @@ python scripts/ui_demo.py  # serves http://127.0.0.1:8000
 The page is a self-contained HTML/CSS/JS file (`nepglish_norm/data/ui_demo.html`,
 no CDN, no Node/npm build step; the server binds localhost by default).
 
-- **Playground:** input box with quick presets (Mixed chat, English-heavy,
-  Preeti, Broken Unicode / ZWJ, Speech `10:30` / `₹250` / emoji), live output
-  with Copy, and controls matching the real API: mode Standard /
-  `--speech-mode pre_tts` / `--speech-mode post_asr`; PVD/lexicon selector
-  (`v4 default` with surface_lexicon, `v4 without surface_lexicon`,
-  `seed legacy`, `corpus v3 legacy`); confidence threshold slider 0.50–0.90
-  (default 0.70); opt-in `corpus_context` and curated context toggles (both
-  off by default).
+- **Playground & dual outputs:** input box with quick presets (Mixed chat,
+  English-heavy, Preeti, Broken Unicode / ZWJ, Speech `10:30` / `₹250` / emoji)
+  and controls matching the real API: mode Standard / `--speech-mode pre_tts` /
+  `--speech-mode post_asr`; PVD/lexicon selector (`v4 default` with
+  surface_lexicon, `v4 without surface_lexicon`, `seed legacy`,
+  `corpus v3 legacy`); confidence threshold slider 0.50–0.90 (default 0.70);
+  opt-in `corpus_context` and curated context toggles (both off by default).
+  - **Output 1 — Normalized Nepali + English:** the existing `nepglish_norm`
+    output (Devanagari + guarded English, contractions/punctuation preserved),
+    with its own **Copy** button.
+  - **Output 2 — Pure English (Deterministic):** a new zero-LLM helper
+    (`nepglish_norm/to_english.py`, `to_english(text)`) maps the normalized
+    text with a curated ~640-entry Nepali→English lexicon, common multi-word
+    phrase table, explicit postposition suffix rules, and deterministic SOV→SVO
+    clause reordering (copula/finite-verb movement, question-word fronting,
+    genitive merging, time/currency/digit normalization). Existing English is
+    preserved (including simple inflections like `notes`/`meetings`); unknown
+    words are kept verbatim and reported, never guessed. The panel has its own
+    **Copy** button and a subtle badge/tag (`N kept as-is` + word chips, or
+    `0 unmapped · all mapped`). Same input always produces the same output.
+    Example: `to_english("मेरो account को balance कति छ?").text` →
+    `"how much is my account's balance?"`; `to_english("मेरो नाम राम हो").text`
+    → `"my name is Ram"`.
+- **Microphone input (button on the side of the input box):**
+  - **Browser Mic (default, zero dependencies):** Web Speech API
+    (`SpeechRecognition`/`webkitSpeechRecognition`) defaulting to `ne-NP`, with
+    selector for `ne-NP`, `en-IN`, `en-US`. Continuous + interim streaming
+    updates the input live while speaking and shows the active mic mode/state
+    (`Web Speech` badge + status line). When speech ends the transcript is
+    automatically routed through `nepglish_norm` in `post_asr` mode and both
+    Output 1 and Output 2 refresh. Permission/network/browser errors are shown
+    inline without breaking the page. Note: Browser Web Speech may use the
+    browser vendor's speech service (Chrome/Edge recommended); it is not an
+    offline model.
+  - **Optional Local Whisper mode (`/api/transcribe`):** a **Local Whisper**
+    toggle (MediaRecorder WebM/WAV upload). It is enabled only when
+    `faster-whisper` is installed on the backend
+    (`pip install faster-whisper`, optional; not installed in the default
+    env). The backend (`nepglish_norm/transcribe.py`) loads a multilingual
+    faster-whisper model (default `small`; override with
+    `NEPGLISH_WHISPER_MODEL=medium`, `NEPGLISH_WHISPER_DEVICE`,
+    `NEPGLISH_WHISPER_COMPUTE_TYPE`), translates with `language="ne"`,
+    `temperature=0.0`, `beam_size=5`, and a Nepali/English code-switching
+    initial prompt. If `faster-whisper` is missing, `GET /api/options` and
+    `POST /api/transcribe` return a clear JSON payload
+    (`{"available": false, "status": "unavailable", "backend": "faster-whisper",
+    "reason": "...", "text": null}`) with HTTP 200; the UI disables the toggle
+    and stays on Browser Web Speech without crashing. Recorded audio is
+    transcribed, then automatically passed through `post_asr` to produce both
+    outputs. Default max upload: 25 MB; invalid/empty audio returns 400/413.
 - **Token inspector:** color-coded per-token chips show what happened to every
   token — Resolved (surface lexicon / PVD), Context-disambiguated (curated /
   corpus), Preserved English, Unresolved (below threshold vs PVD miss),
@@ -129,14 +171,19 @@ no CDN, no Node/npm build step; the server binds localhost by default).
   Use `--fixture` to point at a copy for safe experimentation.
 - **Backend/API:** `nepglish_norm/ui_app.py` (FastAPI app factory
   `create_app`), `nepglish_norm/inspector.py` (read-only decision introspection
-  that reuses the exact core decision path), `nepglish_norm/real53_review.py`
-  (load/atomic save helpers), `scripts/ui_demo.py` (runner). Routes:
-  `GET /`, `GET /api/health`, `GET /api/options`, `POST /api/inspect`,
+  that reuses the exact core decision path and attaches `english_output`),
+  `nepglish_norm/to_english.py` (deterministic pure-English helper),
+  `nepglish_norm/transcribe.py` (optional faster-whisper wrapper/fallback),
+  `nepglish_norm/real53_review.py` (load/atomic save helpers),
+  `scripts/ui_demo.py` (runner). Routes: `GET /`, `GET /api/health`,
+  `GET /api/options`, `POST /api/inspect`, `POST /api/transcribe`,
   `GET /api/real53`, `PUT /api/real53/{row_id}`.
-- **Scope:** local single-user tool (no auth, no external network calls, no
-  core logic changes; `speech_norm` only forwards an optional
+- **Scope:** local single-user tool (no auth, no core logic changes; no changes
+  to `normalize()` defaults, `surface_lexicon_v4.json`, `pvd_v4.json`, or
+  v1–v4 benchmark reports; `speech_norm` only forwards an optional
   `use_surface_lexicon` keyword to `normalize`). Tests:
-  `tests/test_inspector.py`, `tests/test_real53_review.py`,
+  `tests/test_inspector.py`, `tests/test_to_english.py`,
+  `tests/test_transcribe.py`, `tests/test_real53_review.py`,
   `tests/test_ui_app.py`.
 
 ## 3. Pipeline
@@ -353,16 +400,17 @@ evaluation-only; raw files stay gitignored.
 
 ### 6.5 Quality gates (v4 + UI)
 
-- `python -m pytest` — **630 passed, 0 failed, 0 skipped/xfailed**.
-- Coverage: **96% statement+branch total**; `inspector` 99%, `real53_review`
-  98%, `ui_app` 100%, `surface_lexicon` 100%, `bigram_context` 97%, `cli` 95%,
-  `normalize` 92%, `phonetic_code` 100%, `preeti_convert` 100%,
-  `speech_norm` 100%, `tokenizer` 94%, `unicode_repair` 95%,
-  `variant_dictionary` 92%, `__init__`/`__main__` 100%.
-- `python -m mypy nepglish_norm scripts` — strict clean, 32 source files.
+- `python -m pytest` — **719 passed, 0 failed, 0 skipped/xfailed**.
+- Coverage: **96% statement+branch total**; `inspector` 99%, `to_english` 97%,
+  `transcribe` 98%, `real53_review` 98%, `ui_app` 100%, `surface_lexicon` 100%,
+  `bigram_context` 97%, `cli` 95%, `normalize` 92%, `phonetic_code` 100%,
+  `preeti_convert` 100%, `speech_norm` 100%, `tokenizer` 94%,
+  `unicode_repair` 95%, `variant_dictionary` 92%, `__init__`/`__main__` 100%.
+- `python -m mypy nepglish_norm scripts` — strict clean, 34 source files.
 - `python -m ruff check .` — clean (E, F, W, I, B, UP; line length 100).
 - Clean git tree; v1/v2/v3 reports untouched, v4 report/fixtures/provenance
-  committed.
+  committed; no changes to core `normalize()` defaults, `surface_lexicon_v4.json`,
+  or `pvd_v4.json`.
 
 ## 7. Known limitations (summary of LIMITATIONS.md)
 
@@ -418,4 +466,7 @@ Full list with examples: [LIMITATIONS.md](LIMITATIONS.md).
   `benchmarks/speech_v3.json`, `benchmarks/speech_v4.json`.
 - **Dev/test tooling pinned:** `pytest==9.0.3`, `pytest-benchmark==5.3.1`,
   `pytest-cov==7.1.0`, `mypy==2.5.0`, `ruff==0.17.8`, `httpx==0.28.1` (dev);
-  `fastapi==0.136.3`, `uvicorn==0.49.0` (`ui` extra); NepaliKit omitted (D4).
+  `fastapi==0.136.3`, `uvicorn==0.49.0` (`ui` extra); optional Local Whisper
+  uses `faster-whisper` only when installed separately (not a required or
+  pinned dependency; model weights are downloaded/cached by faster-whisper on
+  first use, not committed); NepaliKit omitted (D4).

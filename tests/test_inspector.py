@@ -78,6 +78,14 @@ def test_default_inspection_matches_normalize_and_describes_tokens() -> None:
     assert result["speech_transformed"] is False
     assert result["notes"] == []
     assert result["unresolved"] == ["pani"]
+    assert result["english_output"] == {
+        "text": "what did brother say? how much is my account's balance. pani of bottle",
+        "unmapped": ["pani"],
+        "unmapped_count": 1,
+        "translated_words": 9,
+        "english_words": 3,
+        "backend": "deterministic_lexicon_v1",
+    }
     assert result["stats"]["tokens"] == len(result["tokens"])
     counts = result["counts"]
     assert counts == {
@@ -323,6 +331,10 @@ def test_speech_modes_match_speech_api_and_keep_core_output() -> None:
     assert len(pre["notes"]) == 2
     assert any("Final speech output differs" in note for note in pre["notes"])
     assert pre["mode"] == "pre_tts"
+    assert pre["english_output"]["text"] == (
+        "meeting is today 10:30, my balance is rupees 250"
+    )
+    assert pre["english_output"]["unmapped"] == []
 
     post = inspect_text("mero naam , ram ho .", mode="post_asr")
     assert post["output"] == post_asr_normalize("mero naam , ram ho .").text

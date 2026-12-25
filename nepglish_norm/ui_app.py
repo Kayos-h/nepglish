@@ -20,7 +20,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
@@ -32,6 +32,11 @@ from nepglish_norm.real53_review import (
     load_real53_rows,
     metadata_path_for,
     save_real53_label,
+)
+from nepglish_norm.transcribe import (
+    MAX_AUDIO_BYTES,
+    transcribe_audio,
+    whisper_status,
 )
 
 UiMode = Literal["standard", "pre_tts", "post_asr"]
@@ -91,6 +96,7 @@ def create_app(*, real53_path: Path | None = None) -> FastAPI:
             "metadata_available": metadata_path_for(fixture_path).exists(),
             "file": fixture_path.name,
         }
+        payload["local_whisper"] = whisper_status()
         return payload
 
     @app.post("/api/inspect")
@@ -106,6 +112,33 @@ def create_app(*, real53_path: Path | None = None) -> FastAPI:
                 corpus_context=request.corpus_context,
             )
         except (ValueError, FileNotFoundError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/transcribe")
+    async def transcribe(request: Request) -> dict[str, Any]:
+        """Transcribe recorded audio with optional local faster-whisper.
+
+        If faster-whisper is not installed, returns HTTP 200 with a clear
+        ``available: false`` JSON status so the UI can gracefully keep Browser
+        Web Speech mode active. When available, reads raw audio bytes
+        (WebM/Opus or WAV) up to ``MAX_AUDIO_BYTES``.
+        """
+        status = whisper_status()
+        if not status["available"]:
+            return status
+        audio = await request.body()
+        if len(audio) > MAX_AUDIO_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail=f"audio upload exceeds {MAX_AUDIO_BYTES} bytes",
+            )
+        if not audio:
+            raise HTTPException(status_code=400, detail="empty audio body")
+        try:
+            return transcribe_audio(
+                audio, content_type=request.headers.get("content-type")
+            )
+        except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.get("/api/real53")

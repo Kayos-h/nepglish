@@ -37,6 +37,7 @@ from nepglish_norm.phonetic_code import phonetic_code
 from nepglish_norm.preeti_convert import is_preeti, preeti_to_unicode
 from nepglish_norm.speech_norm import normalize_for_speech
 from nepglish_norm.surface_lexicon import SurfaceLexicon, load_surface_lexicon
+from nepglish_norm.to_english import to_english
 from nepglish_norm.tokenizer import Token, tokenize
 from nepglish_norm.unicode_repair import RepairEvent, repair_unicode
 from nepglish_norm.variant_dictionary import DEFAULT_SEED_PATH, VariantDictionary
@@ -652,11 +653,21 @@ def inspect_text(
                 "core_output with output."
             )
 
+    english = to_english(result.text)
+    english_output = {
+        "text": english.text,
+        "unmapped": list(english.unmapped),
+        "unmapped_count": english.unmapped_count,
+        "translated_words": english.translated_words,
+        "english_words": english.english_words,
+        "backend": "deterministic_lexicon_v1",
+    }
     return {
         "input": text,
         "prepared_text": prepared,
         "core_output": core_result.text,
         "output": result.text,
+        "english_output": english_output,
         "mode": resolved_mode,
         "engine": {
             "choice": selection.choice,

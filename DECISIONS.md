@@ -1274,3 +1274,103 @@ are referenced from code comments and docstrings.
   not covered by pytest coverage instrumentation, only backend Python is;
   fixture edits invalidate hard-coded v4 benchmark fixture metrics until
   labels are re-benchmarked.
+
+### D37 — Dual outputs (deterministic pure English), mic input, and optional Local Whisper
+
+- **Scope guard:** additive UI/helper work only. `normalize()` defaults,
+  `nepglish_norm/data/surface_lexicon_v4.json`, `pvd_v4.json`, the synthetic
+  seed PVD, and all v1–v4 benchmark reports were left untouched; no new corpus
+  or benchmark data was downloaded.
+- **Output 1 / Output 2:** `inspector.inspect_text` keeps returning `output`
+  (normalized Devanagari + guarded English) and now also returns
+  `english_output` from the new helper `nepglish_norm/to_english.py`
+  (`to_english(text) -> EnglishTranslation(text, unmapped, unmapped_count,
+  translated_words, english_words)`). Both panels in the UI have separate Copy
+  buttons; Output 2 shows a badge with `N kept as-is` plus chips of unique
+  unmapped words (or `0 unmapped · all mapped`) and a small mapped/English-kept
+  metadata line.
+- **Deterministic mapping design (`to_english.py`, no LLM/no network/no
+  randomness):**
+  - Curated lexicon of ~638 Nepali→English entries (pronouns, copulas, finite
+    verbs, question words, genitive/postpositions, nouns, adjectives, numbers,
+    greetings, time words) with coarse POS tags.
+  - ~45 common multi-word phrases (e.g. `मेरो नाम`→`my name`,
+    `मेरो खाताको ब्यालेन्स`→`my account balance`, `मलाई मन पर्छ`→`I like`,
+    `भाइ के भने चाहिँ`→`what did brother say`, `ठीक छ`→`is okay` with
+    `copula_phrase`).
+  - Explicit postposition suffix rules for known noun stems (`मा`→`in stem`,
+    `बाट`→`from stem`, `लाई`→`to stem`, `सँग`/`सित`→`with stem`,
+    `को/का/की`→`stem's`); exact words win over suffixes, non-noun stems are
+    rejected, so no blind guessing.
+  - Deterministic clause reordering: genitive particles merge onto preceding
+    mergeable noun/English chunks; question words immediately before a copula
+    front to `question + copula + subject` (`मेरो account को balance कति छ?`
+    → `how much is my account's balance?`); copula/verb at clause end moves
+    before the final predicate chunk (`मेरो नाम राम हो` → `my name is Ram`,
+    `म खाना खान्छु` → `I eat food`); standalone predicate+copula gains `it`
+    (`राम्रो छ` → `it is good`); time patterns (`10:30`, `१० बजे ३० मिनेट` →
+    `10:30`, `१० बजे`→`10:00`, `३० मिनेट`→`30 minutes`) merge; currency symbols
+    (`₹/$/€/£`) map to words and predicate currency+number reorders
+    (`मेरो balance ₹250 छ` → `my balance is rupees 250`); Devanagari digits
+    become ASCII; `।` becomes `.`; `₹` inside a clause is handled rather than
+    splitting the clause.
+  - Existing English is preserved untouched. The v4 guard is exact-token, so
+    a small safe inflection check (`notes`, `meetings`, `boxes`, `stories`,
+    `making`, `played`, `liked`, `tried`, `quickly`, `faster`, `longest`)
+    counts obvious English inflections as preserved English instead of
+    unmapped; unresolved Romanized Nepali/unknown Latin (`pani`, `ma`) and
+    unknown Devanagari are kept verbatim and flagged in `unmapped` (unique,
+    first-seen order) with occurrence count.
+  - Explicitly a deterministic preview/assistive mapper, not general machine
+    translation; unknown words never guessed.
+- **Microphone input UI:**
+  - Mic button sits on the side of the input textarea; active mic mode badge
+    (`Web Speech` / `Local Whisper`) and status line are always visible.
+  - Browser Web Speech API is the default zero-dependency path; defaults to
+    `ne-NP` with a selector for `ne-NP`/`en-IN`/`en-US`; `continuous=true`,
+    `interimResults=true`; live interim/final transcripts update the input
+    textarea while speaking; on speech end (or stop) the input is routed
+    through `post_asr` automatically and both outputs refresh. Permission,
+    missing API, no-speech, network, and language errors are reported inline
+    without crashing. Web Speech may use the browser vendor's speech service
+    (not an offline model).
+  - **Optional Local Whisper:** `POST /api/transcribe` accepts raw recorded
+    audio bytes (WebM/Opus from MediaRecorder or WAV; Content-Type used as a
+    temp suffix hint; max 25 MB) — no multipart dependency. The UI enables the
+    Local Whisper toggle only when `GET /api/options` reports
+    `local_whisper.available=true`; otherwise the toggle is disabled, the
+    status reads `unavailable — faster-whisper not installed`, and the UI
+    stays on Browser Web Speech. When enabled, MediaRecorder records, uploads
+    the blob, and the returned transcript is passed through `post_asr` to both
+    outputs. Clear JSON statuses: HTTP 200 `available:false,status:"unavailable"`
+    when the package is absent (also for empty uploads, before body decode),
+    HTTP 400 for empty/invalid audio, 413 for over-limit audio, HTTP 200
+    `status:"ok"` with text/language/probability/duration on success, or
+    HTTP 200 `status:"error"` with reason if model loading/decoding fails.
+  - Backend wrapper `nepglish_norm/transcribe.py`: checks
+    `importlib.util.find_spec("faster_whisper")` only (never hard imports);
+    model default `small` (multilingual), env overrides
+    `NEPGLISH_WHISPER_MODEL` / `NEPGLISH_WHISPER_DEVICE` /
+    `NEPGLISH_WHISPER_COMPUTE_TYPE`; `language="ne"`, `beam_size=5`,
+    `temperature=0.0`, `condition_on_previous_text=False`, `vad_filter=True`,
+    and a fixed Nepali/English code-mixed initial prompt; simple in-memory
+    model cache; temp audio files deleted in `finally`; runtime exceptions
+    caught as `Exception` (no bare except) and returned as status payloads.
+  - No `faster-whisper` install was added to required or `[ui]` deps; it is
+    strictly opportunistic when the user installs it separately (README notes
+    this; model weights are fetched/cached by faster-whisper on first use and
+    never committed).
+- **Hygiene/tests:** new `tests/test_to_english.py` (deterministic
+  mappings/phrase/time/currency/suffix/reorder/fallback/English inflection),
+  `tests/test_transcribe.py` (availability, status, env overrides, audio
+  suffix, unavailable fallback, fake faster-whisper success/cache/cleanup,
+  import failure/missing class, model/decode errors), updated
+  `tests/test_inspector.py` (english_output exact assertions), updated
+  `tests/test_ui_app.py` (new HTML strings, options local_whisper, dual output
+  route, `/api/transcribe` fallback + available branches). Browser E2E
+  (Playwright + Chrome) verified dual outputs/Copy/unmapped badge, Web Speech
+  fake interim+final → live input → post_asr → both outputs, language switch,
+  disabled Local Whisper state, and mocked Local Whisper toggle/MediaRecorder/
+  `/api/transcribe` flow. Gates: 719 passed, 96% total coverage
+  (`to_english` 97%, `transcribe` 98%, `inspector` 99%, `ui_app` 100%),
+  mypy strict clean 34 files, ruff clean.

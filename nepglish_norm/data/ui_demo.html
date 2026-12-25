@@ -141,6 +141,40 @@
   #inputText:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79, 70, 229, .12); background: #fff; }
   .input-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; gap: 10px; }
   .hint { font-size: 12px; color: var(--muted); }
+  .input-row { display: flex; gap: 10px; align-items: stretch; }
+  .input-row #inputText { flex: 1; min-width: 0; }
+  .mic-side { display: flex; flex-direction: column; align-items: center; gap: 7px; width: 104px; flex: 0 0 104px; }
+  .mic-button {
+    width: 100%; min-height: 96px; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 6px; border-radius: 12px; border: 1px solid var(--line-strong);
+    background: #fff; color: var(--gray); font-weight: 700; font-size: 12px; position: relative;
+    transition: background .15s, border-color .15s, color .15s, box-shadow .15s;
+  }
+  .mic-button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .mic-button:disabled { opacity: .45; cursor: not-allowed; }
+  .mic-button .mic-icon { width: 25px; height: 25px; display: block; }
+  .mic-button .mic-pulse {
+    display: none; position: absolute; top: 8px; right: 8px; width: 8px; height: 8px;
+    border-radius: 50%; background: currentColor;
+  }
+  .mic-button.listening { background: var(--red-bg); border-color: var(--red-line); color: var(--red); box-shadow: 0 0 0 4px rgba(185, 28, 28, .09); }
+  .mic-button.listening .mic-pulse { display: block; animation: mic-pulse 1s infinite; }
+  @keyframes mic-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .3; transform: scale(1.45); } }
+  .mic-mode-badge {
+    font-size: 10.5px; font-weight: 700; text-align: center; border-radius: 999px; padding: 2px 7px;
+    border: 1px solid var(--line); background: var(--gray-bg); color: var(--gray); line-height: 1.35; white-space: nowrap;
+  }
+  .mic-mode-badge.whisper { background: var(--teal-bg); border-color: var(--teal-line); color: var(--teal); }
+  .voice-bar {
+    display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap;
+    margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line);
+  }
+  .voice-field { display: flex; flex-direction: column; gap: 3px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--gray); }
+  .voice-field select { min-width: 150px; text-transform: none; letter-spacing: 0; font-weight: 500; }
+  .voice-switch { flex: 0 1 270px; align-items: flex-start; }
+  .mic-status { font-size: 12px; color: var(--muted); flex: 1 1 190px; min-width: 170px; padding-top: 18px; line-height: 1.4; }
+  .mic-status.listening { color: var(--red); font-weight: 600; }
+  .mic-status.error { color: var(--red); font-weight: 600; }
 
   /* Controls */
   .control-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
@@ -175,13 +209,40 @@
 
   /* Output */
   .output-card { border-top: 3px solid var(--accent); }
+  .dual-output { display: flex; flex-direction: column; gap: 11px; }
+  .output-panel { border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px; background: #fbfbfe; }
+  .output-panel.output-2 { border-color: #c7d2fe; background: #f8f9ff; }
+  .output-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+  .output-title { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; min-width: 0; }
+  .output-kicker {
+    font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 2px 7px;
+  }
+  .output-title h3 { margin: 0; font-size: 13px; }
+  .det-badge {
+    font-size: 10px; font-weight: 600; color: var(--teal); background: var(--teal-bg);
+    border: 1px solid var(--teal-line); border-radius: 999px; padding: 1px 6px; margin-left: 4px;
+  }
   .output-text {
-    min-height: 76px; border-radius: 11px; background: #fbfbfe; border: 1px solid var(--line);
-    padding: 14px 15px; font-family: var(--deva); font-size: 20px; line-height: 1.6;
+    min-height: 48px; border-radius: 8px; background: transparent; border: 0;
+    padding: 3px 1px; font-family: var(--deva); font-size: 19px; line-height: 1.6;
     white-space: pre-wrap; overflow-wrap: anywhere;
   }
-  .output-text.empty { color: var(--muted); font-size: 15px; }
-  .run-context { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .output-text.empty { color: var(--muted); font-size: 14px; }
+  .output-english { font-family: var(--sans); font-size: 17px; }
+  .unmapped-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+  .unmapped-badge {
+    font-size: 11px; font-weight: 600; border-radius: 999px; padding: 2px 8px;
+    border: 1px solid var(--line); background: #fff; color: var(--muted);
+  }
+  .unmapped-badge.has-unmapped { color: var(--amber); background: var(--amber-bg); border-color: var(--amber-line); }
+  .unmapped-badge.clean { color: var(--green); background: var(--green-bg); border-color: var(--green-line); }
+  .unmapped-word {
+    font-family: var(--deva); font-size: 11.5px; border: 1px dashed var(--amber-line); background: #fff;
+    color: var(--amber); border-radius: 6px; padding: 1px 6px; display: inline-block; margin: 1px 3px 1px 0;
+  }
+  .unmapped-meta { font-size: 11px; color: var(--muted); margin-left: auto; }
+  .run-context { font-size: 12px; color: var(--muted); margin-top: 8px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .chip {
     display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px;
@@ -353,6 +414,12 @@
     .topbar { padding: 10px 14px; }
     .control-grid { grid-template-columns: 1fr; }
   }
+  @media (max-width: 560px) {
+    .input-row { flex-direction: column; }
+    .mic-side { width: 100%; flex-basis: auto; flex-direction: row; justify-content: stretch; }
+    .mic-button { min-height: 52px; flex-direction: row; flex: 1; }
+    .mic-mode-badge { align-self: center; }
+  }
 </style>
 </head>
 <body>
@@ -382,9 +449,39 @@
             <span class="muted small" id="charCount">0 chars</span>
           </div>
           <div class="presets" id="presets"></div>
-          <textarea id="inputText" spellcheck="false" placeholder="Type or paste NepGlish text..."></textarea>
+          <div class="input-row">
+            <textarea id="inputText" spellcheck="false" placeholder="Type or paste NepGlish text..."></textarea>
+            <div class="mic-side">
+              <button class="mic-button" type="button" id="micButton" aria-pressed="false" title="Start microphone input">
+                <svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="2" width="6" height="12" rx="3"></rect>
+                  <path d="M5 10a7 7 0 0 0 14 0"></path>
+                  <path d="M12 17v5"></path>
+                  <path d="M8 22h8"></path>
+                </svg>
+                <span id="micButtonLabel">Start mic</span>
+                <span class="mic-pulse" aria-hidden="true"></span>
+              </button>
+              <div class="mic-mode-badge" id="micModeBadge" title="Active microphone mode">Web Speech</div>
+            </div>
+          </div>
+          <div class="voice-bar">
+            <label class="voice-field" for="speechLang">Speech language
+              <select id="speechLang" title="Language for Browser Web Speech recognition">
+                <option value="ne-NP" selected>ne-NP (Nepali)</option>
+                <option value="en-IN">en-IN (English India)</option>
+                <option value="en-US">en-US (English US)</option>
+              </select>
+            </label>
+            <label class="switch voice-switch" id="localWhisperSwitch" title="Record audio with MediaRecorder and transcribe locally via faster-whisper (only if installed)">
+              <input type="checkbox" id="localWhisperToggle" disabled>
+              <span class="slider"></span>
+              <span class="switch-label">Local Whisper <small id="whisperStatus">checking availability…</small></span>
+            </label>
+            <span class="mic-status" id="micStatus">Mic off · Browser Web Speech · ne-NP</span>
+          </div>
           <div class="input-foot">
-            <span class="hint">Live output · Ctrl+Enter to run now</span>
+            <span class="hint">Live output · Ctrl+Enter to run now · Mic transcribes then runs <code>post_asr</code></span>
             <button class="btn ghost small" type="button" id="clearInput">Clear</button>
           </div>
         </section>
@@ -441,13 +538,36 @@
       <div class="col">
         <section class="card output-card">
           <div class="card-head">
-            <h2>Normalized output</h2>
-            <div>
-              <span class="muted small" id="liveStatus">ready</span>
-              <button class="btn small" type="button" id="copyOutput" style="margin-left:6px">Copy</button>
+            <h2>Outputs</h2>
+            <span class="muted small" id="liveStatus">ready</span>
+          </div>
+          <div class="dual-output">
+            <div class="output-panel output-1">
+              <div class="output-head">
+                <div class="output-title">
+                  <span class="output-kicker">Output 1</span>
+                  <h3>Normalized Nepali + English</h3>
+                </div>
+                <button class="btn small" type="button" id="copyOutput1" title="Copy Output 1">Copy</button>
+              </div>
+              <div id="outputText" class="output-text empty">Output appears here…</div>
+            </div>
+            <div class="output-panel output-2">
+              <div class="output-head">
+                <div class="output-title">
+                  <span class="output-kicker">Output 2</span>
+                  <h3>Pure English <span class="det-badge">deterministic · no LLM</span></h3>
+                </div>
+                <button class="btn small" type="button" id="copyOutput2" title="Copy Output 2">Copy</button>
+              </div>
+              <div id="englishOutputText" class="output-text output-english empty">Deterministic English mapping appears here…</div>
+              <div class="unmapped-row" id="unmappedRow">
+                <span class="unmapped-badge" id="unmappedBadge">waiting…</span>
+                <span id="unmappedWords"></span>
+                <span class="unmapped-meta" id="englishMeta"></span>
+              </div>
             </div>
           </div>
-          <div id="outputText" class="output-text empty">Output appears here…</div>
           <div id="runContext" class="run-context"></div>
           <div id="summaryChips" class="chips"></div>
           <div id="preprocessBanner" class="banner hidden"></div>
@@ -562,6 +682,23 @@
     dirty: false,
     saving: false,
     toastTimer: null,
+    mic: {
+      active: false,
+      mode: "browser",
+      recognition: null,
+      mediaRecorder: null,
+      mediaStream: null,
+      chunks: [],
+      baseText: "",
+      resultsFinal: {},
+      resultsInterim: {},
+      lastTranscript: "",
+      recordingTimer: null,
+      recordingStartedAt: 0,
+      transcribing: false,
+      errorText: "",
+    },
+    whisper: { available: false, status: null, model: "small", reason: "" },
   };
 
   // ---------- Small utilities ----------
@@ -713,6 +850,8 @@
     updateThresholdLabel();
     $("#curatedContext").checked = Boolean(defaults.context_disambiguate);
     $("#corpusContext").checked = Boolean(defaults.corpus_context);
+    setupWhisper(data.local_whisper);
+    setMicMode("browser");
 
     const presetsEl = $("#presets");
     presetsEl.innerHTML = "";
@@ -745,6 +884,386 @@
     } catch (err) {
       showError("Failed to load UI options: " + (err.message || String(err)));
       setLiveStatus("error");
+    }
+  }
+
+  // ---------- Microphone input (Browser Web Speech + optional Local Whisper) ----------
+  function combineBaseAndTranscript(base, transcript) {
+    const cleanBase = String(base || "").replace(/\s+$/, "");
+    const cleanTranscript = String(transcript || "").trim();
+    if (!cleanBase) return cleanTranscript;
+    if (!cleanTranscript) return cleanBase;
+    return cleanBase + " " + cleanTranscript;
+  }
+
+  function setupWhisper(whisper) {
+    const info = whisper || { available: false, reason: "Local Whisper status unavailable." };
+    state.whisper = {
+      available: Boolean(info.available),
+      status: info.status || (info.available ? "available" : "unavailable"),
+      model: info.model || "small",
+      reason: info.reason || "",
+    };
+    const toggle = $("#localWhisperToggle");
+    const statusEl = $("#whisperStatus");
+    if (state.whisper.available) {
+      toggle.disabled = false;
+      statusEl.textContent = `ready · ${state.whisper.model} (faster-whisper)`;
+      toggle.title = "Local Whisper is available: records audio and transcribes locally via faster-whisper.";
+    } else {
+      toggle.checked = false;
+      toggle.disabled = true;
+      statusEl.textContent = "unavailable — faster-whisper not installed";
+      toggle.title = state.whisper.reason || "faster-whisper is not installed.";
+      if (state.mic.mode === "whisper") setMicMode("browser");
+    }
+    updateMicUi();
+  }
+
+  function setMicMode(mode) {
+    const resolved = mode === "whisper" && state.whisper.available ? "whisper" : "browser";
+    state.mic.mode = resolved;
+    const toggle = $("#localWhisperToggle");
+    if (toggle) toggle.checked = resolved === "whisper";
+    const badge = $("#micModeBadge");
+    if (badge) {
+      badge.textContent = resolved === "whisper" ? "Local Whisper" : "Web Speech";
+      badge.classList.toggle("whisper", resolved === "whisper");
+    }
+    const lang = $("#speechLang");
+    if (lang) lang.disabled = resolved === "whisper";
+    updateMicUi();
+  }
+
+  function updateMicUi() {
+    const mic = state.mic;
+    const button = $("#micButton");
+    const label = $("#micButtonLabel");
+    const status = $("#micStatus");
+    const badge = $("#micModeBadge");
+    if (!button || !label || !status || !badge) return;
+    button.classList.toggle("listening", mic.active);
+    button.setAttribute("aria-pressed", mic.active ? "true" : "false");
+    button.disabled = Boolean(mic.transcribing);
+    label.textContent = mic.active ? "Stop mic" : (mic.transcribing ? "Working…" : "Start mic");
+    status.classList.toggle("listening", (mic.active || mic.transcribing) && !mic.errorText);
+    status.classList.toggle("error", Boolean(mic.errorText));
+    if (mic.errorText) {
+      status.textContent = mic.errorText;
+    } else if (mic.transcribing) {
+      status.textContent = `Transcribing locally with faster-whisper (${state.whisper.model})…`;
+    } else if (mic.active) {
+      if (mic.mode === "whisper") {
+        status.textContent = `Recording… click Stop to transcribe with Local Whisper (${state.whisper.model})`;
+      } else {
+        status.textContent = `Listening… Browser Web Speech (${$("#speechLang").value}) · live interim text`;
+      }
+    } else if (mic.mode === "whisper") {
+      status.textContent = `Mic off · Local Whisper (faster-whisper ${state.whisper.model})`;
+    } else {
+      status.textContent = `Mic off · Browser Web Speech · ${$("#speechLang").value}`;
+    }
+    if (mic.mode === "whisper") {
+      badge.textContent = "Local Whisper";
+      badge.title = `Active mic mode: Local Whisper (MediaRecorder + faster-whisper ${state.whisper.model})`;
+    } else {
+      badge.textContent = "Web Speech";
+      badge.title = "Active mic mode: Browser Web Speech API (zero dependencies; may use the browser speech service)";
+    }
+    badge.classList.toggle("whisper", mic.mode === "whisper");
+  }
+
+  function stopMediaStream() {
+    const mic = state.mic;
+    if (mic.mediaStream) {
+      for (const track of mic.mediaStream.getTracks()) track.stop();
+      mic.mediaStream = null;
+    }
+  }
+
+  function startBrowserMic() {
+    const RecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const mic = state.mic;
+    mic.errorText = "";
+    if (!RecognitionCtor) {
+      mic.errorText = "Browser Web Speech API is unavailable in this browser. Use Chrome/Edge or install Local Whisper.";
+      updateMicUi();
+      toast("Web Speech API unavailable in this browser", "error");
+      return;
+    }
+    let recognition;
+    try {
+      recognition = new RecognitionCtor();
+    } catch (err) {
+      mic.errorText = "Could not start Web Speech recognition: " + (err && err.message ? err.message : String(err));
+      updateMicUi();
+      toast(mic.errorText, "error");
+      return;
+    }
+    recognition.lang = $("#speechLang").value;
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+    mic.recognition = recognition;
+    mic.baseText = $("#inputText").value;
+    mic.resultsFinal = {};
+    mic.resultsInterim = {};
+    mic.lastTranscript = "";
+    mic.active = true;
+    recognition.onstart = () => updateMicUi();
+    recognition.onresult = (event) => {
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        const result = event.results[i];
+        const text = result[0] ? result[0].transcript : "";
+        if (result.isFinal) {
+          mic.resultsFinal[i] = text;
+          delete mic.resultsInterim[i];
+        } else {
+          mic.resultsInterim[i] = text;
+        }
+      }
+      const indices = Array.from(new Set(
+        Object.keys(mic.resultsFinal).concat(Object.keys(mic.resultsInterim)).map(Number)
+      )).sort((a, b) => a - b);
+      const parts = [];
+      for (const idx of indices) {
+        if (mic.resultsFinal[idx] !== undefined) {
+          const piece = mic.resultsFinal[idx].trim();
+          if (piece) parts.push(piece);
+        } else if (mic.resultsInterim[idx] !== undefined) {
+          const piece = mic.resultsInterim[idx].trim();
+          if (piece) parts.push(piece);
+        }
+      }
+      mic.lastTranscript = parts.join(" ");
+      $("#inputText").value = combineBaseAndTranscript(mic.baseText, mic.lastTranscript);
+      updateCharCount();
+      scheduleInspect(120);
+    };
+    recognition.onerror = (event) => {
+      const errorCode = event.error || "unknown";
+      let message = "Speech recognition error: " + errorCode;
+      if (errorCode === "not-allowed" || errorCode === "service-not-allowed") {
+        message = "Microphone permission denied or Web Speech service blocked.";
+      } else if (errorCode === "no-speech") {
+        message = "No speech detected — try again.";
+      } else if (errorCode === "audio-capture") {
+        message = "No microphone found.";
+      } else if (errorCode === "network") {
+        message = "Web Speech network error — use Local Whisper if installed or check connection.";
+      } else if (errorCode === "language-not-supported") {
+        message = "Speech language not supported: " + $("#speechLang").value;
+      }
+      mic.errorText = message;
+      updateMicUi();
+      toast(message, "error");
+    };
+    recognition.onend = () => {
+      if (mic.recognition !== recognition) return;
+      mic.recognition = null;
+      mic.active = false;
+      const hasTranscript = mic.lastTranscript.trim() !== "" ||
+        $("#inputText").value.trim() !== mic.baseText.trim();
+      if (hasTranscript) {
+        $("#modeSelect").value = "post_asr";
+        $$(".preset-btn").forEach((btn) => btn.classList.remove("active"));
+        clearTimeout(state.inspectTimer);
+        runInspect();
+        if (!mic.errorText) toast("Transcript normalized via post_asr");
+      }
+      updateMicUi();
+    };
+    try {
+      recognition.start();
+      updateMicUi();
+    } catch (err) {
+      mic.active = false;
+      mic.recognition = null;
+      mic.errorText = "Could not start microphone: " + (err && err.message ? err.message : String(err));
+      updateMicUi();
+      toast(mic.errorText, "error");
+    }
+  }
+
+  function stopBrowserMic() {
+    const mic = state.mic;
+    if (!mic.recognition) {
+      mic.active = false;
+      updateMicUi();
+      return;
+    }
+    try {
+      mic.recognition.stop();
+    } catch (err) {
+      mic.recognition = null;
+      mic.active = false;
+      mic.errorText = "Could not stop microphone: " + (err && err.message ? err.message : String(err));
+      updateMicUi();
+    }
+  }
+
+  async function startWhisperRecording() {
+    const mic = state.mic;
+    mic.errorText = "";
+    if (!state.whisper.available) {
+      mic.errorText = "Local Whisper is unavailable; staying on Browser Web Speech.";
+      setMicMode("browser");
+      updateMicUi();
+      toast(mic.errorText, "error");
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof window.MediaRecorder === "undefined") {
+      mic.errorText = "MediaRecorder/getUserMedia is unavailable in this browser; Local Whisper disabled.";
+      updateMicUi();
+      toast(mic.errorText, "error");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
+      let mimeType = "";
+      for (const candidate of candidates) {
+        if (window.MediaRecorder.isTypeSupported && window.MediaRecorder.isTypeSupported(candidate)) {
+          mimeType = candidate;
+          break;
+        }
+      }
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      mic.mediaRecorder = recorder;
+      mic.mediaStream = stream;
+      mic.chunks = [];
+      mic.baseText = $("#inputText").value;
+      mic.lastTranscript = "";
+      mic.recordingStartedAt = Date.now();
+      mic.active = true;
+      mic.errorText = "";
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) mic.chunks.push(event.data);
+      };
+      recorder.onstop = () => {
+        if (mic.recordingTimer) { clearInterval(mic.recordingTimer); mic.recordingTimer = null; }
+        stopMediaStream();
+        mic.active = false;
+        updateMicUi();
+        const blob = new Blob(mic.chunks, { type: recorder.mimeType || mimeType || "audio/webm" });
+        mic.chunks = [];
+        if (!blob.size) {
+          mic.errorText = "No audio recorded.";
+          updateMicUi();
+          toast(mic.errorText, "error");
+          return;
+        }
+        transcribeWithWhisper(blob);
+      };
+      recorder.onerror = (event) => {
+        if (mic.recordingTimer) { clearInterval(mic.recordingTimer); mic.recordingTimer = null; }
+        stopMediaStream();
+        mic.active = false;
+        const errorName = event && event.error ? (event.error.name || String(event.error)) : "unknown";
+        mic.errorText = "MediaRecorder error: " + errorName;
+        updateMicUi();
+        toast(mic.errorText, "error");
+      };
+      recorder.start(250);
+      mic.recordingTimer = setInterval(() => {
+        if (!mic.active || mic.errorText) return;
+        const seconds = Math.floor((Date.now() - mic.recordingStartedAt) / 1000);
+        $("#micStatus").textContent = `Recording… ${seconds}s · click Stop to transcribe with Local Whisper (${state.whisper.model})`;
+      }, 500);
+      updateMicUi();
+    } catch (err) {
+      stopMediaStream();
+      mic.active = false;
+      mic.mediaRecorder = null;
+      mic.errorText = "Microphone access failed: " + (err && err.message ? err.message : String(err));
+      updateMicUi();
+      toast(mic.errorText, "error");
+    }
+  }
+
+  function stopWhisperRecording() {
+    const mic = state.mic;
+    if (mic.mediaRecorder && mic.mediaRecorder.state !== "inactive") {
+      try {
+        mic.mediaRecorder.stop();
+      } catch (err) {
+        stopMediaStream();
+        mic.active = false;
+        mic.mediaRecorder = null;
+        mic.errorText = "Failed to stop recording: " + (err && err.message ? err.message : String(err));
+        updateMicUi();
+      }
+    }
+  }
+
+  async function transcribeWithWhisper(blob) {
+    const mic = state.mic;
+    mic.errorText = "";
+    mic.transcribing = true;
+    updateMicUi();
+    try {
+      const response = await fetch("/api/transcribe", {
+        method: "POST",
+        headers: { "Content-Type": blob.type || "audio/webm" },
+        body: blob,
+      });
+      let data = null;
+      try { data = await response.json(); } catch (_err) { data = null; }
+      if (!response.ok) {
+        const detail = data && data.detail !== undefined ? data.detail : "HTTP " + response.status;
+        throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+      }
+      if (!data || !data.available) {
+        state.whisper.available = false;
+        state.whisper.reason = (data && data.reason) || "faster-whisper is not installed";
+        const toggle = $("#localWhisperToggle");
+        toggle.checked = false;
+        toggle.disabled = true;
+        toggle.title = state.whisper.reason;
+        $("#whisperStatus").textContent = "unavailable — faster-whisper not installed";
+        setMicMode("browser");
+        mic.errorText = "Local Whisper is unavailable; stayed on Browser Web Speech.";
+        toast(mic.errorText, "error");
+        return;
+      }
+      if (data.status !== "ok") {
+        mic.errorText = data.reason || "Local Whisper transcription failed.";
+        toast(mic.errorText, "error");
+        return;
+      }
+      const transcript = String(data.text || "").trim();
+      if (!transcript) {
+        mic.errorText = "Local Whisper returned no speech.";
+        toast(mic.errorText, "error");
+        return;
+      }
+      $("#inputText").value = combineBaseAndTranscript(mic.baseText, transcript);
+      updateCharCount();
+      $$(".preset-btn").forEach((btn) => btn.classList.remove("active"));
+      $("#modeSelect").value = "post_asr";
+      mic.lastTranscript = transcript;
+      clearTimeout(state.inspectTimer);
+      await runInspect();
+      toast("Transcribed with Local Whisper → post_asr");
+    } catch (err) {
+      mic.errorText = "Transcription request failed: " + (err && err.message ? err.message : String(err));
+      toast(mic.errorText, "error");
+    } finally {
+      mic.transcribing = false;
+      updateMicUi();
+    }
+  }
+
+  function handleMicButton() {
+    const mic = state.mic;
+    mic.errorText = "";
+    if (mic.mode === "whisper") {
+      if (mic.active) stopWhisperRecording();
+      else startWhisperRecording();
+    } else if (mic.active) {
+      stopBrowserMic();
+    } else {
+      startBrowserMic();
     }
   }
 
@@ -785,7 +1304,38 @@
       outputEl.textContent = "—";
       outputEl.classList.add("empty");
     }
-    $("#copyOutput").disabled = !data.output;
+    $("#copyOutput1").disabled = !data.output;
+
+    const english = data.english_output || {
+      text: "", unmapped: [], unmapped_count: 0, translated_words: 0, english_words: 0,
+    };
+    const englishEl = $("#englishOutputText");
+    if (english.text) {
+      englishEl.textContent = english.text;
+      englishEl.classList.remove("empty");
+    } else {
+      englishEl.textContent = "—";
+      englishEl.classList.add("empty");
+    }
+    $("#copyOutput2").disabled = !english.text;
+    const badge = $("#unmappedBadge");
+    const wordsEl = $("#unmappedWords");
+    badge.classList.remove("has-unmapped", "clean");
+    if (english.unmapped_count > 0) {
+      badge.textContent = `${english.unmapped_count} kept as-is`;
+      badge.title = "Unmapped or non-English words were kept verbatim (no guessing). Hover a word to see it.";
+      badge.classList.add("has-unmapped");
+      wordsEl.innerHTML = (english.unmapped || []).map((word) =>
+        `<span class="unmapped-word" title="Unmapped / kept as-is">${esc(word)}</span>`
+      ).join("");
+    } else {
+      badge.textContent = "0 unmapped · all mapped";
+      badge.title = "Every Devanagari word was mapped and existing English was preserved.";
+      badge.classList.add("clean");
+      wordsEl.innerHTML = "";
+    }
+    $("#englishMeta").textContent =
+      `${english.translated_words} mapped · ${english.english_words} English kept · deterministic`;
 
     const engine = data.engine;
     $("#runContext").textContent =
@@ -1268,8 +1818,7 @@
       runInspect();
     });
 
-    $("#copyOutput").addEventListener("click", async () => {
-      const text = state.inspectData ? state.inspectData.output : "";
+    async function copyText(text, label) {
       if (!text) return;
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1282,10 +1831,37 @@
           document.execCommand("copy");
           document.body.removeChild(temp);
         }
-        toast("Copied output");
+        toast("Copied " + label);
       } catch (_err) {
         toast("Copy failed — select and copy manually", "error");
       }
+    }
+    $("#copyOutput1").addEventListener("click", () => {
+      copyText(state.inspectData ? state.inspectData.output : "", "Output 1 (Nepali + English)");
+    });
+    $("#copyOutput2").addEventListener("click", () => {
+      const text = state.inspectData && state.inspectData.english_output
+        ? state.inspectData.english_output.text : "";
+      copyText(text, "Output 2 (Pure English)");
+    });
+
+    // Microphone controls
+    $("#micButton").addEventListener("click", handleMicButton);
+    $("#speechLang").addEventListener("change", () => {
+      if (state.mic.active && state.mic.mode === "browser") {
+        stopBrowserMic();
+        toast("Language changed — microphone stopped; click Start mic again.");
+      }
+      updateMicUi();
+    });
+    $("#localWhisperToggle").addEventListener("change", () => {
+      const wanted = $("#localWhisperToggle").checked ? "whisper" : "browser";
+      if (state.mic.active) {
+        if (state.mic.mode === "browser") stopBrowserMic();
+        else stopWhisperRecording();
+      }
+      state.mic.errorText = "";
+      setMicMode(wanted);
     });
 
     const strip = $("#tokenStrip");
@@ -1347,6 +1923,7 @@
     updateCharCount();
     updateThresholdLabel();
     updateReviewButtons();
+    setMicMode("browser");
     loadOptions();
   });
 })();

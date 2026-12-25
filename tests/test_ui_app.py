@@ -50,6 +50,22 @@ def test_index_serves_self_contained_ui(client: TestClient) -> None:
         "corpus_context",
         "Confidence threshold",
         "Save &amp; Next",
+        "Output 1",
+        "Normalized Nepali + English",
+        "Output 2",
+        "Pure English",
+        "deterministic · no LLM",
+        "copyOutput1",
+        "copyOutput2",
+        "micButton",
+        "micModeBadge",
+        "speechLang",
+        "ne-NP",
+        "en-IN",
+        "en-US",
+        "localWhisperToggle",
+        "Local Whisper",
+        "Start mic",
     ):
         assert expected in html
     assert 'src="http' not in html
@@ -83,6 +99,11 @@ def test_health_and_options(client: TestClient) -> None:
         "metadata_available": True,
         "file": "heldout_real_v3.jsonl",
     }
+    whisper = payload["local_whisper"]
+    assert whisper["backend"] == "faster-whisper"
+    assert whisper["status"] in {"available", "unavailable"}
+    assert "initial_prompt" in whisper
+    assert "Nepali-English code-mixed" in whisper["initial_prompt"]
 
 
 def test_inspect_route_standard_and_speech(client: TestClient) -> None:
@@ -100,6 +121,14 @@ def test_inspect_route_standard_and_speech(client: TestClient) -> None:
     assert response.status_code == 200
     data = response.json()
     assert data["output"] == "भाइ के भने चाहिँ? pani को bottle"
+    assert data["english_output"] == {
+        "text": "what did brother say? pani of bottle",
+        "unmapped": ["pani"],
+        "unmapped_count": 1,
+        "translated_words": 5,
+        "english_words": 1,
+        "backend": "deterministic_lexicon_v1",
+    }
     assert data["mode"] == "standard"
     assert data["engine"]["choice"] == "v4_default"
     assert data["stats"]["tokens"] == len(data["tokens"])
@@ -128,6 +157,10 @@ def test_inspect_route_standard_and_speech(client: TestClient) -> None:
     )
     assert speech_data["speech_transformed"] is True
     assert len(speech_data["notes"]) == 2
+    assert speech_data["english_output"]["text"] == (
+        "meeting is today 10:30, my balance is rupees 250"
+    )
+    assert speech_data["english_output"]["unmapped"] == []
 
     context = client.post(
         "/api/inspect",
@@ -353,3 +386,100 @@ def test_ui_demo_parser_and_main_without_starting_server(
     exit_code_default = ui_demo.main([])
     assert exit_code_default == 0
     assert captured["real53_path"] is None
+
+
+def test_transcribe_route_fallback_when_whisper_unavailable(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    unavailable = {
+        "available": False,
+        "status": "unavailable",
+        "backend": "faster-whisper",
+        "model": "small",
+        "reason": "faster-whisper is not installed; Local Whisper mode is disabled.",
+        "text": None,
+        "initial_prompt": "Nepali-English code-mixed speech.",
+    }
+    monkeypatch.setattr(ui_app, "whisper_status", lambda: unavailable)
+
+    response = client.post(
+        "/api/transcribe",
+        content=b"fake-webm-audio",
+        headers={"content-type": "audio/webm;codecs=opus"},
+    )
+    assert response.status_code == 200
+    assert response.json() == unavailable
+
+    empty = client.post("/api/transcribe", content=b"")
+    assert empty.status_code == 200
+    assert empty.json() == unavailable
+
+    options = client.get("/api/options")
+    assert options.status_code == 200
+    assert options.json()["local_whisper"] == unavailable
+
+
+def test_transcribe_route_available_paths_and_errors(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    available = {
+        "available": True,
+        "status": "available",
+        "backend": "faster-whisper",
+        "model": "small",
+        "reason": None,
+        "text": None,
+        "initial_prompt": "Nepali-English code-mixed speech.",
+    }
+    monkeypatch.setattr(ui_app, "whisper_status", lambda: available)
+    calls: list[dict[str, object]] = []
+
+    def fake_transcribe_audio(
+        audio_bytes: bytes, *, content_type: str | None = None
+    ) -> dict[str, object]:
+        calls.append({"size": len(audio_bytes), "content_type": content_type})
+        return {
+            "available": True,
+            "status": "ok",
+            "backend": "faster-whisper",
+            "model": "small",
+            "reason": None,
+            "text": "mero naam ram ho",
+            "language": "ne",
+            "language_probability": 0.95,
+            "duration": 1.2,
+            "initial_prompt": "Nepali-English code-mixed speech.",
+        }
+
+    monkeypatch.setattr(ui_app, "transcribe_audio", fake_transcribe_audio)
+    ok = client.post(
+        "/api/transcribe",
+        content=b"abcd",
+        headers={"content-type": "audio/wav"},
+    )
+    assert ok.status_code == 200
+    assert ok.json()["status"] == "ok"
+    assert ok.json()["text"] == "mero naam ram ho"
+    assert calls == [{"size": 4, "content_type": "audio/wav"}]
+
+    monkeypatch.setattr(ui_app, "MAX_AUDIO_BYTES", 3)
+    too_large = client.post(
+        "/api/transcribe", content=b"abcd", headers={"content-type": "audio/webm"}
+    )
+    assert too_large.status_code == 413
+    assert "exceeds 3 bytes" in too_large.json()["detail"]
+    monkeypatch.setattr(ui_app, "MAX_AUDIO_BYTES", 25 * 1024 * 1024)
+
+    empty = client.post("/api/transcribe", content=b"")
+    assert empty.status_code == 400
+    assert empty.json()["detail"] == "empty audio body"
+
+    def raise_value_error(
+        _audio: bytes, *, content_type: str | None = None
+    ) -> dict[str, object]:
+        raise ValueError("empty audio body from helper")
+
+    monkeypatch.setattr(ui_app, "transcribe_audio", raise_value_error)
+    bad = client.post("/api/transcribe", content=b"abc")
+    assert bad.status_code == 400
+    assert bad.json()["detail"] == "empty audio body from helper"

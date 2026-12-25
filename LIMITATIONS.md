@@ -228,15 +228,45 @@ after pinned dependencies (`shuddha==0.1.1`) are installed.
   labels does not change their `assistant_drafted_pending_human_verification`
   provenance status, and will invalidate hard-coded v4 benchmark metrics until
   the fixture is re-benchmarked. Use `--fixture <copy>` for safe experiments.
-- No audio/microphone capture or speech recognition is included; the speech
-  controls only exercise the text pre-TTS/post-ASR pipeline.
+- **Output 2 — deterministic pure English is not general machine translation.**
+  `nepglish_norm/to_english.py` uses a curated ~638-entry lexicon, ~45 phrase
+  entries, explicit noun postposition suffix rules, and deterministic clause
+  reordering; it never calls an LLM and never guesses unknown words. It can
+  still produce literal/awkward English word order on complex sentences, lacks
+  morphological/idiomatic coverage, and preserves unknown tokens verbatim with
+  a `kept as-is` badge. It is a deterministic preview/assistive mapping, not a
+  benchmarked translation system, and it never alters Output 1 or core
+  normalization.
+- **Browser microphone (Web Speech API):** zero-dependency mode requires
+  `SpeechRecognition`/`webkitSpeechRecognition` (Chrome/Edge recommended;
+  availability differs by browser), microphone permission, and may use the
+  browser vendor's speech service (possibly network/cloud) — it is not an
+  offline local ASR model. Recognition quality for `ne-NP` code-mixed speech
+  varies; live interim text can change as hypotheses revise; errors
+  (permission/no-speech/network/language) are shown inline. On speech end the
+  transcript is routed through `post_asr`, then both outputs refresh.
+- **Optional Local Whisper (`/api/transcribe`):** `faster-whisper` is not
+  installed or pinned by default; enabling Local Whisper requires the user to
+  `pip install faster-whisper` (plus its audio decode stack) and the first
+  transcription downloads/caches a model (network required on first use, model
+  weights never committed). Default model is `small` (`NEPGLISH_WHISPER_MODEL`
+  can select `medium`, etc.), biased with a Nepali/English code-mixing prompt
+  and fixed `language="ne"`, `temperature=0.0`, `beam_size=5`; real-audio
+  accuracy, latency, and GPU behaviour were not benchmarked in this
+  environment because the package is absent. When absent, `/api/transcribe`
+  and `/api/options` return clear `available:false,status:"unavailable"` JSON
+  and the UI disables the toggle, staying on Browser Web Speech. Raw uploads
+  are capped at 25 MB, temp files are deleted after transcription, and the UI
+  requires MediaRecorder/getUserMedia support.
 - Inspector token attribution mirrors the core decision path rather than
   changing it. Unicode repair can merge/split tokens (mojibake); affected
   tokens are attributed via token-sequence matching, and the exact repair
   events are always listed separately. In speech modes, token chips describe
-  core token decisions while the final output panel shows the speech-rewritten
-  text (`core_output` is shown when they differ).
+  core token decisions while the final output panels show the speech-rewritten
+  text (`core_output` is shown when they differ). `english_output` is computed
+  from the final Output 1 text (so speech rewriting applies to Output 2 too).
 - HTML/CSS/JS live in a single package-data file (`ui_demo.html`) and are not
-  measured by Python coverage; backend coverage is 99–100% for the new modules.
+  measured by Python coverage; backend coverage is 97–100% for the new modules
+  (`to_english` 97%, `transcribe` 98%, `inspector` 99%, `ui_app` 100%).
 - FastAPI/uvicorn are optional `[ui]` dependencies; core library/CLI runtime
   still requires only `shuddha==0.1.1`.
