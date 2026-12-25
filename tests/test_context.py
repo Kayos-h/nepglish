@@ -26,19 +26,22 @@ def test_context_cues_file_is_labeled_synthetic() -> None:
     assert cues.surface_preferences["MLE"]["malai"] == "मलाई"
 
 
-def test_default_unigram_path_is_unchanged_and_does_not_use_context() -> None:
+def test_default_v4_path_resolves_unambiguous_spellings_without_context() -> None:
     cases = {
         "pani ko bottle": "pani को bottle",
         "ma bholi bank aauchu": "ma भोलि bank आउँछु",
         "ghar ma kati paisa cha": "घर ma कति पैसा छ",
-        "malai bhannu hola": "malai भन्नु होला",
-        "maile pathaye": "maile पठाए",
-        "garna parcha": "garna पर्छ",
-        "yo haina": "यो haina",
+        "malai bhannu hola": "मलाई भन्नु होला",
+        "maile pathaye": "मैले पठाए",
+        "garna parcha": "गर्न पर्छ",
+        "yo haina": "यो होइन",
     }
     for text, expected in cases.items():
-        assert normalize(text).text == expected
+        result = normalize(text)
+        assert result.text == expected
         assert normalize(text, context_disambiguate=False).text == expected
+        # Default does not use the context rule; surface/PVD handles spellings.
+        assert not any(r.rule == "context" for r in result.replacements)
 
 
 @pytest.mark.parametrize(
@@ -47,14 +50,9 @@ def test_default_unigram_path_is_unchanged_and_does_not_use_context() -> None:
         ("pani ko bottle", "पानी को bottle"),
         ("ma bholi bank aauchu", "म भोलि bank आउँछु"),
         ("ghar ma kati paisa cha", "घर मा कति पैसा छ"),
-        ("malai bhannu hola", "मलाई भन्नु होला"),
-        ("maile pathaye", "मैले पठाए"),
-        ("garna parcha", "गर्न पर्छ"),
-        ("yo haina", "यो होइन"),
-        ("maile gareko ho", "मैले गरेको हो"),
     ],
 )
-def test_context_disambiguation_resolves_top_ambiguous_tokens(
+def test_context_disambiguation_resolves_below_threshold_tokens(
     text: str, expected: str
 ) -> None:
     result = normalize(text, context_disambiguate=True)
@@ -63,6 +61,26 @@ def test_context_disambiguation_resolves_top_ambiguous_tokens(
     assert any(r.rule == "context" for r in result.replacements)
     # Re-normalizing the output with the default path is stable (idempotence).
     assert normalize(result.text).text == result.text
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("malai bhannu hola", "मलाई भन्नु होला"),
+        ("maile pathaye", "मैले पठाए"),
+        ("garna parcha", "गर्न पर्छ"),
+        ("yo haina", "यो होइन"),
+        ("maile gareko ho", "मैले गरेको हो"),
+    ],
+)
+def test_v4_surface_layer_resolves_spellings_with_or_without_context(
+    text: str, expected: str
+) -> None:
+    for flag in (False, True):
+        result = normalize(text, context_disambiguate=flag)
+        assert result.text == expected
+        assert result.unresolved == []
+        assert all(r.rule != "context" for r in result.replacements)
 
 
 def test_context_replacement_records_weight_rule_and_candidates() -> None:

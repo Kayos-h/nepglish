@@ -23,6 +23,7 @@ from tests.helpers import find_replacement
 
 ROOT = Path(__file__).resolve().parent.parent
 CORP_PVD_PATH = ROOT / "data" / "pvd_corpus_v3.json"
+SEED_PVD_PATH = ROOT / "nepglish_norm" / "data" / "seed_pvd.json"
 
 
 def make_tiny_model() -> BigramModel:
@@ -317,15 +318,32 @@ def test_seed_pvd_corpus_context_resolves_d20_cases() -> None:
         "paani ko bottle": "पानी को bottle",
         "HK ma chu": "HK मा छु",
     }
+    seed_pvd = VariantDictionary.load(SEED_PVD_PATH)
     for text, expected in cases.items():
-        result = normalize(text, corpus_context=True)
+        result = normalize(
+            text, pvd=seed_pvd, corpus_context=True, use_surface_lexicon=False
+        )
         assert result.text == expected, text
-        # Default path remains unchanged/off.
-        assert normalize(text) == normalize(text, corpus_context=False)
+        # Legacy seed path with context off remains unchanged.
+        assert normalize(text, pvd=seed_pvd, use_surface_lexicon=False) == normalize(
+            text, pvd=seed_pvd, corpus_context=False, use_surface_lexicon=False
+        )
     # Only inputs with no other Latin tokens end up fully resolved.
-    assert normalize("pani ko bottle", corpus_context=True).unresolved == []
-    assert normalize("garena", corpus_context=True).unresolved == []
-    pani = normalize("pani ko bottle", corpus_context=True)
+    assert (
+        normalize(
+            "pani ko bottle", pvd=seed_pvd, corpus_context=True, use_surface_lexicon=False
+        ).unresolved
+        == []
+    )
+    assert (
+        normalize(
+            "garena", pvd=seed_pvd, corpus_context=True, use_surface_lexicon=False
+        ).unresolved
+        == []
+    )
+    pani = normalize(
+        "pani ko bottle", pvd=seed_pvd, corpus_context=True, use_surface_lexicon=False
+    )
     replacement = find_replacement(pani, "pani")
     assert replacement.chosen == "पानी"
     assert replacement.rule == "corpus_context"
@@ -335,15 +353,15 @@ def test_seed_pvd_corpus_context_resolves_d20_cases() -> None:
 def test_corpus_context_conservative_no_context_and_surface_guard() -> None:
     # Judge regression cases: no contextual evidence must not let a majority
     # surface spelling (ma -> म) guess a below-threshold top candidate.
-    assert normalize("ma", corpus_context=True).text == "ma"
-    assert normalize("ma", corpus_context=True).unresolved == ["ma"]
-    assert normalize("playlist ma save", corpus_context=True).text == "playlist ma save"
-    assert normalize("ma bholi bank aauchu", corpus_context=True).text == (
-        "ma भोलि bank आउँछु"
-    )
-    assert normalize("malai bhannu hola", corpus_context=True).text == "malai भन्नु होला"
+    seed_pvd = VariantDictionary.load(SEED_PVD_PATH)
+    legacy = {"pvd": seed_pvd, "corpus_context": True, "use_surface_lexicon": False}
+    assert normalize("ma", **legacy).text == "ma"
+    assert normalize("ma", **legacy).unresolved == ["ma"]
+    assert normalize("playlist ma save", **legacy).text == "playlist ma save"
+    assert normalize("ma bholi bank aauchu", **legacy).text == "ma भोलि bank आउँछु"
+    assert normalize("malai bhannu hola", **legacy).text == "malai भन्नु होला"
     # Contextual choice corrects "HK ma chu" to मा (right-bigram evidence).
-    result = normalize("HK ma chu", corpus_context=True)
+    result = normalize("HK ma chu", **legacy)
     assert result.text == "HK मा छु"
     ma = find_replacement(result, "ma")
     assert ma.chosen == "मा"
@@ -357,10 +375,18 @@ def test_spelling_specific_non_top_candidate_beats_noisy_bigram() -> None:
     # spelling "hoina" maps to the non-top candidate होइन. The non-top spelling
     # bonus must pick होइन under both PVDs.
     corpus_pvd = VariantDictionary.load(CORP_PVD_PATH)
-    for pvd in (None, corpus_pvd):
-        result = normalize("Hoina sabai thikai cha", pvd=pvd, corpus_context=True)
+    seed_pvd = VariantDictionary.load(SEED_PVD_PATH)
+    for pvd in (seed_pvd, corpus_pvd):
+        result = normalize(
+            "Hoina sabai thikai cha",
+            pvd=pvd,
+            corpus_context=True,
+            use_surface_lexicon=False,
+        )
         assert result.text == "होइन सबै thikai छ"
         assert find_replacement(result, "Hoina").chosen == "होइन"
+    # v4 default surface layer fixes both spellings without context.
+    assert normalize("Hoina sabai thikai cha").text == "होइन सबै ठीकै छ"
 
 
 def test_corpus_pvd_plus_corpus_context_on_d20_cases() -> None:

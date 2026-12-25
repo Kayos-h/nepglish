@@ -86,7 +86,7 @@ FEATURE_PROBES: list[tuple[str, str, str]] = [
     ("aaja 10:30 baje meeting cha 😊", "आज १० बजे ३० मिनेट meeting छ", "time+emoji"),
     ("mero balance ₹5000 cha", "मेरो balance रुपैयाँ ५००० छ", "rupee+digits"),
     ("call me at 10:00 baje", "call me at १० बजे", "whole-hour time + English"),
-    ("mero naam ramro cha\n\nthik cha", "मेरो नाम राम्रो छ thik छ", "whitespace/newlines"),
+    ("mero naam ramro cha\n\nthik cha", "मेरो नाम राम्रो छ ठीक छ", "whitespace/newlines+thik"),
     ("d]/f] gfd ;Ltf xf]", "मेरो नाम सीता हो", "Preeti"),
     ("गर्\u200dयो mero naam", "गर्यो मेरो नाम", "ZWJ"),
     ("I don't know mero naam", "I don't know मेरो नाम", "contraction"),

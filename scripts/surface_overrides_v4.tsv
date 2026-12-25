@@ -1,0 +1,21 @@
+# nepglish_norm v0.4.0 curated surface-form overrides (applied before corpus surface evidence)
+# Provenance: hand-curated standard Nepali spellings/chat shorthands by this project (MIT).
+# Columns: token<TAB>devanagari<TAB>reason<TAB>source
+k	के	chat shorthand for के (what); prevents wrong k→का	curated v4
+j	जे	chat shorthand for जे (what/whatever); prevents wrong j→जा	curated v4
+kp	केपी	common Nepali initialism (e.g. KP Sharma Oli); prevents wrong kp→कप	curated v4
+bhai	भाइ	kinship term "brother"; replaces seed collision भइ/भाई	curated v4
+bhane	भने	conjunction/verb "if/said"; replaces seed wrong भन्ने	curated v4
+bhanne	भन्ने	gerund "that says"	curated v4
+chai	चाहिँ	chat spelling of चाहिँ; shuddha/corpus छै is wrong for this usage	curated v4
+xai	चाहिँ	x-shorthand for चाहिँ	curated v4
+vako	भएको	v→b colloquial spelling of भएको; shuddha वको is rare/wrong	curated v4
+thik	ठीक	standard spelling; corpus frequency favors typo ठिक	curated v4
+thikai	ठीकै	standard spelling; shuddha fails to convert	curated v4
+dai	दाइ	elder brother; seed दाई variant avoided	curated v4
+tara	तर	common conjunction; avoids तारा collision	curated v4
+xa	छ	x→छ chat shorthand	curated v4
+xaina	छैन	x→छैन chat shorthand	curated v4
+chaina	छैन	standard negation	curated v4
+chhaina	छैन	standard negation	curated v4
+thyo	थियो	standard past copula; shuddha थ्यो nonstandard	curated v4

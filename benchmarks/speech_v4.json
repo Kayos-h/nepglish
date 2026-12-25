@@ -1,0 +1,1042 @@
+{
+  "report_version": "1.0",
+  "generated_by": "scripts/eval_speech_v3.py",
+  "environment": {
+    "python_version": "3.14.0",
+    "python_implementation": "CPython",
+    "os": "Windows",
+    "os_release": "11",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD"
+  },
+  "inputs": {
+    "gold_eval": {
+      "path": "tests/fixtures/gold_eval_v2.jsonl",
+      "rows": 70
+    },
+    "mixed_50": {
+      "path": "tests/fixtures/mixed_sentences_50.txt",
+      "rows": 50
+    },
+    "reference_english_wordlist": {
+      "path": "nepglish_norm/data/english_wordlist.txt",
+      "words": 2524,
+      "sha256": "4a95a8ae27fcb0160efb64c343467d0a00db92d673336a5751459b537a98ee00"
+    },
+    "heldout_real": {
+      "path": "tests/fixtures/heldout_real_v3.jsonl",
+      "rows": 104,
+      "sha256": "ee2161243404a1ed9f1f2f69e34efe6b26f8aed96c4c15c21b501872de5fa925",
+      "never_used_to_build_pvd": true
+    },
+    "slr143": {
+      "transcripts_dir": "data/raw/speech/slr143",
+      "rows": 675,
+      "license": "CC BY-NC-SA 4.0"
+    },
+    "slr54": {
+      "path": "data/raw/corpus/slr54_utt_spk_text.tsv",
+      "holdout_rows": 595,
+      "license": "CC BY-SA 4.0"
+    }
+  },
+  "definitions": {
+    "eval_tokenizer": "[\\u0900-\\u097f]+|[A-Za-z0-9]+(?:['\\u2019][A-Za-z0-9]+)*|[^\\s]",
+    "cer": "character Levenshtein distance / reference characters (micro)",
+    "wer": "evaluation-token edit distance (S+D+I) / reference tokens (micro)",
+    "false_normalization_rate": "reference English tokens (Latin tokens in reference wordlist; all Latin tokens for english_heavy rows) missing from actual Latin multiset / total",
+    "post_asr_drift": "CER/WER between raw transcript and post_asr_normalize(raw); lower is more conservative. Raw transcripts are the reference.",
+    "pre_tts_coverage": "T=Latin tokens, E=English-wordlist guarded, R=PVD resolved, U=unresolved; raw=R/T; honest=R/(T-E)",
+    "honesty": "SLR143 transcripts are real CC BY-NC-SA 4.0 data; synthetic ASR noise and feature probes are clearly labeled synthetic. No audio/ASR/TTS metrics are claimed because no local audio runtime is installed."
+  },
+  "audio_checks": {
+    "performed": false,
+    "reason": "no local ASR/TTS runtime installed (checked: whisper, faster-whisper, faster_whisper, piper, espeak-ng, espeak); audio round-trip skipped",
+    "tools_checked": [
+      {
+        "name": "whisper",
+        "cli": null,
+        "python_module": false
+      },
+      {
+        "name": "faster-whisper",
+        "cli": null,
+        "python_module": false
+      },
+      {
+        "name": "faster_whisper",
+        "cli": null,
+        "python_module": false
+      },
+      {
+        "name": "piper",
+        "cli": null,
+        "python_module": false
+      },
+      {
+        "name": "espeak-ng",
+        "cli": null,
+        "python_module": false
+      },
+      {
+        "name": "espeak",
+        "cli": null,
+        "python_module": false
+      }
+    ],
+    "available_tools": [],
+    "wav_inputs_present": true,
+    "metrics_claimed": null
+  },
+  "post_asr": {
+    "slr143": {
+      "performed": true,
+      "rows": 675,
+      "reference_chars": 53737,
+      "normalized_chars": 53703,
+      "exact_unchanged_rows": 647,
+      "exact_unchanged_rate": 0.958519,
+      "changed_rows": 28,
+      "idempotence_rate": 1.0,
+      "cer_raw_vs_normalized": 0.000633,
+      "wer_raw_vs_normalized": 0.00032,
+      "token_accuracy_raw_vs_normalized": 0.99968,
+      "false_normalization_rate": 0.0,
+      "reference_english_tokens": 0,
+      "issues_before": {
+        "danda_double_space": 1,
+        "double_spaces": 5,
+        "space_before_ascii_punct": 22,
+        "space_before_danda": 267,
+        "zwj": 1,
+        "zwnj": 39
+      },
+      "issues_after": {
+        "space_before_danda": 267,
+        "zwnj": 39
+      },
+      "by_speaker": {
+        "male": {
+          "performed": true,
+          "rows": 109,
+          "reference_chars": 9038,
+          "normalized_chars": 9030,
+          "exact_unchanged_rows": 104,
+          "exact_unchanged_rate": 0.954128,
+          "changed_rows": 5,
+          "idempotence_rate": 1.0,
+          "cer_raw_vs_normalized": 0.000885,
+          "wer_raw_vs_normalized": 0.0,
+          "token_accuracy_raw_vs_normalized": 1.0,
+          "false_normalization_rate": 0.0,
+          "reference_english_tokens": 0,
+          "issues_before": {
+            "space_before_ascii_punct": 5,
+            "space_before_danda": 43,
+            "zwnj": 6
+          },
+          "issues_after": {
+            "space_before_danda": 43,
+            "zwnj": 6
+          }
+        },
+        "female": {
+          "performed": true,
+          "rows": 566,
+          "reference_chars": 44699,
+          "normalized_chars": 44673,
+          "exact_unchanged_rows": 543,
+          "exact_unchanged_rate": 0.959364,
+          "changed_rows": 23,
+          "idempotence_rate": 1.0,
+          "cer_raw_vs_normalized": 0.000582,
+          "wer_raw_vs_normalized": 0.000384,
+          "token_accuracy_raw_vs_normalized": 0.999616,
+          "false_normalization_rate": 0.0,
+          "reference_english_tokens": 0,
+          "issues_before": {
+            "danda_double_space": 1,
+            "double_spaces": 5,
+            "space_before_ascii_punct": 17,
+            "space_before_danda": 224,
+            "zwj": 1,
+            "zwnj": 33
+          },
+          "issues_after": {
+            "space_before_danda": 224,
+            "zwnj": 33
+          }
+        }
+      },
+      "dataset": "OpenSLR SLR143 (Nepali TTS, male+female transcripts)",
+      "license": "CC BY-NC-SA 4.0",
+      "transcript_sha256": {
+        "male": "137cfa3c11e5749137ea58fef2df7a44d998f51bdc8b34c9b8f1058891e83cd6",
+        "female": "0555ceac5eb79aa0bae0730e0ef143ae44d799725ace58644ca71ae385f730eb"
+      }
+    },
+    "slr54_holdout": {
+      "performed": true,
+      "rows": 595,
+      "reference_chars": 10619,
+      "normalized_chars": 10616,
+      "exact_unchanged_rows": 592,
+      "exact_unchanged_rate": 0.994958,
+      "changed_rows": 3,
+      "idempotence_rate": 1.0,
+      "cer_raw_vs_normalized": 0.000283,
+      "wer_raw_vs_normalized": 0.005239,
+      "token_accuracy_raw_vs_normalized": 0.994761,
+      "false_normalization_rate": 0.0,
+      "reference_english_tokens": 0,
+      "issues_before": {
+        "devanagari_digits": 36,
+        "zwj": 3
+      },
+      "issues_after": {
+        "devanagari_digits": 36
+      },
+      "dataset": "OpenSLR SLR54 held-out transcript split",
+      "license": "CC BY-SA 4.0 (Google, OpenSLR SLR54)",
+      "split": "deterministic SHA-256 prefix '00' holdout (never used in PVD training)",
+      "source_sha256": "2e4379f4799a280ef71150bce91dc629cc87e89ae344db1ec1575b00c76740fa"
+    },
+    "synthetic_asr_noise": {
+      "performed": true,
+      "label": "SYNTHETIC deterministic ASR-style noise (not real ASR output)",
+      "rows": 100,
+      "reference_rows_already_clean_under_post_asr": true,
+      "noise_recipe": "leading+trailing spaces; duplicate first space; tab/newline suffix; BOM; duplicate first Devanagari combining mark; insert ZWJ after first virama",
+      "raw_noise_cer_vs_reference": 0.111776,
+      "raw_noise_wer_vs_reference": 0.330692,
+      "normalized_cer_vs_reference": 0.0,
+      "normalized_wer_vs_reference": 0.0,
+      "exact_recovery_rate": 1.0,
+      "idempotence_rate": 1.0,
+      "false_normalization_rate": 0.0,
+      "reference_english_tokens": 0
+    }
+  },
+  "pre_tts": {
+    "gold_mixed_english": {
+      "performed": true,
+      "rows": 35,
+      "categories": [
+        "mixed_chat",
+        "english_heavy"
+      ],
+      "base_normalize_token_accuracy_vs_expected": 0.981308,
+      "base_normalize_cer_vs_expected": 0.009747,
+      "pre_tts_false_normalization_rate": 0.0,
+      "reference_english_tokens": 123,
+      "pre_tts_idempotence_rate": 1.0,
+      "rows_with_ascii_digits_before": 3,
+      "rows_with_devanagari_digits_after": 3,
+      "note": "pre_tts intentionally rewrites digits/times/symbols after base normalization, so token accuracy vs gold expected is reported for the base normalize() step while speech-specific changes are scored separately."
+    },
+    "mixed_50": {
+      "performed": true,
+      "rows": 50,
+      "total_latin": 235,
+      "english_guarded": 56,
+      "pvd_resolved": 171,
+      "context_resolved": 0,
+      "unresolved_total": 8,
+      "unresolved_below_threshold": 8,
+      "unresolved_pvd_miss": 0,
+      "raw_coverage": 0.72766,
+      "honest_coverage": 0.955307,
+      "rows_with_symbol_chars_before": 0,
+      "rows_with_symbol_chars_after": 0,
+      "idempotence_rate": 1.0,
+      "top_unresolved_latin": [
+        {
+          "token": "ma",
+          "count": 5
+        },
+        {
+          "token": "bhaninu",
+          "count": 1
+        },
+        {
+          "token": "pani",
+          "count": 1
+        },
+        {
+          "token": "bhetaula",
+          "count": 1
+        }
+      ],
+      "false_normalization": {
+        "reference_english_tokens": 56,
+        "missing_english_tokens": 0,
+        "false_normalization_rate": 0.0,
+        "missing_examples": []
+      }
+    },
+    "real_code_mixed_holdout": {
+      "performed": true,
+      "rows": 53,
+      "total_latin": 575,
+      "english_guarded": 195,
+      "pvd_resolved": 300,
+      "context_resolved": 0,
+      "unresolved_total": 80,
+      "unresolved_below_threshold": 50,
+      "unresolved_pvd_miss": 30,
+      "raw_coverage": 0.521739,
+      "honest_coverage": 0.789474,
+      "rows_with_symbol_chars_before": 0,
+      "rows_with_symbol_chars_after": 0,
+      "idempotence_rate": 1.0,
+      "top_unresolved_latin": [
+        {
+          "token": "ma",
+          "count": 8
+        },
+        {
+          "token": "pani",
+          "count": 7
+        },
+        {
+          "token": "vten",
+          "count": 2
+        },
+        {
+          "token": "padalung",
+          "count": 2
+        },
+        {
+          "token": "s",
+          "count": 1
+        },
+        {
+          "token": "t",
+          "count": 1
+        },
+        {
+          "token": "bhachan",
+          "count": 1
+        },
+        {
+          "token": "parnk",
+          "count": 1
+        },
+        {
+          "token": "lol",
+          "count": 1
+        },
+        {
+          "token": "vidmate",
+          "count": 1
+        },
+        {
+          "token": "ntc",
+          "count": 1
+        },
+        {
+          "token": "videography",
+          "count": 1
+        }
+      ],
+      "false_normalization": {
+        "reference_english_tokens": 190,
+        "missing_english_tokens": 0,
+        "false_normalization_rate": 0.0,
+        "missing_examples": []
+      },
+      "categories": [
+        "real_latin",
+        "real_mixed"
+      ],
+      "dataset": "held-out real corpus sample (never used to build PVD)"
+    },
+    "feature_probes": [
+      {
+        "id": "probe:01",
+        "label": "time+emoji",
+        "before": "aaja 10:30 baje meeting cha 😊",
+        "after": "आज १० बजे ३० मिनेट meeting छ",
+        "expected": "आज १० बजे ३० मिनेट meeting छ",
+        "passed": true,
+        "idempotent": true
+      },
+      {
+        "id": "probe:02",
+        "label": "rupee+digits",
+        "before": "mero balance ₹5000 cha",
+        "after": "मेरो balance रुपैयाँ ५००० छ",
+        "expected": "मेरो balance रुपैयाँ ५००० छ",
+        "passed": true,
+        "idempotent": true
+      },
+      {
+        "id": "probe:03",
+        "label": "whole-hour time + English",
+        "before": "call me at 10:00 baje",
+        "after": "call me at १० बजे",
+        "expected": "call me at १० बजे",
+        "passed": true,
+        "idempotent": true
+      },
+      {
+        "id": "probe:04",
+        "label": "whitespace/newlines+thik",
+        "before": "mero naam ramro cha\n\nthik cha",
+        "after": "मेरो नाम राम्रो छ ठीक छ",
+        "expected": "मेरो नाम राम्रो छ ठीक छ",
+        "passed": true,
+        "idempotent": true
+      },
+      {
+        "id": "probe:05",
+        "label": "Preeti",
+        "before": "d]/f] gfd ;Ltf xf]",
+        "after": "मेरो नाम सीता हो",
+        "expected": "मेरो नाम सीता हो",
+        "passed": true,
+        "idempotent": true
+      },
+      {
+        "id": "probe:06",
+        "label": "ZWJ",
+        "before": "गर्‍यो mero naam",
+        "after": "गर्यो मेरो नाम",
+        "expected": "गर्यो मेरो नाम",
+        "passed": true,
+        "idempotent": true
+      },
+      {
+        "id": "probe:07",
+        "label": "contraction",
+        "before": "I don't know mero naam",
+        "after": "I don't know मेरो नाम",
+        "expected": "I don't know मेरो नाम",
+        "passed": true,
+        "idempotent": true
+      },
+      {
+        "id": "probe:08",
+        "label": "digits",
+        "before": "mero phone 5000 ho",
+        "after": "मेरो phone ५००० हो",
+        "expected": "मेरो phone ५००० हो",
+        "passed": true,
+        "idempotent": true
+      }
+    ],
+    "feature_probes_passed": "8/8",
+    "pvd": {
+      "path": "default shipped seed PVD",
+      "used": "default"
+    }
+  },
+  "readiness_pairs": {
+    "post_asr_slr": [
+      {
+        "id": "slr143:male:Voice89",
+        "source": "slr143",
+        "speaker": "male",
+        "before": "अधिकांश शिक्षित नारीहरु जस्लाई म राम्ररी चिन्छु को ठुलो संख्या दुई जोडा नयाँ र किम्ती लुगा ,दुई चारजोर सुनका गहना ।",
+        "after": "अधिकांश शिक्षित नारीहरु जस्लाई म राम्ररी चिन्छु को ठुलो संख्या दुई जोडा नयाँ र किम्ती लुगा,दुई चारजोर सुनका गहना ।",
+        "changed": true
+      },
+      {
+        "id": "slr143:male:Voice107",
+        "source": "slr143",
+        "speaker": "male",
+        "before": "अनन्तसम्म पर्खन पनि तयार हुनुपर्छ तर यत्रो द्रुतगतिमा बढिरहेको दुनियाँमा के हामी नेपालीले अनन्तसम्म पर्खिरहने !",
+        "after": "अनन्तसम्म पर्खन पनि तयार हुनुपर्छ तर यत्रो द्रुतगतिमा बढिरहेको दुनियाँमा के हामी नेपालीले अनन्तसम्म पर्खिरहने!",
+        "changed": true
+      },
+      {
+        "id": "slr143:male:Voice145",
+        "source": "slr143",
+        "speaker": "male",
+        "before": "किशोर राडीमा लेटी-लेटी सुनिरह्यो, जेलका बिभिन्न ध्वनिहरू जब कि सबभन्दा उपर चढेको हुन्थ्यो चौकीदारहरूको गर्जन- होशियार ! होशियार!",
+        "after": "किशोर राडीमा लेटी-लेटी सुनिरह्यो, जेलका बिभिन्न ध्वनिहरू जब कि सबभन्दा उपर चढेको हुन्थ्यो चौकीदारहरूको गर्जन- होशियार! होशियार!",
+        "changed": true
+      },
+      {
+        "id": "slr143:male:Voice164",
+        "source": "slr143",
+        "speaker": "male",
+        "before": "नारीहरु पीडित ,प्रताडित ,दलित ,दंशित हुनु रहनुमा अशिक्षा ,अवसरको कमी आदी ले भूमिका खेलेको छ् र म पनि मान्छु ।",
+        "after": "नारीहरु पीडित,प्रताडित,दलित,दंशित हुनु रहनुमा अशिक्षा,अवसरको कमी आदी ले भूमिका खेलेको छ् र म पनि मान्छु ।",
+        "changed": true
+      },
+      {
+        "id": "slr143:male:Voice166",
+        "source": "slr143",
+        "speaker": "male",
+        "before": "यो कथित 'दिवस' प्रती मेरो घोर आपत्ति छ ,यसलाई मैले नौटंकी नाम दिंदा कसैको भावनामा ठेस लाग्छ भने धिक्कार छ ति स्वांठ कथित शिक्षित भनौदाहरुलाई।",
+        "after": "यो कथित 'दिवस' प्रती मेरो घोर आपत्ति छ,यसलाई मैले नौटंकी नाम दिंदा कसैको भावनामा ठेस लाग्छ भने धिक्कार छ ति स्वांठ कथित शिक्षित भनौदाहरुलाई।",
+        "changed": true
+      },
+      {
+        "id": "slr143:female:Voice18",
+        "source": "slr143",
+        "speaker": "female",
+        "before": "किशोरले कोठामा एकचोटि दृष्टिपात गर्‍यो ।",
+        "after": "किशोरले कोठामा एकचोटि दृष्टिपात गर्यो ।",
+        "changed": true
+      },
+      {
+        "id": "slr143:female:Voice33",
+        "source": "slr143",
+        "speaker": "female",
+        "before": "दूबो पनि छ, तर खोइ, त्यो कम्पनीको बगैंचाको संयम यिनीहरूमा ? खोइ, त्यो सुसंस्कृत, सुव्यवस्थित रचना यिनीहरूको ?",
+        "after": "दूबो पनि छ, तर खोइ, त्यो कम्पनीको बगैंचाको संयम यिनीहरूमा? खोइ, त्यो सुसंस्कृत, सुव्यवस्थित रचना यिनीहरूको?",
+        "changed": true
+      },
+      {
+        "id": "slr143:female:Voice538",
+        "source": "slr143",
+        "speaker": "female",
+        "before": "तर उ यति सानी थिई कि केके कुरा गर्ने उसँग ?",
+        "after": "तर उ यति सानी थिई कि केके कुरा गर्ने उसँग?",
+        "changed": true
+      },
+      {
+        "id": "slr143:female:Voice543",
+        "source": "slr143",
+        "speaker": "female",
+        "before": "बनारसको पसल यहाँ कहाँ ? मिश्ची, छोहोरा, नरिवलका टुक्रा, राता, हरिया र काला रङ्गका मोटा- मोटा चुराहरू मात्र थिए त्यसको पसलमा ।",
+        "after": "बनारसको पसल यहाँ कहाँ? मिश्ची, छोहोरा, नरिवलका टुक्रा, राता, हरिया र काला रङ्गका मोटा- मोटा चुराहरू मात्र थिए त्यसको पसलमा ।",
+        "changed": true
+      },
+      {
+        "id": "slr143:female:Voice547",
+        "source": "slr143",
+        "speaker": "female",
+        "before": "एक दिन उसले दुलहीलाई भन्यो साँझतिर- राधा !",
+        "after": "एक दिन उसले दुलहीलाई भन्यो साँझतिर- राधा!",
+        "changed": true
+      },
+      {
+        "id": "slr143:female:Voice566",
+        "source": "slr143",
+        "speaker": "female",
+        "before": "अनि एकछिनपछि त्यसै लहडमा सोधेको जस्तो गरी किशोरले भन्यो- तिमीलाई पहिलो सन्तान छोरा कि छोरी, के मन पर्छ !",
+        "after": "अनि एकछिनपछि त्यसै लहडमा सोधेको जस्तो गरी किशोरले भन्यो- तिमीलाई पहिलो सन्तान छोरा कि छोरी, के मन पर्छ!",
+        "changed": true
+      },
+      {
+        "id": "slr143:female:Voice596",
+        "source": "slr143",
+        "speaker": "female",
+        "before": "यसलाई कम नगरेसम्म जस्तोसुकै व्यवस्था आए पनि र जोसुकैको नेतृत्व भए पनि देश अगाडि बढ्दैन  सामान्य रुपमा भ्रस्टाचार भनेको घुस लेने वा दिने हो।",
+        "after": "यसलाई कम नगरेसम्म जस्तोसुकै व्यवस्था आए पनि र जोसुकैको नेतृत्व भए पनि देश अगाडि बढ्दैन सामान्य रुपमा भ्रस्टाचार भनेको घुस लेने वा दिने हो।",
+        "changed": true
+      },
+      {
+        "id": "slr143:female:Voice649",
+        "source": "slr143",
+        "speaker": "female",
+        "before": "फेरि कमिश्नरले बडो कोमल स्वरमा अन्तिम बार सोधे- तिम्रो अन्तिम इच्छा के छ !; केही भन्नु छ?",
+        "after": "फेरि कमिश्नरले बडो कोमल स्वरमा अन्तिम बार सोधे- तिम्रो अन्तिम इच्छा के छ!; केही भन्नु छ?",
+        "changed": true
+      },
+      {
+        "id": "slr143:female:Voice659",
+        "source": "slr143",
+        "speaker": "female",
+        "before": "राधा ! तिमीले घरमा लेख्न-पढ्न सिकेको थियो कि थिएन ?",
+        "after": "राधा! तिमीले घरमा लेख्न-पढ्न सिकेको थियो कि थिएन?",
+        "changed": true
+      },
+      {
+        "id": "slr143:female:Voice690",
+        "source": "slr143",
+        "speaker": "female",
+        "before": "उसले भनी- म पढ्छु दाइ !",
+        "after": "उसले भनी- म पढ्छु दाइ!",
+        "changed": true
+      },
+      {
+        "id": "slr143:female:Voice704",
+        "source": "slr143",
+        "speaker": "female",
+        "before": "कालगतिको नियमबाट आएन यो; न अकस्मात्‌  नै आयो ।",
+        "after": "कालगतिको नियमबाट आएन यो; न अकस्मात्‌ नै आयो ।",
+        "changed": true
+      },
+      {
+        "id": "slr143:female:Voice733",
+        "source": "slr143",
+        "speaker": "female",
+        "before": "सानो गृहस्थीमा आइपर्ने सुख-दुःखका कुराभन्दा माथि कहाँ उठ्थ्यो र उनीहरूको विचार !",
+        "after": "सानो गृहस्थीमा आइपर्ने सुख-दुःखका कुराभन्दा माथि कहाँ उठ्थ्यो र उनीहरूको विचार!",
+        "changed": true
+      },
+      {
+        "id": "slr143:female:Voice767",
+        "source": "slr143",
+        "speaker": "female",
+        "before": "कहाँ बाहिर ? यहाँ बाहिर, भित्र भन्ने छुट्टिएका दुई तत्त्व छन्‌ र : यहाँ त सबै क्रा बाहिरै बाहिर छ- उदाङ्ग ।",
+        "after": "कहाँ बाहिर? यहाँ बाहिर, भित्र भन्ने छुट्टिएका दुई तत्त्व छन्‌ र: यहाँ त सबै क्रा बाहिरै बाहिर छ- उदाङ्ग ।",
+        "changed": true
+      },
+      {
+        "id": "slr143:male:Voice64",
+        "source": "slr143",
+        "speaker": "male",
+        "before": "इष्टमित्रहरूले भनेका थिए- आजकल अङ्ग्रेजी नपढाईकन हुँदैन।",
+        "after": "इष्टमित्रहरूले भनेका थिए- आजकल अङ्ग्रेजी नपढाईकन हुँदैन।",
+        "changed": false
+      },
+      {
+        "id": "slr143:male:Voice65",
+        "source": "slr143",
+        "speaker": "male",
+        "before": "मलाई कक्षाका साथीहरू निकै मन पराउथे।",
+        "after": "मलाई कक्षाका साथीहरू निकै मन पराउथे।",
+        "changed": false
+      },
+      {
+        "id": "slr143:male:Voice66",
+        "source": "slr143",
+        "speaker": "male",
+        "before": "तिहारको पहिलो दिनलाई काग-तिहार भनिन्छ।",
+        "after": "तिहारको पहिलो दिनलाई काग-तिहार भनिन्छ।",
+        "changed": false
+      },
+      {
+        "id": "slr143:male:Voice67",
+        "source": "slr143",
+        "speaker": "male",
+        "before": "छोरोले जब म्याट्रिकमा प्रथम श्रेणी ल्यायो, बाको आँखा त्यसै गर्वले उज्यालो भएको थियो, तर मुखले भने गर्वको एक वाणी बर्सिएका थिएनन्‌ ।",
+        "after": "छोरोले जब म्याट्रिकमा प्रथम श्रेणी ल्यायो, बाको आँखा त्यसै गर्वले उज्यालो भएको थियो, तर मुखले भने गर्वको एक वाणी बर्सिएका थिएनन्‌ ।",
+        "changed": false
+      },
+      {
+        "id": "slr143:male:Voice68",
+        "source": "slr143",
+        "speaker": "male",
+        "before": "मनिस सम्पत्ति,घरबंगलाका लागि आफ्नो छिमेकी,घरपरिवारलाई मार्ने गरेको समाचारमा सुनाउने गरेको छ।",
+        "after": "मनिस सम्पत्ति,घरबंगलाका लागि आफ्नो छिमेकी,घरपरिवारलाई मार्ने गरेको समाचारमा सुनाउने गरेको छ।",
+        "changed": false
+      },
+      {
+        "id": "slr143:male:Voice69",
+        "source": "slr143",
+        "speaker": "male",
+        "before": "यस दिनलाई ‘भाइटीका’ पनि भनिन्छ।",
+        "after": "यस दिनलाई ‘भाइटीका’ पनि भनिन्छ।",
+        "changed": false
+      },
+      {
+        "id": "slr143:male:Voice70",
+        "source": "slr143",
+        "speaker": "male",
+        "before": "त्यसै बखतमा फलामे डन्डी भएको कोठरीको ढोकामा बाक्लो साङ्लो बज्यो ।",
+        "after": "त्यसै बखतमा फलामे डन्डी भएको कोठरीको ढोकामा बाक्लो साङ्लो बज्यो ।",
+        "changed": false
+      },
+      {
+        "id": "slr143:male:Voice71",
+        "source": "slr143",
+        "speaker": "male",
+        "before": "घरपरिवारदेखि लिएर समाज, धर्म, संस्कृति, राजनीति, वित्त आदि सबै क्षेत्रमा अनुशासन चाहिन्छ ।",
+        "after": "घरपरिवारदेखि लिएर समाज, धर्म, संस्कृति, राजनीति, वित्त आदि सबै क्षेत्रमा अनुशासन चाहिन्छ ।",
+        "changed": false
+      },
+      {
+        "id": "slr143:male:Voice72",
+        "source": "slr143",
+        "speaker": "male",
+        "before": "बगेर खेर गइरहेको नदीमा बाँध बाँधेर विद्युत्ऊर्जा निकलेझैँ खेर गइरहेको युवा शक्तिलाई सुसङ्गठित पारी राष्ट्रिय विकासको अभियानमा पोख्न सकिन्छ ।",
+        "after": "बगेर खेर गइरहेको नदीमा बाँध बाँधेर विद्युत्ऊर्जा निकलेझैँ खेर गइरहेको युवा शक्तिलाई सुसङ्गठित पारी राष्ट्रिय विकासको अभियानमा पोख्न सकिन्छ ।",
+        "changed": false
+      },
+      {
+        "id": "slr143:male:Voice73",
+        "source": "slr143",
+        "speaker": "male",
+        "before": "यसको स्वाद लीन सक्नु पनि जीवनको रमाइलो नै हो।",
+        "after": "यसको स्वाद लीन सक्नु पनि जीवनको रमाइलो नै हो।",
+        "changed": false
+      },
+      {
+        "id": "slr143:male:Voice74",
+        "source": "slr143",
+        "speaker": "male",
+        "before": "पालिकाले गत आर्थिक वर्षको अन्तिममा असारमा सोह्र वटा एसी (एयर कन्डिसन) खरिद गरेको हो ।",
+        "after": "पालिकाले गत आर्थिक वर्षको अन्तिममा असारमा सोह्र वटा एसी (एयर कन्डिसन) खरिद गरेको हो ।",
+        "changed": false
+      },
+      {
+        "id": "slr143:male:Voice75",
+        "source": "slr143",
+        "speaker": "male",
+        "before": "यो संस्कृति विकासको एउटै लक्ष्यमा लम्केको करोडौँ नेपालीको एकता अभियान छ।",
+        "after": "यो संस्कृति विकासको एउटै लक्ष्यमा लम्केको करोडौँ नेपालीको एकता अभियान छ।",
+        "changed": false
+      },
+      {
+        "id": "slr143:male:Voice76",
+        "source": "slr143",
+        "speaker": "male",
+        "before": "नेपालका पहाड, भित्रि मधेस् तथा तराई क्षेत्र गरी सबै क्षेत्रतिर नेपाली भाषा बोलिन्छ।",
+        "after": "नेपालका पहाड, भित्रि मधेस् तथा तराई क्षेत्र गरी सबै क्षेत्रतिर नेपाली भाषा बोलिन्छ।",
+        "changed": false
+      },
+      {
+        "id": "slr143:male:Voice77",
+        "source": "slr143",
+        "speaker": "male",
+        "before": "यो प्राय गाउमा हुने गर्छ।",
+        "after": "यो प्राय गाउमा हुने गर्छ।",
+        "changed": false
+      },
+      {
+        "id": "slr143:male:Voice78",
+        "source": "slr143",
+        "speaker": "male",
+        "before": "पशुपतिनाथ मन्दिर, दत्तात्रेय, तलेजु भवानी मन्दिर, कृष्णमण्डप, मनकामना मन्दिर आदि जस्ता मन्दिर र ती ठाउँक कलाकृति यहाँको शोभा बढाएका छन्।",
+        "after": "पशुपतिनाथ मन्दिर, दत्तात्रेय, तलेजु भवानी मन्दिर, कृष्णमण्डप, मनकामना मन्दिर आदि जस्ता मन्दिर र ती ठाउँक कलाकृति यहाँको शोभा बढाएका छन्।",
+        "changed": false
+      },
+      {
+        "id": "slr143:male:Voice79",
+        "source": "slr143",
+        "speaker": "male",
+        "before": "उसले बालाई एक-दुईचोटि भनेको थियो- बा, अहिले बिहे गर्दिनँ पढिसिध्याउँछु, अनि।",
+        "after": "उसले बालाई एक-दुईचोटि भनेको थियो- बा, अहिले बिहे गर्दिनँ पढिसिध्याउँछु, अनि।",
+        "changed": false
+      },
+      {
+        "id": "slr143:male:Voice80",
+        "source": "slr143",
+        "speaker": "male",
+        "before": "मेरो देश विश्वमै एक भूपरिवेष्ठित देशका रुपमा चिनिन्छ।",
+        "after": "मेरो देश विश्वमै एक भूपरिवेष्ठित देशका रुपमा चिनिन्छ।",
+        "changed": false
+      },
+      {
+        "id": "slr143:male:Voice81",
+        "source": "slr143",
+        "speaker": "male",
+        "before": "नारी हक र स्वतन्त्रता भन्ने बितिक्कै पुरुष जमात तिर फर्केर औंला उठाउने परम्परित प्रब्रित्तीबाट ग्रस्त नारीहरुको जमात पनि छ ।",
+        "after": "नारी हक र स्वतन्त्रता भन्ने बितिक्कै पुरुष जमात तिर फर्केर औंला उठाउने परम्परित प्रब्रित्तीबाट ग्रस्त नारीहरुको जमात पनि छ ।",
+        "changed": false
+      },
+      {
+        "id": "slr143:male:Voice82",
+        "source": "slr143",
+        "speaker": "male",
+        "before": "जेठो छोरोले त्यति अङ्ग्रेजी पढिहाल्यो; अब घर बसोस्‌ र खेती हेरोस्‌ ।",
+        "after": "जेठो छोरोले त्यति अङ्ग्रेजी पढिहाल्यो; अब घर बसोस्‌ र खेती हेरोस्‌ ।",
+        "changed": false
+      },
+      {
+        "id": "slr143:male:Voice83",
+        "source": "slr143",
+        "speaker": "male",
+        "before": "अनुशासन मानिसका लागि अति आवश्यक छ।",
+        "after": "अनुशासन मानिसका लागि अति आवश्यक छ।",
+        "changed": false
+      },
+      {
+        "id": "slr143:male:Voice84",
+        "source": "slr143",
+        "speaker": "male",
+        "before": "त्यही ज्ञानका कारणले तिनीहरुको मनमा मानसिकता जाग्ला र केही गर्न परिश्रमका साथ अगाडि बढ्छन्।",
+        "after": "त्यही ज्ञानका कारणले तिनीहरुको मनमा मानसिकता जाग्ला र केही गर्न परिश्रमका साथ अगाडि बढ्छन्।",
+        "changed": false
+      },
+      {
+        "id": "slr143:male:Voice85",
+        "source": "slr143",
+        "speaker": "male",
+        "before": "उहाँले यो आविष्कार गरेर आफ्नो नाम अहिले कमाइरहेका छन्।",
+        "after": "उहाँले यो आविष्कार गरेर आफ्नो नाम अहिले कमाइरहेका छन्।",
+        "changed": false
+      }
+    ],
+    "post_asr_slr_count": 40,
+    "pre_tts": [
+      {
+        "id": "gold:mixed_chat:01",
+        "source": "tests/fixtures/gold_eval_v2.jsonl",
+        "before": "mero account ko balance kati cha",
+        "after": "मेरो account को balance कति छ"
+      },
+      {
+        "id": "gold:mixed_chat:02",
+        "source": "tests/fixtures/gold_eval_v2.jsonl",
+        "before": "mero naam ram ho",
+        "after": "मेरो नाम राम हो"
+      },
+      {
+        "id": "gold:mixed_chat:03",
+        "source": "tests/fixtures/gold_eval_v2.jsonl",
+        "before": "aaja 5000 pathako",
+        "after": "आज ५००० पठाएको"
+      },
+      {
+        "id": "gold:mixed_chat:04",
+        "source": "tests/fixtures/gold_eval_v2.jsonl",
+        "before": "5000ko payment gardin na",
+        "after": "५०००को payment गर्दिन न"
+      },
+      {
+        "id": "gold:mixed_chat:05",
+        "source": "tests/fixtures/gold_eval_v2.jsonl",
+        "before": "bhayo ki bhayena confirm gardin",
+        "after": "भयो कि भएन confirm गर्दिन"
+      },
+      {
+        "id": "gold:mixed_chat:06",
+        "source": "tests/fixtures/gold_eval_v2.jsonl",
+        "before": "huncha hunchha hunxa hunachha hunchaa",
+        "after": "हुन्छ हुन्छ हुन्छ हुन्छ हुन्छ"
+      },
+      {
+        "id": "gold:mixed_chat:07",
+        "source": "tests/fixtures/gold_eval_v2.jsonl",
+        "before": "kasto ksto kassto",
+        "after": "कस्तो कस्तो कस्तो"
+      },
+      {
+        "id": "gold:mixed_chat:08",
+        "source": "tests/fixtures/gold_eval_v2.jsonl",
+        "before": "mero ghar kathmandu ma cha",
+        "after": "मेरो घर काठमाडौं ma छ"
+      },
+      {
+        "id": "gold:mixed_chat:09",
+        "source": "tests/fixtures/gold_eval_v2.jsonl",
+        "before": "ghar ma kati paisa cha",
+        "after": "घर ma कति पैसा छ"
+      },
+      {
+        "id": "gold:mixed_chat:10",
+        "source": "tests/fixtures/gold_eval_v2.jsonl",
+        "before": "ma bholi bank aauchu",
+        "after": "ma भोलि bank आउँछु"
+      },
+      {
+        "id": "gold:mixed_chat:11",
+        "source": "tests/fixtures/gold_eval_v2.jsonl",
+        "before": "pani ko bottle",
+        "after": "pani को bottle"
+      },
+      {
+        "id": "gold:mixed_chat:12",
+        "source": "tests/fixtures/gold_eval_v2.jsonl",
+        "before": "malai bhannu hola",
+        "after": "मलाई भन्नु होला"
+      },
+      {
+        "id": "gold:mixed_chat:13",
+        "source": "tests/fixtures/gold_eval_v2.jsonl",
+        "before": "maile pathaye",
+        "after": "मैले पठाए"
+      },
+      {
+        "id": "gold:mixed_chat:14",
+        "source": "tests/fixtures/gold_eval_v2.jsonl",
+        "before": "garna parcha",
+        "after": "गर्न पर्छ"
+      },
+      {
+        "id": "gold:mixed_chat:15",
+        "source": "tests/fixtures/gold_eval_v2.jsonl",
+        "before": "yo haina",
+        "after": "यो होइन"
+      },
+      {
+        "id": "gold:mixed_chat:16",
+        "source": "tests/fixtures/gold_eval_v2.jsonl",
+        "before": "maile gareko ho",
+        "after": "मैले गरेको हो"
+      },
+      {
+        "id": "gold:mixed_chat:17",
+        "source": "tests/fixtures/gold_eval_v2.jsonl",
+        "before": "mero mobile number kati ho",
+        "after": "मेरो mobile number कति हो"
+      },
+      {
+        "id": "gold:mixed_chat:18",
+        "source": "tests/fixtures/gold_eval_v2.jsonl",
+        "before": "tapai ko naam ke ho",
+        "after": "तपाईं को नाम के हो"
+      },
+      {
+        "id": "gold:mixed_chat:19",
+        "source": "tests/fixtures/gold_eval_v2.jsonl",
+        "before": "aaja 10 baje aauchu",
+        "after": "आज १० बजे आउँछु"
+      },
+      {
+        "id": "gold:mixed_chat:20",
+        "source": "tests/fixtures/gold_eval_v2.jsonl",
+        "before": "message pathako, reply gardin",
+        "after": "message पठाएको, reply गर्दिन"
+      },
+      {
+        "id": "mixed50:01",
+        "source": "tests/fixtures/mixed_sentences_50.txt",
+        "before": "mero account ko balance kati cha",
+        "after": "मेरो account को balance कति छ"
+      },
+      {
+        "id": "mixed50:02",
+        "source": "tests/fixtures/mixed_sentences_50.txt",
+        "before": "mero account ko balance kati cha? aaja 5000 pathako, bhayena ki bhayena bhanne confirm gardin na",
+        "after": "मेरो account को balance कति छ? आज ५००० पठाएको, भएन कि भएन भन्ने confirm गर्दिन न"
+      },
+      {
+        "id": "mixed50:03",
+        "source": "tests/fixtures/mixed_sentences_50.txt",
+        "before": "yo kaam bhayena bhane malai bhaninu hola",
+        "after": "यो काम भएन भने मलाई bhaninu होला"
+      },
+      {
+        "id": "mixed50:04",
+        "source": "tests/fixtures/mixed_sentences_50.txt",
+        "before": "mero naam ram ho",
+        "after": "मेरो नाम राम हो"
+      },
+      {
+        "id": "mixed50:05",
+        "source": "tests/fixtures/mixed_sentences_50.txt",
+        "before": "kasto cha halkhabar timro",
+        "after": "कस्तो छ हालखबर तिम्रो"
+      },
+      {
+        "id": "mixed50:06",
+        "source": "tests/fixtures/mixed_sentences_50.txt",
+        "before": "huncha huncha ma aaja aauchu",
+        "after": "हुन्छ हुन्छ ma आज आउँछु"
+      },
+      {
+        "id": "mixed50:07",
+        "source": "tests/fixtures/mixed_sentences_50.txt",
+        "before": "aaja 5000 pathako",
+        "after": "आज ५००० पठाएको"
+      },
+      {
+        "id": "mixed50:08",
+        "source": "tests/fixtures/mixed_sentences_50.txt",
+        "before": "5000ko payment gardin na",
+        "after": "५०००को payment गर्दिन न"
+      },
+      {
+        "id": "mixed50:09",
+        "source": "tests/fixtures/mixed_sentences_50.txt",
+        "before": "pani ko bottle",
+        "after": "pani को bottle"
+      },
+      {
+        "id": "mixed50:10",
+        "source": "tests/fixtures/mixed_sentences_50.txt",
+        "before": "very good value",
+        "after": "very good value"
+      },
+      {
+        "id": "mixed50:11",
+        "source": "tests/fixtures/mixed_sentences_50.txt",
+        "before": "box tax",
+        "after": "box tax"
+      },
+      {
+        "id": "mixed50:12",
+        "source": "tests/fixtures/mixed_sentences_50.txt",
+        "before": "mero ghar kathmandu ma cha",
+        "after": "मेरो घर काठमाडौं ma छ"
+      },
+      {
+        "id": "heldout_real:00a377d9534b31ca",
+        "source": "tests/fixtures/heldout_real_v3.jsonl",
+        "before": "अति राम्रो लाग्यो मलाई तफिलिम हेरेको जस्तो मजा आयो next part को पर्खाइमा छु",
+        "after": "अति राम्रो लाग्यो मलाई तफिलिम हेरेको जस्तो मजा आयो next part को पर्खाइमा छु"
+      },
+      {
+        "id": "heldout_real:00df7dd6054eb235",
+        "source": "tests/fixtures/heldout_real_v3.jsonl",
+        "before": "s k t को सेवा दैलेखबाट पाउन सकिन्छ कि सकिँदैन जानकारी पाय अाभारि हुने छु",
+        "after": "s के t को सेवा दैलेखबाट पाउन सकिन्छ कि सकिँदैन जानकारी पाय अभारि हुने छु"
+      },
+      {
+        "id": "heldout_real:00b94f15f374a7a2",
+        "source": "tests/fixtures/heldout_real_v3.jsonl",
+        "before": "याे कस्तो पत्रकार हो प्रश्न सोध्ने ठाउँमा आफै kp लाई bhachan trf लागिराछ",
+        "after": "याे कस्तो पत्रकार हो प्रश्न सोध्ने ठाउँमा आफै केपी लाई bhachan तर्फ लागिराछ"
+      },
+      {
+        "id": "heldout_real:004ee43c5a4725e5",
+        "source": "tests/fixtures/heldout_real_v3.jsonl",
+        "before": "खतरा parnk विचरा यो भाइले कुटे मात्रै खाइयो लास्टमा त यो भएपनि डढाइराको",
+        "after": "खतरा parnk विचरा यो भाइले कुटे मात्रै खाइयो लास्टमा त यो भएपनि डढाइराको"
+      },
+      {
+        "id": "heldout_real:00bd0da5843d8011",
+        "source": "tests/fixtures/heldout_real_v3.jsonl",
+        "before": "घोडा को क्यारिकेचर त खत्रा छ त सम्राट दाइ को थापा दाइ फेरि घोडाआआ रेlol",
+        "after": "घोडा को क्यारिकेचर त खत्रा छ त सम्राट दाइ को थापा दाइ फेरि घोडाआआ रेlol"
+      },
+      {
+        "id": "heldout_real:00929ec5c72d01b7",
+        "source": "tests/fixtures/heldout_real_v3.jsonl",
+        "before": "टीका को दिन मा सुन्ने कोई हुनुन्छ?? Being away from home is really sad.",
+        "after": "टीका को दिन मा सुन्ने कोई हुनुन्छ?? Being away from home is really sad."
+      },
+      {
+        "id": "heldout_real:00ea12c2948edd0f",
+        "source": "tests/fixtures/heldout_real_v3.jsonl",
+        "before": "सारै राम्रो songs अनि त्यो भन्दा राम्रो भिडियो छ गाउँ घर कि सम्राई लागि",
+        "after": "सारै राम्रो songs अनि त्यो भन्दा राम्रो भिडियो छ गाउँ घर कि सम्राई लागि"
+      },
+      {
+        "id": "heldout_real:00018a930f7b6de1",
+        "source": "tests/fixtures/heldout_real_v3.jsonl",
+        "before": "म लगभग 4 वर्षको हुदा uploaded भाको रैछ मैले सधै घरमा बिहान radio मा सुन्ने गर्थे आज पहिलो चोटी युटुबमा सुने। ((playlist ma save & vidmate download गरे हैत सधैं सधैं सुन्नलाई )) Radhe Radhe",
+        "after": "म लगभग ४ वर्षको हुदा uploaded भाको रैछ मैले सधै घरमा बिहान radio मा सुन्ने गर्थे आज पहिलो चोटी युटुबमा सुने। ((playlist ma save & vidmate download गरे हैत सधैं सधैं सुन्नलाई )) राधे राधे"
+      },
+      {
+        "id": "heldout_real:0072579f3bbe3f3b",
+        "source": "tests/fixtures/heldout_real_v3.jsonl",
+        "before": "पर्खिदा पर्खिदा आस मरिसकेको थियो अब alish Rai ले pranks गर्न छोड्यो भन्ने लागेको थियो तर धेरै समयपछि देख्न पाइयो सारै खुशी लागेको छ। अब आउने भिडियो चाँडै हेर्न पाऊँ भन्ने आशा राख्दछु।",
+        "after": "पर्खिदा पर्खिदा आस मरिसकेको थियो अब अलिश राई ले pranks गर्न छोड्यो भन्ने लागेको थियो तर धेरै समयपछि देख्न पाइयो सारै खुशी लागेको छ। अब आउने भिडियो चाँडै हेर्न पाऊँ भन्ने आशा राख्दछु।"
+      },
+      {
+        "id": "heldout_real:00f5fe96df995f29",
+        "source": "tests/fixtures/heldout_real_v3.jsonl",
+        "before": "गित असाद्धै राम्रो छ हार्दिक बधाई छ यस गितका सम्पूर्णन टिमलाई ( तर यो artist ले यो सारी उभो तानेर के सन्देश दिन खोज्या होला ) ? )",
+        "after": "गित असाद्धै राम्रो छ हार्दिक बधाई छ यस गितका सम्पूर्णन टिमलाई ( तर यो artist ले यो सारी उभो तानेर के सन्देश दिन खोज्या होला ) ? )"
+      },
+      {
+        "id": "heldout_real:00ea7088769cc39f",
+        "source": "tests/fixtures/heldout_real_v3.jsonl",
+        "before": "इतिहास मै पहिलो पटक आफ्नो पार्टी भन्दा बढ़ी देशलाइ माया गर्ने नेता देश ले पाएको छ!! अबको पांच बर्ष पछि यों कमेन्ट हेर्दा देशमा धेरै बिकाश भैसकेको हुने छ!! Jay Balen sarkar Jay nepal",
+        "after": "इतिहास मै पहिलो पटक आफ्नो पार्टी भन्दा बढ़ी देशलाइ माया गर्ने नेता देश ले पाएको छ!! अबको पांच बर्ष पछि यों कमेन्ट हेर्दा देशमा धेरै बिकाश भैसकेको हुने छ!! जय बलेन सरकार जय नेपाल"
+      },
+      {
+        "id": "heldout_real:007ab4fb51ff155e",
+        "source": "tests/fixtures/heldout_real_v3.jsonl",
+        "before": "नमस्ते सर मेरो NTC को सिम मसंग छ तर कुनैपनि नेट्वोर्क छैन के गर्नु पर्छ झर्को नमानि मलाई कुनै उपाए भए बताएदिनु होला ।",
+        "after": "नमस्ते सर मेरो NTC को सिम मसंग छ तर कुनैपनि नेट्वोर्क छैन के गर्नु पर्छ झर्को नमानि मलाई कुनै उपाए भए बताएदिनु होला ।"
+      }
+    ],
+    "pre_tts_count": 44
+  },
+  "summary": {
+    "slr143_rows": 675,
+    "slr143_post_asr_drift_cer": 0.000633,
+    "slr143_post_asr_fnr": 0.0,
+    "slr54_holdout_rows": 595,
+    "slr54_post_asr_drift_cer": 0.000283,
+    "synthetic_noise_rows": 100,
+    "synthetic_noise_normalized_cer": 0.0,
+    "pre_tts_gold_fnr": 0.0,
+    "pre_tts_real_latin_honest_coverage": 0.789474,
+    "feature_probes_passed": "8/8",
+    "post_asr_pairs": 40,
+    "pre_tts_pairs": 44,
+    "audio_roundtrip_performed": false
+  }
+}

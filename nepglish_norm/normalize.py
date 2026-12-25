@@ -18,13 +18,17 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import lru_cache
 from importlib import resources
+from pathlib import Path
 
 from nepglish_norm.bigram_context import BigramModel, choose_bigram_candidate, load_bigram_model
 from nepglish_norm.phonetic_code import phonetic_code
 from nepglish_norm.preeti_convert import is_preeti, preeti_to_unicode
+from nepglish_norm.surface_lexicon import SurfaceLexicon, load_surface_lexicon
 from nepglish_norm.tokenizer import Token, tokenize
 from nepglish_norm.unicode_repair import repair_unicode
 from nepglish_norm.variant_dictionary import DEFAULT_SEED_PATH, VariantDictionary
+
+DEFAULT_PVD_PATH = Path(__file__).resolve().parent / "data" / "pvd_v4.json"
 
 CONFIDENCE_THRESHOLD = 0.70
 """Minimum top-candidate weight required to replace a Latin token.
@@ -48,6 +52,8 @@ CHUNK_SIZE = 10_000
 _WORDLIST_COMMENT_PREFIX = "#"
 _POSSESSIVE_RE = re.compile(r"^[A-Za-z]+['\u2019]s$")
 _DEVA_WORD_RE = re.compile(r"^[\u0900-\u097f]+$")
+_SINGLE_UPPER_ABBREVIATIONS = frozenset({"K", "M", "B", "T"})
+"""Single uppercase suffix letters (e.g. 137K, 1M) kept as Latin, not ``k``→के."""
 
 
 @lru_cache(maxsize=1)
@@ -73,6 +79,8 @@ def _is_english_word(token: str) -> bool:
     protected regardless of the stem (D27).
     """
     normalized = token.lower().replace("\u2019", "'")
+    if token in _SINGLE_UPPER_ABBREVIATIONS:
+        return True
     if normalized in _load_english_wordlist():
         return True
     return bool(_POSSESSIVE_RE.fullmatch(token))
@@ -80,8 +88,9 @@ def _is_english_word(token: str) -> bool:
 
 @lru_cache(maxsize=1)
 def _load_default_pvd() -> VariantDictionary:
-    """Load the shipped seed PVD once; callers treat it as read-only."""
-    return VariantDictionary.load(DEFAULT_SEED_PATH)
+    """Load the shipped default (calibrated real-corpus v4) PVD once."""
+    path = DEFAULT_PVD_PATH if DEFAULT_PVD_PATH.exists() else DEFAULT_SEED_PATH
+    return VariantDictionary.load(path)
 
 
 @dataclass(frozen=True)
@@ -275,6 +284,7 @@ def _decide_latin(
     context_disambiguate: bool = False,
     corpus_context: bool = False,
     bigram_model: BigramModel | None = None,
+    surface_lexicon: SurfaceLexicon | None = None,
     prev_text: str | None = None,
     next_text: str | None = None,
 ) -> tuple[str, Replacement, bool]:
@@ -289,9 +299,27 @@ def _decide_latin(
             rule=RULE_ENGLISH,
         )
         return token.text, replacement, False
+    # Numeric unit suffix: 137K, 2k79, 1M -> keep the single-letter suffix Latin.
+    if (
+        len(token.text) == 1
+        and token.text.isalpha()
+        and prev_text is not None
+        and prev_text.strip().isdigit()
+    ):
+        replacement = Replacement(
+            original=token.text,
+            chosen=None,
+            candidates=[],
+            confidence=0.0,
+            rule=RULE_ENGLISH,
+        )
+        return token.text, replacement, False
 
     code = phonetic_code(token.text)
-    candidates = pvd.lookup(code)
+    surface_candidates = (
+        surface_lexicon.lookup(token.text) if surface_lexicon is not None else []
+    )
+    candidates = surface_candidates if surface_candidates else pvd.lookup(code)
     confidence = candidates[0][1] if candidates else 0.0
     if candidates and corpus_context and bigram_model is not None:
         prev_dev = _context_devanagari(prev_text, pvd) if prev_text is not None else None
@@ -357,6 +385,7 @@ def _normalize_prepared(
     *,
     context_disambiguate: bool = False,
     corpus_context: bool = False,
+    surface_lexicon: SurfaceLexicon | None = None,
 ) -> NormalizationResult:
     """Normalize already-repaired/Preeti-converted text."""
     tokens = tokenize(text)
@@ -380,6 +409,7 @@ def _normalize_prepared(
             context_disambiguate=context_disambiguate,
             corpus_context=corpus_context,
             bigram_model=bigram_model,
+            surface_lexicon=surface_lexicon,
             prev_text=tokens[index - 1].text if index > 0 else None,
             next_text=tokens[index + 1].text if index + 1 < len(tokens) else None,
         )
@@ -427,13 +457,15 @@ def normalize(
     confidence_threshold: float = CONFIDENCE_THRESHOLD,
     context_disambiguate: bool = False,
     corpus_context: bool = False,
+    use_surface_lexicon: bool | None = None,
 ) -> NormalizationResult:
     """Normalize mixed NepGlish text into canonical Devanagari + English.
 
     Pipeline: repair Unicode; if Preeti, convert via ``shuddha``; tokenize;
     keep Devanagari/digit/punct/other tokens; for each Latin token: keep it if
-    it is in the English wordlist, otherwise compute its phonetic code, look up
-    candidates, and replace only when the top candidate's weight is at least
+    it is in the English wordlist, otherwise check the exact-spelling surface
+    lexicon (v4 default) and fall back to ``phonetic_code`` + PVD lookup, then
+    replace only when the top candidate's weight is at least
     ``confidence_threshold`` (otherwise keep the original and record it as
     unresolved with its candidates). With ``context_disambiguate=True`` (opt-in,
     default off), below-threshold tokens may be resolved by the hand-curated
@@ -446,10 +478,14 @@ def normalize(
 
     Args:
         text: Input NepGlish text.
-        pvd: Variant dictionary to use; defaults to the shipped seed PVD.
+        pvd: Variant dictionary to use; defaults to the shipped calibrated
+            real-corpus v4 PVD (``pvd_v4.json``). Passing an explicit PVD
+            disables the surface lexicon unless ``use_surface_lexicon=True``.
         confidence_threshold: Minimum top-candidate weight to replace a token.
         context_disambiguate: Opt-in curated context tie-breaker (default ``False``).
         corpus_context: Opt-in real-corpus bigram/surface scorer (default ``False``).
+        use_surface_lexicon: Optional override; default is ``True`` for the
+            default PVD and ``False`` for an explicitly supplied PVD.
 
     Returns:
         A :class:`NormalizationResult`.
@@ -457,6 +493,14 @@ def normalize(
     if not text:
         return _empty_result("")
     resolved_pvd = pvd if pvd is not None else _load_default_pvd()
+    if use_surface_lexicon is None:
+        resolved_surface: SurfaceLexicon | None = (
+            load_surface_lexicon() if pvd is None else None
+        )
+    elif use_surface_lexicon:
+        resolved_surface = load_surface_lexicon()
+    else:
+        resolved_surface = None
     repaired, _events = repair_unicode(text)
     if is_preeti(repaired):
         repaired = preeti_to_unicode(repaired)
@@ -467,6 +511,7 @@ def normalize(
             confidence_threshold,
             context_disambiguate=context_disambiguate,
             corpus_context=corpus_context,
+            surface_lexicon=resolved_surface,
         )
 
     # D16: long inputs are chunked after whole-text repair/Preeti conversion.
@@ -483,6 +528,7 @@ def normalize(
             confidence_threshold,
             context_disambiguate=context_disambiguate,
             corpus_context=corpus_context,
+            surface_lexicon=resolved_surface,
         )
         text_parts.append(result.text)
         replacements.extend(result.replacements)

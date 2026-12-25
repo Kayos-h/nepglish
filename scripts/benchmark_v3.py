@@ -42,6 +42,7 @@ import sys
 import time
 from collections import Counter
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -193,6 +194,12 @@ def _alignment_errors(
             pairs.append((None, hyp[j - 1]))
             j -= 1
     return pairs
+
+
+@lru_cache(maxsize=1)
+def _legacy_seed_pvd() -> VariantDictionary:
+    """Load the frozen synthetic seed PVD for v3-compatible legacy variants."""
+    return VariantDictionary.load(DEFAULT_SEED_PVD)
 
 
 def _display(path: Path) -> str:
@@ -399,7 +406,7 @@ def _run_variant(
     corpus_pvd: VariantDictionary,
 ) -> dict[str, Any]:
     """Evaluate one variant over gold-like rows (``expected`` may be None)."""
-    pvd = corpus_pvd if spec.pvd_key == "corpus" else None
+    pvd = corpus_pvd if spec.pvd_key == "corpus" else _legacy_seed_pvd()
     overall = _Acc()
     by_category: dict[str, _Acc] = {}
     for row in rows:
@@ -410,6 +417,7 @@ def _run_variant(
             confidence_threshold=threshold,
             context_disambiguate=spec.context_disambiguate,
             corpus_context=spec.corpus_context,
+            use_surface_lexicon=False,
         )
         all_latin = category in {"english_heavy", "real_english_heavy"}
         _accumulate_row(
@@ -514,7 +522,7 @@ def _measure_variant_latency(
     corpus_pvd: VariantDictionary,
 ) -> dict[str, Any]:
     """Measure ms/100 chars and ms/sentence for one variant over sentences."""
-    pvd = corpus_pvd if spec.pvd_key == "corpus" else None
+    pvd = corpus_pvd if spec.pvd_key == "corpus" else _legacy_seed_pvd()
     warmup = sentences[: min(100, len(sentences))]
     for sentence in warmup:
         normalize(
@@ -522,6 +530,7 @@ def _measure_variant_latency(
             pvd=pvd,
             context_disambiguate=spec.context_disambiguate,
             corpus_context=spec.corpus_context,
+            use_surface_lexicon=False,
         )
     per_100_ms: list[float] = []
     per_sentence_ms: list[float] = []
@@ -537,6 +546,7 @@ def _measure_variant_latency(
                 pvd=pvd,
                 context_disambiguate=spec.context_disambiguate,
                 corpus_context=spec.corpus_context,
+                use_surface_lexicon=False,
             )
             elapsed_ms = (time.perf_counter() - start) * 1000.0
             value = elapsed_ms * 100.0 / max(len(sentence), 1)
@@ -627,13 +637,14 @@ def _d20_audit(
         results: dict[str, Any] = {}
         for name in AUDIT_VARIANTS:
             spec = specs[name]
-            pvd = corpus_pvd if spec.pvd_key == "corpus" else None
+            pvd = corpus_pvd if spec.pvd_key == "corpus" else _legacy_seed_pvd()
             results[name] = normalize(
                 source,
                 pvd=pvd,
                 confidence_threshold=threshold,
                 context_disambiguate=spec.context_disambiguate,
                 corpus_context=spec.corpus_context,
+                use_surface_lexicon=False,
             )
         for code, code_tokens in matching.items():
             data = stats[code]

@@ -1051,3 +1051,155 @@ are referenced from code comments and docstrings.
   seed lexical entries should be evaluated against human-verified labels first.
 - **Hygiene:** `eval_speech_v3.py` regenerated on the 104-row fixture (pre-TTS
   real rows 53, honest coverage 0.350679); tests updated for v3.1 schema.
+
+### D32 — v4 default model: exact-spelling surface lexicon + calibrated corpus PVD (v0.4.0)
+
+- **Problem:** the D31 benchmark showed two dominant error families on Real53:
+  (a) 232 PVD-miss tokens from seed vocabulary gaps and phonetic-code collisions
+  (`ta→त`, `geet→गीत`, `lai→लाई`, `thik→ठीक`, `bhai→भइ`, `k→का`), and
+  (b) corpus PVD v3 singleton overconfidence (`चाहिँ→छै`, `केपी→कप`,
+  `Radhe→राधे`, `BiBik→भएका`). Neither is solved by guessing more; both are
+  fixed by better data separation and calibration.
+- **Surface lexicon (`surface_lexicon_v4.json`, 22,057 exact Roman tokens):**
+  exact-token lookup runs before phonetic-code PVD and keeps the top weight
+  distribution (threshold still 0.70, FNR still 0.0):
+  - 18 hand-curated overrides (`scripts/surface_overrides_v4.tsv`, MIT):
+    `k→के`, `j→जे`, `kp→केपी`, `bhai→भाइ`, `bhane→भने`, `bhanne→भन्ने`,
+    `chai/xai→चाहिँ`, `vako→भएको`, `thik→ठीक`, `thikai→ठीकै`, `dai→दाइ`,
+    `tara→तर`, `xa→छ`, `xaina/chaina/chhaina→छैन`, `thyo→थियो`.
+  - 950 unique seed-variant spellings (weight 1.0) + 8 ambiguous seed variants
+    kept below threshold.
+  - 21,081 non-holdout training-corpus Roman tokens whose shuddha conversion is
+    validated by a Brihat headword or Devanagari frequency ≥5 and not dominated
+    by a conflicting corpus-PVD top candidate (dominance ceiling 20 Devanagari
+    occurrences vs words); min Roman count 2. Canonical spelling normalization
+    maps `अरु→अरू`, `ठिक→ठीक`, `ठिकै→ठीकै`, `येस्तो→यस्तो`, `येस्तै→यस्तै`,
+    `जत्ति→जति` and suffix `हरु→हरू`; filter keeps `pani` (0.55/0.45) and `ma`
+    (0.545/0.455) unresolved by default.
+  - Built by `scripts/build_surface_lexicon_v4.py`; SHA `31531c3b...`; derived
+    statistics CC BY-SA 4.0, curated/seed entries MIT. Artifact is a pure exact
+    map (22,057 tokens offers 4.8x more exact coverage than the seed's ~950
+    unambiguous variants) rather than an n-gram model, so it stays deterministic
+    and fast.
+- **Calibrated PVD v4 (`pvd_v4.json`, new default; built by
+  `scripts/calibrate_pvd_v4.py` from `data/pvd_corpus_v3.json`):**
+  - Drop entries with count <2 and drop singleton codes with total evidence <50
+    (3,043 codes dropped; singletons 3,759→716). Cap to 15 candidates, smooth
+    weights with uniform K=10, renormalize sorted weights with rounding residual
+    applied to the top weight before final sort (fixes earlier 0.354166/0.354167
+    inversion).
+  - Result: 6,642 codes / 29,169 entries (1,029,499 bytes; SHA `3858b1d9...`);
+    confident codes 6,543→3,147; confident non-singleton coverage
+    2,784/9,685=28.75% → 2,431/6,642=36.60%.
+  - Real-corpus PVD v3 and synthetic `seed_pvd.json` remain shipped and
+    untouched for legacy comparisons; v4 inherits CC BY-SA 4.0 derivation.
+  - **Why default change is safe:** all 9 variants were benchmarked; thresholds
+    swept 0.50–0.90; FNR is 0.0 at every variant/threshold on gold and Real53;
+    v4 default gold FNR 0.0. No guess-below-threshold behavior changed.
+
+### D33 — v4 English guard expansion from observed training tokens
+
+- **Problem:** 30–40% of Real53/Latin tokens are English not present in the
+  v3 1,313-token wordlist (`plz`, `artist`, `kitchen`, `skip`, `songs`,
+  `uploaded`, `playlist`, `facebook`, `tiktok`, `male`, `female`, ...), causing
+  false conversions or unresolved English.
+- **Method (`scripts/expand_wordlist_v4.py`):** scan all Latin tokens in the
+  809,592 non-holdout training rows (holdout SHA `00` exclusion preserved);
+  auto-select 1,176 tokens with len 4–20, count ≥10, en_50k rank ≤25,000, not a
+  seed variant, not in a Nepali-function-word blocklist, and whose shuddha
+  conversion is not a high-frequency Devanagari form; add 35 manual allowlist
+  tokens (individually listed). Output `data/wordlist_additions_v4.tsv`
+  (1,211 rows, SHA `56a02243...`) and `scripts/wordlist_v4_candidates.txt`
+  (SHA `d83b7222...`); append to `english_wordlist.txt` → **2,524 tokens**
+  (SHA `4a95a8ae...`).
+- **Boundary rules kept:** homographs `man`/`sun` and `core` remain protected as
+  English; single uppercase `K/M/B/T` following a digit (`137K`, `2k79`, `1M`)
+  are treated as numeric unit suffixes and stay Latin; `Ram's`/`Ram’s`
+  protected; English list remains a growable, provenance-logged asset, not a
+  model.
+
+### D34 — Normalizer API/default changes, legacy pinning, and context decision
+
+- `DEFAULT_PVD_PATH` now resolves to `nepglish_norm/data/pvd_v4.json` (fallback
+  to seed only if v4 file is missing in a stripped install); package version
+  `0.4.0` (`pyproject.toml`, `__init__.__version__`).
+- New `normalize(..., use_surface_lexicon: bool | None = None)`:
+  default `True` when using the default PVD, explicitly `False` when a caller
+  supplies `pvd=...` (so legacy/custom-PVD callers see unchanged behavior).
+  CLI needs no new flag; surface is on by default.
+- `surface_lexicon.py` loads JSON once via `lru_cache(maxsize=4)` keyed by
+  path+mtime+size, freezes entries in `MappingProxyType`, validates schema, and
+  returns per-token candidate lists; 100% test coverage.
+- **Context remains opt-in.** Even though v4 + `corpus_context` is the best
+  Real53 variant (`0.891810` Token Acc, `0.093114` CER, `0.109201` WER, U 71,
+  FNR 0.0), its margin over default is modest (+0.0091 Token Acc, +0.5–1.0
+  sentence effects) and it adds ~0.50 ms/100 chars (0.58→1.08). v4 + curated
+  context reaches gold 1.000000/1.000000 but gives **zero** Real53 gain. Both
+  remain explicit flags (`--context` / `--corpus-context`) until human-verified
+  real labels confirm the gain; default stays token-local for speed and
+  predictability.
+- **Legacy benchmark pinning:** `scripts/benchmark_v3.py` now passes explicit
+  seed/corpus-v3 PVD and `use_surface_lexicon=False` in variants, sweep,
+  latency, and D20 audit, so frozen v3 report/tests stay byte-meaningful;
+  `benchmarks/v3_report.json` and `speech_v3.json` untouched. Tests
+  `test_context.py`/`test_bigram_context.py` use explicit seed PVD + surface
+  off for legacy context-rule assertions and add v4 default assertions.
+
+### D35 — v4 benchmark, speech, gates, and remaining risks
+
+- **Harness:** `scripts/benchmark_v4.py` evaluates 9 variants — 5 legacy
+  (seed default/curated/corpus_context; corpus-v3 default/corpus_context) + 4
+  v4 (default, curated context, corpus context, both) — over gold 70, mixed 50,
+  Real53 labeled-real subset, and no-op 51; adds 0.50–0.90 sweep, latency
+  (seed legacy, v4 default, v4 corpus, v4 both), assets/hashes, embedded
+  `speech_v4.json`, and `delta_v3_v4`. Report: `benchmarks/v4_report.json`
+  (289,584 bytes; SHA `477900c2...`); speech `benchmarks/speech_v4.json`
+  (SHA `80002fe5...`).
+- **Measured results (default threshold 0.70, draft-reference Real53 labels; all
+  FNR 0.0 and no-op 51/51 exact):**
+
+  | Variant | Gold Token Acc / EM | Real53 Token Acc | Real53 EM | Real53 CER | Real53 WER | Real53 honest cov | U (below/miss) |
+  |---|---|---:|---:|---:|---:|---:|---:|
+  | seed legacy default | 0.970414 / 0.871429 | 0.782609 | 0.301887 | 0.191778 | 0.218402 | 0.400000 | 228 (54/174) |
+  | seed legacy curated | 1.000000 / 1.000000 | 0.786653 | 0.301887 | 0.187256 | 0.214358 | 0.400000 | 224 (50/174) |
+  | seed legacy corpus ctx | 0.994083 / 0.971429 | 0.794742 | 0.301887 | 0.183967 | 0.206269 | 0.400000 | 216 (42/174) |
+  | corpus v3 legacy default | 0.928994 / 0.800000 | 0.813953 | 0.301887 | 0.160123 | 0.187058 | 0.531579 | 178 (150/28) |
+  | corpus v3 legacy + ctx | 0.949704 / 0.842857 | 0.822042 | 0.301887 | 0.156218 | 0.178969 | 0.526316 | 170 (142/28) |
+  | **v4 default** | **0.988166 / 0.942857** | **0.882710** | **0.320755** | **0.097636** | **0.118301** | **0.789474** | **80 (50/30)** |
+  | v4 curated ctx | 1.000000 / 1.000000 | 0.882710 | 0.320755 | 0.097636 | 0.118301 | 0.789474 | 80 (50/30) |
+  | v4 corpus ctx | 0.997041 / 0.985714 | 0.891810 | 0.320755 | 0.093114 | 0.109201 | 0.786842 | 71 (41/30) |
+  | v4 both ctx | 1.000000 / 1.000000 | 0.891810 | 0.320755 | 0.093114 | 0.109201 | 0.786842 | 71 (41/30) |
+
+- **v3→v4 default delta (delta_v3_v4):** Real53 Token Acc 0.779575→0.882710
+  (+0.103135), Real53 EM 0.301887→0.320755 (+0.018868), Gold Token Acc
+  0.970414→0.988166 (+0.017752). v4 default coverage on Real53: T=575,
+  E=195, R=300, U=80 (50 below / 30 miss), raw 0.521739, honest 0.789474
+  (vs seed legacy R=152, honest 0.400000).
+- **Mixed50 v4 default:** T=235/E=56/R=171/U=8, honest 0.955307, raw 0.727660,
+  missing English 0, FNR 0.0 (unknown expected labels, so no accuracy claim).
+- **Remaining top errors (Real53 v4 default):** `पनि→pani` 7, `मा→ma` 7,
+  `Nepal→नेपाल` 3, `BiBek→विवेक` 2, `Radhe→राधे` 2, `alish→अलिश` 2,
+  `nepal→नेपाल` 2, `कलाउटे→कलौटे` 2, then singletons (proper names `Ashis`,
+  `Balen`, `Devika`, chat shorthand `DNx`→`दिन्छ`, label spelling choices).
+  The D31 edges `bhai/k/bhane/j/kp/thik/thikai` are fixed on Real53.
+- **Latency (v4 report, 5 runs, 1000-sentence fixture):** v4 default mean
+  0.583746 ms/100 chars (p50 0.538050, p95 0.922484, p99 1.159326; per-sentence
+  mean 0.668003), legacy seed 0.201040, v4 corpus ctx 1.079573, v4 both
+  1.123537. All under the 2 ms/100 chars test gate.
+- **Speech v4 (`speech_v4.json`):** text-side checks unchanged except the
+  `thik` feature probe now resolves to `ठीक` (8/8 probes); SLR143 675 rows CER
+  0.000633, SLR54 595 rows CER 0.000283, synthetic noise CER 0, pre-TTS gold
+  FNR 0.0, pre-TTS Real53 honest coverage 0.789474; audio checks still skipped
+  (no local ASR/TTS runtime), idempotence 100%.
+- **No additional repositories were needed:** the existing bounded real-corpus
+  intake (654,816 Boredoom rows + 157,905 SLR54 + Brihat + en_50k) already
+  supplied ~810k training rows and enough validation evidence; adding more
+  sources would raise license/provenance cost without a measured gap that this
+  round's remaining errors (context-collision `pani`/`ma`, proper-name casing)
+  would benefit from. Documented as a deliberate bounded-scope decision.
+- **Risks / next validation:** Real53 labels remain assistant-drafted pending
+  human verification; if human labels change, re-run `benchmark_v4.py` and
+  re-evaluate enabling `corpus_context`. Surface lexicon inherits shuddha
+  spelling preferences (`कलौटे`) and does not cover proper names or casual
+  chat shorthand. Expanded English guard auto-batch is frequency/rule-based,
+  not individually reviewed. `seed_pvd.json` remains synthetic.
