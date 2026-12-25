@@ -571,7 +571,7 @@
                 <span id="unmappedWords"></span>
                 <span class="unmapped-meta" id="englishMeta"></span>
               </div>
-              <div id="glossBadge" class="gloss-badge">Deterministic gloss mode — configure TRANSLATE_API_KEY for natural English</div>
+              <div id="glossBadge" class="gloss-badge">Deterministic gloss mode — local NLLB model not available</div>
             </div>
           </div>
           <div id="runContext" class="run-context"></div>
@@ -1317,7 +1317,7 @@
     const english = data.english_output || {
       text: "", unmapped: [], unmapped_count: 0, translated_words: 0, english_words: 0,
       mode: "gloss", model: null, backend: "deterministic_lexicon_v1",
-      badge: "Deterministic gloss mode — configure TRANSLATE_API_KEY for natural English",
+      badge: "Deterministic gloss mode — local NLLB model not available",
       reason: null,
     };
     const englishEl = $("#englishOutputText");
@@ -1347,19 +1347,19 @@
     }
     const modeBadge = $("#englishModeBadge");
     const glossBadge = $("#glossBadge");
-    if (english.mode === "natural") {
-      modeBadge.textContent = "natural English" + (english.model ? " · " + english.model : "");
+    if (english.mode !== "gloss") {
+      modeBadge.textContent = "local NLLB" + (english.model ? " · " + english.model : "");
       modeBadge.classList.add("natural");
       glossBadge.classList.add("hidden");
       glossBadge.textContent = "";
       glossBadge.title = "";
       $("#englishMeta").textContent =
-        `translated via ${english.backend}${english.model ? " · " + english.model : ""}`;
+        `translated locally via ${english.backend}${english.model ? " · " + english.model : ""}`;
     } else {
       modeBadge.textContent = "deterministic gloss";
       modeBadge.classList.remove("natural");
       glossBadge.textContent = english.badge ||
-        "Deterministic gloss mode — configure TRANSLATE_API_KEY for natural English";
+        "Deterministic gloss mode — local NLLB model not available";
       glossBadge.classList.remove("hidden");
       glossBadge.title = english.reason || "";
       $("#englishMeta").textContent =

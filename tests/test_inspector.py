@@ -89,9 +89,9 @@ def test_default_inspection_matches_normalize_and_describes_tokens() -> None:
         "english_words": 3,
         "backend": "deterministic_lexicon_v1",
         "mode": "gloss",
-        "status": "gloss_no_config",
+        "status": "gloss_no_model",
         "model": None,
-        "badge": "Deterministic gloss mode — configure TRANSLATE_API_KEY for natural English",
+        "badge": "Deterministic gloss mode — local NLLB model not available",
         "reason": None,
     }
     assert result["stats"] == {"tokens": 15, "replaced": 10, "unresolved": 0}
@@ -504,9 +504,9 @@ def test_colloquial_surface_and_phrase_cues_regression() -> None:
     assert english["unmapped"] == []
     assert english["unmapped_count"] == 0
     assert english["mode"] == "gloss"
-    assert english["status"] == "gloss_no_config"
+    assert english["status"] == "gloss_no_model"
     assert english["badge"] == (
-        "Deterministic gloss mode — configure TRANSLATE_API_KEY for natural English"
+        "Deterministic gloss mode — local NLLB model not available"
     )
 
 

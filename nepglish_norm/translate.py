@@ -1,55 +1,39 @@
-"""Pluggable natural-English translation layer for the UI's Output 2.
+"""Output-2 translation orchestration: local NLLB primary, deterministic gloss fallback.
 
-Primary path: if ``TRANSLATE_API_BASE`` and ``TRANSLATE_API_KEY`` are set, the
-normalized Output 1 text is sent to an OpenAI-compatible
-``/chat/completions`` endpoint (DeepSeek, OpenRouter, Gemini OpenAI-compatible
-endpoint, local Ollama, etc.) with the fixed system prompt below.
+Primary path: local offline fine-tuned ``models/nllb-ne-en-ft/`` (NLLB-200
+distilled 600M, pruned to Nepali+English and LoRA fine-tuned) translates the
+normalized Stage 1 output to natural English. No API keys, no cloud calls.
 
-Fallback path: when no endpoint/key is configured (or the API call fails), the
-deterministic ``to_english`` gloss mapper is used and the UI shows:
-``Deterministic gloss mode — configure TRANSLATE_API_KEY for natural English``.
-
-No network call is made unless both ``TRANSLATE_API_BASE`` and
-``TRANSLATE_API_KEY`` are configured. API keys are never logged or returned.
+Fallback path: if local model weights are not present on disk (or local
+inference fails), use the deterministic ``to_english`` gloss mapper and return
+the subtle fallback badge for the UI.
 """
 
 from __future__ import annotations
 
-import json
-import os
 from dataclasses import dataclass
 from typing import Any
-from urllib.request import Request, urlopen
 
+from nepglish_norm.local_translator import (
+    BACKEND_NAME,
+    MODEL_NAME,
+    get_local_translator,
+    local_model_available,
+    local_translator_status,
+)
 from nepglish_norm.to_english import to_english
 
-TRANSLATION_SYSTEM_PROMPT = (
-    "Translate the following Nepali and English code-mixed text into clear, "
-    "natural English. Preserve technical English terms and proper nouns "
-    "accurately. Output only the English translation."
-)
 DETERMINISTIC_GLOSS_BADGE = (
-    "Deterministic gloss mode — configure TRANSLATE_API_KEY for natural English"
+    "Deterministic gloss mode — local NLLB model not available"
 )
-DEFAULT_TRANSLATE_MODEL = "deepseek-chat"
-DEFAULT_TRANSLATE_TIMEOUT = 20.0
-NATURAL_BACKEND = "openai_compatible"
 GLOSS_BACKEND = "deterministic_lexicon_v1"
-
-
-@dataclass(frozen=True)
-class TranslateConfig:
-    """Resolved OpenAI-compatible translation backend settings."""
-
-    api_base: str
-    api_key: str
-    model: str
-    timeout: float
+LOCAL_MODE = "local_nllb"
+GLOSS_MODE = "gloss"
 
 
 @dataclass(frozen=True)
 class TranslationResult:
-    """Result of translating Output 1 to natural or deterministic-gloss English."""
+    """Result of translating Output 1 to natural (local NLLB) or gloss English."""
 
     text: str
     mode: str
@@ -64,114 +48,11 @@ class TranslationResult:
     english_words: int
 
 
-def get_translate_config() -> TranslateConfig | None:
-    """Return translation config from env, or None when endpoint/key is missing."""
-    api_base = os.environ.get("TRANSLATE_API_BASE", "").strip()
-    api_key = os.environ.get("TRANSLATE_API_KEY", "").strip()
-    if not api_base or not api_key:
-        return None
-    model = os.environ.get("TRANSLATE_MODEL", "").strip() or DEFAULT_TRANSLATE_MODEL
-    raw_timeout = os.environ.get("TRANSLATE_TIMEOUT", "").strip()
-    timeout = DEFAULT_TRANSLATE_TIMEOUT
-    if raw_timeout:
-        try:
-            parsed = float(raw_timeout)
-        except ValueError:
-            parsed = 0.0
-        if parsed > 0:
-            timeout = parsed
-    return TranslateConfig(api_base=api_base, api_key=api_key, model=model, timeout=timeout)
-
-
 def translation_status() -> dict[str, Any]:
-    """Return JSON-friendly configuration/status metadata (never includes the key)."""
-    config = get_translate_config()
-    if config is None:
-        return {
-            "configured": False,
-            "mode": "gloss",
-            "backend": GLOSS_BACKEND,
-            "model": None,
-            "fallback_badge": DETERMINISTIC_GLOSS_BADGE,
-            "system_prompt": TRANSLATION_SYSTEM_PROMPT,
-        }
-    return {
-        "configured": True,
-        "mode": "natural",
-        "backend": NATURAL_BACKEND,
-        "model": config.model,
-        "fallback_badge": DETERMINISTIC_GLOSS_BADGE,
-        "system_prompt": TRANSLATION_SYSTEM_PROMPT,
-    }
-
-
-def _endpoint_url(api_base: str) -> str:
-    """Build the OpenAI-compatible chat-completions URL from the configured base."""
-    base = api_base.rstrip("/")
-    if base.endswith("/chat/completions"):
-        return base
-    return base + "/chat/completions"
-
-
-def _extract_translation(payload: object) -> str:
-    """Extract assistant text from an OpenAI-compatible response payload."""
-    if not isinstance(payload, dict):
-        raise ValueError("translation response must be a JSON object")
-    choices = payload.get("choices")
-    if not isinstance(choices, list) or not choices:
-        raise ValueError("translation response has no choices")
-    first = choices[0]
-    if not isinstance(first, dict):
-        raise ValueError("translation choice is not an object")
-    content: object = None
-    message = first.get("message")
-    if isinstance(message, dict):
-        content = message.get("content")
-    if content is None:
-        content = first.get("text")
-    if isinstance(content, str):
-        text = content
-    elif isinstance(content, list):
-        parts: list[str] = []
-        for part in content:
-            if isinstance(part, dict) and isinstance(part.get("text"), str):
-                parts.append(str(part["text"]))
-            elif isinstance(part, str):
-                parts.append(part)
-        text = "".join(parts)
-    else:
-        raise ValueError("translation response is missing message content")
-    cleaned = text.strip()
-    if not cleaned:
-        raise ValueError("translation response content is empty")
-    return cleaned
-
-
-def _call_openai_compatible(config: TranslateConfig, text: str) -> str:
-    """Call the configured OpenAI-compatible chat-completions endpoint."""
-    payload = {
-        "model": config.model,
-        "messages": [
-            {"role": "system", "content": TRANSLATION_SYSTEM_PROMPT},
-            {"role": "user", "content": text},
-        ],
-        "temperature": 0.0,
-        "stream": False,
-    }
-    request = Request(
-        _endpoint_url(config.api_base),
-        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-            "Authorization": f"Bearer {config.api_key}",
-        },
-        method="POST",
-    )
-    with urlopen(request, timeout=config.timeout) as response:
-        raw = response.read()
-    decoded = raw.decode("utf-8") if isinstance(raw, (bytes, bytearray)) else str(raw)
-    return _extract_translation(json.loads(decoded))
+    """Return JSON-friendly Output-2 translation status/config metadata."""
+    status = local_translator_status()
+    status["fallback_badge"] = DETERMINISTIC_GLOSS_BADGE
+    return status
 
 
 def _gloss_result(
@@ -185,7 +66,7 @@ def _gloss_result(
     english = to_english(text)
     return TranslationResult(
         text=english.text,
-        mode="gloss",
+        mode=GLOSS_MODE,
         backend=GLOSS_BACKEND,
         status=status,
         model=model,
@@ -199,53 +80,59 @@ def _gloss_result(
 
 
 def translate_text(text: str) -> TranslationResult:
-    """Translate normalized Output 1 to English using API or deterministic gloss.
-
-    Args:
-        text: Output 1 normalized Nepali + English text.
-
-    Returns:
-        A :class:`TranslationResult`. No network call occurs unless both
-        ``TRANSLATE_API_BASE`` and ``TRANSLATE_API_KEY`` are configured; any
-        API failure falls back cleanly to the deterministic gloss with the
-        fallback badge and a reason.
-    """
-    config = get_translate_config()
-    if config is None:
-        return _gloss_result(text, status="gloss_no_config", reason=None)
+    """Translate Stage 1 Output 1 to English using local NLLB or gloss fallback."""
+    available = local_model_available()
     if not text.strip():
-        return TranslationResult(
-            text="",
-            mode="natural",
-            backend=NATURAL_BACKEND,
-            status="ok",
-            model=config.model,
-            badge=None,
-            reason=None,
-            unmapped=(),
-            unmapped_count=0,
-            translated_words=0,
-            english_words=0,
-        )
-    try:
-        translated = _call_openai_compatible(config, text)
-    except Exception as exc:  # graceful fallback for any provider/network error
-        return _gloss_result(
-            text,
-            status="gloss_api_error",
-            reason=f"Natural translation API failed; using deterministic gloss: {exc}",
-            model=config.model,
-        )
-    return TranslationResult(
-        text=translated,
-        mode="natural",
-        backend=NATURAL_BACKEND,
-        status="ok",
-        model=config.model,
-        badge=None,
-        reason=None,
-        unmapped=(),
-        unmapped_count=0,
-        translated_words=0,
-        english_words=0,
-    )
+        if available:
+            return TranslationResult(
+                text="",
+                mode=LOCAL_MODE,
+                backend=BACKEND_NAME,
+                status="ok",
+                model=MODEL_NAME,
+                badge=None,
+                reason=None,
+                unmapped=(),
+                unmapped_count=0,
+                translated_words=0,
+                english_words=0,
+            )
+        return _gloss_result(text, status="gloss_no_model", reason=None)
+
+    if available:
+        translator = get_local_translator()
+        if translator is not None:
+            try:
+                translated = translator.translate(text)
+            except Exception as exc:  # graceful fallback for any local runtime error
+                return _gloss_result(
+                    text,
+                    status="gloss_local_error",
+                    reason=(
+                        "Local NLLB translation failed; using deterministic gloss: "
+                        f"{exc}"
+                    ),
+                    model=MODEL_NAME,
+                )
+            if translated.strip():
+                return TranslationResult(
+                    text=translated.strip(),
+                    mode=LOCAL_MODE,
+                    backend=BACKEND_NAME,
+                    status="ok",
+                    model=MODEL_NAME,
+                    badge=None,
+                    reason=None,
+                    unmapped=(),
+                    unmapped_count=0,
+                    translated_words=0,
+                    english_words=0,
+                )
+            return _gloss_result(
+                text,
+                status="gloss_local_error",
+                reason="Local NLLB returned empty output; using deterministic gloss.",
+                model=MODEL_NAME,
+            )
+
+    return _gloss_result(text, status="gloss_no_model", reason=None)

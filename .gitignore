@@ -17,3 +17,6 @@ data/raw/*
 !data/raw/README.md
 !data/raw/PROVENANCE.md
 data/derived/
+
+# Local model weights (large, CC-BY-NC derivative; rebuild with scripts/)
+models/

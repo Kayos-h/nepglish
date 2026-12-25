@@ -130,40 +130,72 @@ no CDN, no Node/npm build step; the server binds localhost by default).
       `mero account ko paisa ka gayo , maile transaction gareko tiye usko khata
       mani ako xaina mero bata gai sakyo` →
       `मेरो account को पैसा कहाँ गयो , मैले transaction गरेको थिएँ उसको खाता मा नि आएको छैन मेरो बाट गइसक्यो`.
-  - **Output 2 — Pure English:** pluggable translation layer
-    (`nepglish_norm/translate.py`) + fixed deterministic gloss fallback:
-    - **Primary (Natural English):** when `TRANSLATE_API_BASE` and
-      `TRANSLATE_API_KEY` are configured (optional `TRANSLATE_MODEL`, default
-      `deepseek-chat`; optional `TRANSLATE_TIMEOUT`, default 20s), Output 1 is
-      sent to an OpenAI-compatible `POST <base>/chat/completions` endpoint
-      (DeepSeek, OpenRouter, Gemini OpenAI-compatible, local Ollama via
-      `TRANSLATE_API_BASE=http://localhost:11434/v1` and any key). Fixed system
-      prompt: "Translate the following Nepali and English code-mixed text into
-      clear, natural English. Preserve technical English terms and proper nouns
-      accurately. Output only the English translation." API keys are never
-      logged/returned; any provider/network error falls back cleanly to gloss.
-    - **Fallback (Deterministic Gloss):** with no API configured (or on
-      failure), the fixed zero-LLM helper (`nepglish_norm/to_english.py`,
-      `to_english(text)`) maps Output 1 using a curated ~640-entry
-      Nepali→English lexicon, ~45 phrase entries, explicit suffix rules, and
-      deterministic clause reordering (time/currency/digit normalization,
-      time-subject and question fronting). `को` genitive reordering is
+  - **Output 2 — Pure English (local offline NLLB Stage 2):** Stage 1 output is
+    translated into natural English by the locally fine-tuned, vocabulary-pruned
+    NLLB model in `models/nllb-ne-en-ft/` (`nepglish_norm/local_translator.py`,
+    orchestrator `nepglish_norm/translate.py`). **Zero API keys and zero cloud
+    calls at runtime.**
+    - `LocalNllbTranslator` loads lazily (`local_files_only=True`), uses GPU
+      fp16 when CUDA is available else CPU fp32, caches the loaded model per
+      resolved model directory (thread-safe), and decodes deterministically with
+      `do_sample=False`, fixed `num_beams=4`, fixed `forced_bos_token_id` for
+      `eng_Latn`, and no temperature/top_p/top_k sampling. `eng_Latn` is token
+      `47801` in the pruned vocab (47804 tokens).
+    - Built by the committed scripts:
+      1. `python scripts/prune_nllb_ne_en.py` — prunes
+         `facebook/nllb-200-distilled-600M` to Nepali+English: keeps special
+         tokens (`<s>`, `<pad>`, `</s>`, `<unk>`, `<mask>`), `npi_Deva` +
+         `eng_Latn`, all token IDs observed in the local corpus (Boredoom17
+         slice 654,816 rows, SLR54 157,905 rows, English wordlist, Real53,
+         gold_eval_v2) plus ASCII/Devanagari base chars/digits and the small
+         BPE closure needed for tokenizer fidelity. Slices
+         `model.model.shared` + `lm_head` embeddings with weight tying intact.
+         Result: **params 615,073,792 → 401,670,144; vocab 256,204 → 47,804**;
+         saves `models/nllb-ne-en-pruned/` + `prune_metadata.json` with the
+         **CC-BY-NC-4.0** license notice and verifies exact reproduction of the
+         unpruned model's greedy translation on 10 Nepali sentences (all 10
+         matched on CUDA).
+      2. `python scripts/prepare_translation_data.py` — downloads bounded
+         OPUS-100 en-ne validation/test/train files (Helsinki-NLP/opus-100,
+         pinned revision; raw files gitignored) and combines them with
+         `data/translation_domain_pairs.tsv` (curated banking/chat/shop-ledger
+         pairs). Real53 and gold_eval_v2 inputs/expected are excluded from
+         training (4 exact overlaps dropped; verified zero training overlap).
+         Writes `data/derived/translation_train.tsv` (5,530 pairs) + manifest.
+      3. `python scripts/train_nllb_lora.py` — 8 GB VRAM LoRA fine-tune:
+         peft `r=16`, `lora_alpha=32`, target `q_proj`/`k_proj`/`v_proj`/
+         `out_proj`, `fp16=True`, `gradient_checkpointing=True`,
+         `max_length=128`, `per_device_train_batch_size=4`,
+         `gradient_accumulation_steps=4`, `seed=42`; defaults train on 500
+         source pairs (all curated domain pairs + OPUS-100 validation),
+         oversampling domain pairs 4×, for 4 epochs at `3e-4` (1,031 pairs
+         after repeat; 4,718,592 trainable LoRA params; ~11 min on RTX 5060
+         8 GB). Merged fp16 model + adapter + `train_metadata.json` saved to
+         `models/nllb-ne-en-ft/` (gitignored; local-only).
+    - **Fallback (Deterministic Gloss):** if `models/nllb-ne-en-ft/` weights
+      are absent on disk (or local inference fails/returns empty), the zero-LLM
+      helper (`nepglish_norm/to_english.py`, `to_english(text)`) maps Output 1
+      using a curated ~640-entry lexicon, ~45 phrase entries, explicit suffix
+      rules, and deterministic clause reordering. `को` genitive reordering is
       restricted strictly to safe adjacent noun pairs: substances/materials +
       container/object flip to `Y of X` (`पानी को bottle` → `bottle of water`,
       `दूध को गिलास` → `glass of milk`, `चिया को कप` → `cup of tea`), while
       other safe noun pairs keep possessive (`account को balance` →
       `account's balance`); genitives before verbs/unknowns/clauses stay a
-      literal `of` and never merge across verbs (`my account's money went
-      where`, never `account's went money's`). `पानी` always maps to `water`
-      (never `pani`). Existing English is preserved (including simple
-      inflections like `notes`/`meetings`); unknown words are kept verbatim and
-      reported, never guessed. The UI shows a subtle badge:
-      `Deterministic gloss mode — configure TRANSLATE_API_KEY for natural English`.
-    - The panel has its own **Copy** button, mode badge (`natural English ·
-      <model>` vs `deterministic gloss`), and unmapped/kept-as-is badge/tag.
-      Examples: `to_english("मेरो account को balance कति छ?").text` →
-      `"how much is my account's balance?"`; `to_english("पानी को bottle").text`
-      → `"bottle of water"`.
+      literal `of` and never merge across verbs. `पानी` always maps to `water`
+      (never `pani`). Existing English is preserved; unknown words are kept
+      verbatim and reported. In gloss mode the UI shows the subtle badge:
+      `Deterministic gloss mode — local NLLB model not available`.
+    - The panel has its own **Copy** button, dynamic mode badge (`local NLLB ·
+      nllb-ne-en-ft` vs `deterministic gloss`), and unmapped/kept-as-is badge.
+      Verified local NLLB reference outputs:
+      - `भाइ के भने चाहिँ? मेरो account को balance कति छ. पानी को bottle` →
+        `What did brother say? What is my account balance? A bottle of water.`
+      - `मेरो account को पैसा कहाँ गयो , मैले transaction गरेको थिएँ उसको खाता मा नि आएको छैन मेरो बाट गइसक्यो`
+        → `Where did my account money go? I had made a transaction. It has not arrived in his account. It has gone from my side.`
+      - `to_english("मेरो account को balance कति छ?").text` →
+        `"how much is my account's balance?"`; `to_english("पानी को bottle").text`
+        → `"bottle of water"` (deterministic fallback examples).
 - **Microphone input (button on the side of the input box):**
   - **Browser Mic (default, zero dependencies):** Web Speech API
     (`SpeechRecognition`/`webkitSpeechRecognition`) defaulting to `ne-NP`, with
@@ -214,25 +246,30 @@ no CDN, no Node/npm build step; the server binds localhost by default).
   that reuses the core decision path plus the UI cues and attaches
   `english_output`), `nepglish_norm/water_context.py` (targeted deterministic
   `pani` water-context cues), `nepglish_norm/colloquial_context.py` (UI
-  colloquial surface/phrase cues), `nepglish_norm/translate.py` (pluggable
-  OpenAI-compatible natural translation + gloss fallback),
+  colloquial surface/phrase cues), `nepglish_norm/local_translator.py` (lazy,
+  cached, offline NLLB translator; deterministic decoding), `nepglish_norm/translate.py`
+  (local NLLB primary + deterministic gloss fallback orchestration),
   `nepglish_norm/to_english.py` (deterministic gloss helper),
   `nepglish_norm/transcribe.py` (optional faster-whisper wrapper/fallback),
   `nepglish_norm/real53_review.py` (load/atomic save helpers),
-  `scripts/ui_demo.py` (runner). Routes: `GET /`, `GET /api/health`,
+  `scripts/ui_demo.py` (runner); model build scripts:
+  `scripts/prune_nllb_ne_en.py`, `scripts/prepare_translation_data.py`,
+  `scripts/train_nllb_lora.py`. Routes: `GET /`, `GET /api/health`,
   `GET /api/options` (includes `translation` and `local_whisper` status),
   `POST /api/inspect`, `POST /api/transcribe`, `GET /api/real53`,
   `PUT /api/real53/{row_id}`.
 - **Scope:** local single-user tool (no auth; core normalization defaults, PVDs,
   surface lexicon, and v1–v4 benchmark reports unchanged; `speech_norm` only
   forwards an optional `use_surface_lexicon` keyword to `normalize` and exposes
-  its pure text post-processing helper for the UI inspector). No outbound
-  translation network call happens unless both `TRANSLATE_API_BASE` and
-  `TRANSLATE_API_KEY` are set. Tests:
-  `tests/test_inspector.py`, `tests/test_water_context.py`,
+  its pure text post-processing helper for the UI inspector). **Output 2 is
+  fully local/offline:** no API keys and no cloud calls at runtime; model
+  weights `models/nllb-ne-en-pruned/` + `models/nllb-ne-en-ft/` and raw
+  OPUS-100 files are gitignored and rebuilt with the committed scripts.
+  Tests: `tests/test_inspector.py`, `tests/test_water_context.py`,
   `tests/test_colloquial_context.py`, `tests/test_to_english.py`,
-  `tests/test_translate.py`, `tests/test_transcribe.py`,
-  `tests/test_real53_review.py`, `tests/test_ui_app.py`.
+  `tests/test_translate.py`, `tests/test_local_translator.py`,
+  `tests/test_transcribe.py`, `tests/test_real53_review.py`,
+  `tests/test_ui_app.py`.
 
 ## 3. Pipeline
 
@@ -448,15 +485,15 @@ evaluation-only; raw files stay gitignored.
 
 ### 6.5 Quality gates (v4 + UI)
 
-- `python -m pytest` — **866 passed, 0 failed, 0 skipped/xfailed**.
-- Coverage: **97% statement+branch total**; `colloquial_context` 100%,
-  `water_context` 100%, `translate` 99%, `inspector` 99%, `to_english` 97%,
-  `transcribe` 98%, `real53_review` 98%, `ui_app` 100%,
+- `python -m pytest` — **855 passed, 0 failed, 0 skipped/xfailed**.
+- Coverage: **96% statement+branch total**; `colloquial_context` 100%,
+  `water_context` 100%, `translate` 100%, `inspector` 99%, `to_english` 97%,
+  `transcribe` 98%, `local_translator` 93%, `real53_review` 98%, `ui_app` 100%,
   `surface_lexicon` 100%, `bigram_context` 97%, `cli` 95%, `normalize` 92%,
   `phonetic_code` 100%, `preeti_convert` 100%, `speech_norm` 100%,
   `tokenizer` 94%, `unicode_repair` 95%, `variant_dictionary` 92%,
   `__init__`/`__main__` 100%.
-- `python -m mypy nepglish_norm scripts` — strict clean, 37 source files.
+- `python -m mypy nepglish_norm scripts` — strict clean, 41 source files.
 - `python -m ruff check .` — clean (E, F, W, I, B, UP; line length 100).
 - Clean git tree; v1/v2/v3 reports untouched, v4 report/fixtures/provenance
   committed; no changes to core `normalize()` defaults, `surface_lexicon_v4.json`,
@@ -480,6 +517,14 @@ evaluation-only; raw files stay gitignored.
 - **Unicode repair** is conservative (64-entry mojibake table, ZWJ removed,
   matra reorder fixpoint); pipeline-level fuzz non-idempotence on pathological
   isolated-matra + Latin substitutions remains documented.
+- **UI cues are narrow/local:** `pani` water cue and colloquial cues
+  (`tiye`, `ka`+verb, `mani`, `gai sakyo`) apply only to the UI inspector output;
+  core `normalize()` keeps its safe defaults and v1–v4 benchmarks stay frozen.
+- **Local NLLB Output 2** requires gitignored weights built by the three
+  scripts (CC-BY-NC-4.0 base/derivative; OPUS-100 card license unknown); it is
+  deterministic on a given device, can mistranslate/drop clauses on unseen or
+  noisy multi-sentence text, and falls back to deterministic gloss with a
+  visible badge if weights are absent or local inference fails.
 - **Speech** is text-only; no audio inference or verified ASR/TTS round-trip.
 
 Full list with examples: [LIMITATIONS.md](LIMITATIONS.md).
@@ -511,12 +556,28 @@ Full list with examples: [LIMITATIONS.md](LIMITATIONS.md).
   (70 authored rows); `sample_corpus.jsonl` clearly labeled synthetic fixture.
 - **Speech data:** OpenSLR SLR143 transcripts/archive CC BY-NC-SA 4.0
   (evaluation-only, gitignored, no audio committed); SLR54 CC BY-SA 4.0.
+- **Local NLLB translation model (Output 2, local-only/gitignored):**
+  base `facebook/nllb-200-distilled-600M` is **CC-BY-NC-4.0** (non-commercial
+  use only; attribution Meta AI/NLLB); pruned/fine-tuned derivatives inherit
+  CC-BY-NC-4.0. Built by `scripts/prune_nllb_ne_en.py` (615,073,792 →
+  401,670,144 params; vocab 256,204 → 47,804; `models/nllb-ne-en-pruned/`) and
+  `scripts/train_nllb_lora.py` (merged fp16 `models/nllb-ne-en-ft/`).
+  Training data: `Helsinki-NLP/opus-100` en-ne (bounded validation/test/train
+  slices, revision `805090dc...`; dataset card lists license `unknown`,
+  OPUS-derived, local non-commercial research use, raw files gitignored) +
+  committed `data/translation_domain_pairs.tsv` (MIT/CC0). Real53 and
+  `gold_eval_v2.jsonl` are excluded from training. See
+  [data/raw/PROVENANCE.md](data/raw/PROVENANCE.md) for all hashes/metadata.
 - **Reports:** `benchmarks/v1_baseline.json`, `benchmarks/v2_report.json`,
   `benchmarks/v3_report.json`, `benchmarks/v4_report.json`,
   `benchmarks/speech_v3.json`, `benchmarks/speech_v4.json`.
 - **Dev/test tooling pinned:** `pytest==9.0.3`, `pytest-benchmark==5.3.1`,
   `pytest-cov==7.1.0`, `mypy==2.5.0`, `ruff==0.17.8`, `httpx==0.28.1` (dev);
-  `fastapi==0.136.3`, `uvicorn==0.49.0` (`ui` extra); optional Local Whisper
-  uses `faster-whisper` only when installed separately (not a required or
-  pinned dependency; model weights are downloaded/cached by faster-whisper on
+  `fastapi==0.136.3`, `uvicorn==0.49.0` (`ui` extra); local NLLB model build/
+  inference uses `torch 2.14.1+cu130`, `transformers 5.27.1`, `peft 0.22.0`,
+  `sentencepiece 0.2.3`, `accelerate 1.16.0` in this environment (not required
+  for core/v4 normalization; weights not committed; `tests/test_local_translator.py`
+  requires the locally built `models/nllb-ne-en-ft/` weights); optional Local
+  Whisper uses `faster-whisper` only when installed separately (not a required
+  or pinned dependency; model weights are downloaded/cached by faster-whisper on
   first use, not committed); NepaliKit omitted (D4).

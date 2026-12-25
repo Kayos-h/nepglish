@@ -228,31 +228,45 @@ after pinned dependencies (`shuddha==0.1.1`) are installed.
   labels does not change their `assistant_drafted_pending_human_verification`
   provenance status, and will invalidate hard-coded v4 benchmark metrics until
   the fixture is re-benchmarked. Use `--fixture <copy>` for safe experiments.
-- **Output 2 — pluggable natural translation + deterministic gloss fallback.**
-  - **Natural English (primary)** uses an OpenAI-compatible API only when both
-    `TRANSLATE_API_BASE` and `TRANSLATE_API_KEY` are configured (optional
-    `TRANSLATE_MODEL`, `TRANSLATE_TIMEOUT`). When configured, Output 1
-    (normalized Nepali + English) is sent to that external endpoint; response
-    quality, latency, cost, determinism, and data handling are properties of
-    the chosen provider/model, not of `nepglish_norm`. Any network/provider/
-    response error falls back cleanly to deterministic gloss with the fallback
-    badge and a reason. No outbound call occurs when the env vars are absent;
-    API keys are never logged/returned.
-  - **Deterministic gloss (fallback)** (`nepglish_norm/to_english.py`) uses a
-    curated ~640-entry lexicon, ~45 phrase entries, explicit suffix rules, and
-    deterministic clause reordering. `X को Y` reordering is restricted strictly
-    to safe, adjacent noun pairs: substances/materials + container/object flip
-    to `Y of X` (`पानी को bottle` → `bottle of water`), other safe noun pairs
-    keep possessive (`account को balance` → `account's balance`); genitives
-    before verbs, clauses, or unknown words remain a literal `of` and never
-    merge/reorder across verbs (`my account's money went where`, never
-    `account's went money's`). It can still produce literal/awkward English
-    word order on complex sentences, lacks full morphology/idioms, and keeps
-    unknown tokens verbatim with a `kept as-is` badge and the UI badge
-    `Deterministic gloss mode — configure TRANSLATE_API_KEY for natural English`.
-    `पानी` always maps to `water` (never `pani`); Latin `pani` is mapped to
-    `water` only in clear water cues, otherwise kept/flagged. It never alters
-    Output 1 or core normalization.
+- **Output 2 — local offline NLLB Stage 2 + deterministic gloss fallback.**
+  - **Local NLLB (primary)** uses the locally built, pruned and LoRA
+    fine-tuned `facebook/nllb-200-distilled-600M` model in
+    `models/nllb-ne-en-ft/` (`nepglish_norm/local_translator.py`). It is fully
+    local/offline (`local_files_only=True`; zero API keys, zero cloud calls at
+    runtime) and deterministic on a given machine (`do_sample=False`, fixed
+    `num_beams=4`, fixed forced `eng_Latn` id, no temperature/top_p/top_k).
+    Model/tokenizer weights are **not committed** (gitignored):
+    `models/nllb-ne-en-pruned/` (~1.6 GB) and `models/nllb-ne-en-ft/`
+    (~803 MB merged fp16) must be rebuilt with `scripts/prune_nllb_ne_en.py`,
+    `scripts/prepare_translation_data.py`, and `scripts/train_nllb_lora.py`
+    (requires torch/transformers/peft/sentencepiece/accelerate; tested on
+    RTX 5060 Laptop 8 GB, CUDA fp16; CPU fp32 is supported but slower).
+  - **License/data limits:** base NLLB and its derivatives are **CC-BY-NC-4.0**
+    (non-commercial use only, attribution Meta AI/NLLB); OPUS-100 en-ne
+    training slices have a dataset card license listed as `unknown`
+    (OPUS-derived; local non-commercial research use, raw files gitignored);
+    curated domain pairs are MIT/CC0 authored. Real53 and `gold_eval_v2.jsonl`
+    are excluded from training. Translation quality was checked on the two
+    reference domain sentences and 10 greedy pruning-equivalence sentences;
+    no broad BLEU/COMET benchmark, real-audio, or long-document translation
+    evaluation was run. The model can drop/mistranslate clauses on unseen
+    multi-sentence or noisy inputs, has a fixed 600M distilled capacity, and
+    inherits base-model biases; outputs are model-dependent, not rules.
+  - **Deterministic gloss (fallback)** (`nepglish_norm/to_english.py`) is used
+    only when local model weights are absent or local inference fails/returns
+    empty. It uses a curated ~640-entry lexicon, ~45 phrase entries, explicit
+    suffix rules, and deterministic clause reordering. `X को Y` reordering is
+    restricted strictly to safe, adjacent noun pairs: substances/materials +
+    container/object flip to `Y of X` (`पानी को bottle` → `bottle of water`),
+    other safe noun pairs keep possessive (`account को balance` →
+    `account's balance`); genitives before verbs, clauses, or unknown words
+    remain a literal `of` and never merge/reorder across verbs. It can still
+    produce literal/awkward English word order on complex sentences, lacks full
+    morphology/idioms, and keeps unknown tokens verbatim with a `kept as-is`
+    badge and UI badge `Deterministic gloss mode — local NLLB model not
+    available`. `पानी` always maps to `water` (never `pani`); Latin `pani` is
+    mapped to `water` only in clear water cues, otherwise kept/flagged. It
+    never alters Output 1 or core normalization.
 - **Browser microphone (Web Speech API):** zero-dependency mode requires
   `SpeechRecognition`/`webkitSpeechRecognition` (Chrome/Edge recommended;
   availability differs by browser), microphone permission, and may use the
@@ -310,8 +324,11 @@ after pinned dependencies (`shuddha==0.1.1`) are installed.
   Output 2 too); colloquial phrase entries merge two source tokens into one
   inspector entry/token count.
 - HTML/CSS/JS live in a single package-data file (`ui_demo.html`) and are not
-  measured by Python coverage; backend coverage is 97–100% for the new modules
-  (`colloquial_context` 100%, `water_context` 100%, `translate` 99%,
-  `to_english` 97%, `transcribe` 98%, `inspector` 99%, `ui_app` 100%).
+  measured by Python coverage; backend coverage is 93–100% for the UI/local
+  model modules (`colloquial_context` 100%, `water_context` 100%, `translate`
+  100%, `inspector` 99%, `local_translator` 93%, `to_english` 97%,
+  `transcribe` 98%, `ui_app` 100%). `tests/test_local_translator.py` requires
+  the locally built gitignored weights `models/nllb-ne-en-ft/`; without them
+  the rest of the suite still uses deterministic gloss fallback.
 - FastAPI/uvicorn are optional `[ui]` dependencies; core library/CLI runtime
   still requires only `shuddha==0.1.1`.

@@ -1561,3 +1561,119 @@ are referenced from code comments and docstrings.
   strict clean 37 files, ruff clean. Browser E2E verified both required
   sentences, Output 1 cues, fixed Output 2, exact fallback badge, and token
   detail for colloquial entries.
+
+### D40 — Local offline NLLB Output 2: vocabulary pruning, LoRA fine-tune, deterministic Stage 2
+
+- **Architecture:** Stage 1 remains deterministic `nepglish_norm` v0.4.0
+  (UI cues applied in inspector); Stage 2 Output 2 now uses a local, offline
+  fine-tuned `facebook/nllb-200-distilled-600M` model (`models/nllb-ne-en-ft/`)
+  via `nepglish_norm/local_translator.py`, wired through
+  `nepglish_norm/translate.py` / `inspector.py` / `ui_app.py`. External
+  OpenAI-compatible API support/env vars from D39 were removed; **zero API
+  keys and zero cloud calls at runtime** (`local_files_only=True`). If local
+  model weights are absent or local inference fails/returns empty, Output 2
+  falls back to the deterministic `to_english.py` gloss mapper with badge
+  `Deterministic gloss mode — local NLLB model not available`.
+- **Step 1 prune (`scripts/prune_nllb_ne_en.py`):** loads
+  `facebook/nllb-200-distilled-600M` + tokenizer (`tokenizer.json` BPE
+  normalizer/merges preserved). Keeps `<s>`, `<pad>`, `</s>`, `<unk>`, `<mask>`,
+  `npi_Deva`, `eng_Latn`, all token IDs observed in Boredoom17 slice (654,816
+  rows) + SLR54 (157,905 rows) + English wordlist + Real53 + gold_eval_v2
+  (46,051 corpus IDs), ASCII printable/whitespace + Devanagari U+0900–U+097F
+  base chars/digits (both standalone and in-word contexts), plus a small BPE
+  closure (intermediate merge/character tokens required so kept tokens still
+  tokenize identically). Slices the shared scaled embedding
+  (`M2M100ScaledWordEmbedding`) and `lm_head` with weight tying preserved
+  (`model.tie_weights()`, same Parameter confirmed), remaps vocab/merges/added
+  tokens to contiguous IDs, sets `extra_special_tokens=[eng_Latn,npi_Deva]` to
+  avoid NllbTokenizer auto-adding all 200 language tags on load, saves
+  `models/nllb-ne-en-pruned/` + `prune_metadata.json` with CC-BY-NC-4.0 notice,
+  original/pruned param counts and vocab sizes. Result: **615,073,792 →
+  401,670,144 params; vocab 256,204 → 47,804** (46,051 corpus + 484 base + 7
+  specials + 1,741 closure; kept merges 110,925 / 514,098); new IDs:
+  `eng_Latn`=47801, `npi_Deva`=47802, `<mask>`=47803. Verification: greedy
+  (`do_sample=False, num_beams=1`, `max_new_tokens=64`) unpruned vs pruned
+  translations exactly matched on 10 Nepali sentences on CUDA; results logged
+  in `prune_metadata.json`.
+- **Step 2 data prep (`scripts/prepare_translation_data.py`):** FLORES-200
+  repos (`facebook/flores`, `openlanguagedata/flores_plus`) were gated (401)
+  without auth, so bounded OPUS-100 en-ne was used as the parallel corpus:
+  `Helsinki-NLP/opus-100` config `en-ne`, revision
+  `805090dc28bf78897da9641cdf08b61287580df9`, validation/test/train parquet
+  (100,742 / 93,474 / 23,913,307 bytes; raw under gitignored
+  `data/raw/translation/`; dataset card license `unknown`, OPUS-derived,
+  local non-commercial research use only). Added committed
+  `data/translation_domain_pairs.tsv` (180 curated MIT/CC0 banking/chat/
+  shop-ledger pairs; includes the two UI reference patterns). Clean filter
+  (2–200 chars, alpha checks, no URLs/markup) + dedupe + **held-out guard**
+  dropping any source/target equal to Real53/gold_eval_v2 input/expected
+  (4 exact overlaps dropped; fixtures never trained). Output
+  `data/derived/translation_train.tsv` 5,530 pairs: domain 177, OPUS
+  validation 1,478, test 1,131, train stride sample 2,744; manifest with
+  hashes/sources.
+- **Step 2 LoRA (`scripts/train_nllb_lora.py`):** base
+  `models/nllb-ne-en-pruned/` (falls back to unpruned model only if pruned
+  absent); PEFT LoRA `r=16`, `lora_alpha=32`, `lora_dropout=0.05`, target
+  `q_proj`/`k_proj`/`v_proj`/`out_proj`, `task_type=SEQ_2_SEQ_LM`;
+  `Seq2SeqTrainingArguments` with `fp16=True` (CUDA),
+  `gradient_checkpointing=True` (`use_reentrant=False`),
+  `max_length=128`, `per_device_train_batch_size=4`,
+  `gradient_accumulation_steps=4`, `seed=42`/`data_seed=42`,
+  `optim=adamw_torch`, `warmup_steps=20`, lr `3e-4`; NLLB labels are
+  `tokenizer(text_target=...)` (includes `eng_Latn` prefix). Defaults
+  reproduce the produced checkpoint: 500 source pairs (all domain pairs +
+  OPUS validation prefix) sampled with `--domain-repeat 4` (1,031 pairs after
+  repeat; domain_curated 708 + opus_validation 323), 4 epochs → 260 optimizer
+  steps, 4,718,592 trainable / 406,388,736 total params, training loss 3.0705,
+  ~604 s on RTX 5060 Laptop 8 GB (CUDA fp16, ~4.2 GB VRAM). Saves PEFT adapter
+  `lora_adapter/`, merges and saves **fp16 merged model** + pruned tokenizer
+  to `models/nllb-ne-en-ft/` (model.safetensors 803,399,680 bytes) +
+  `train_metadata.json`; vocab/tokenizer consistency verified.
+- **Step 3 local translator (`nepglish_norm/local_translator.py`, 93% cov):**
+  module import never loads weights; `get_local_translator()` lazily creates
+  `LocalNllbTranslator`, uses GPU fp16 when `torch.cuda.is_available()` else
+  CPU fp32, caches instances per `(resolved model dir, num_beams)` under a
+  lock, loads tokenizer/model with `local_files_only=True`, and decodes with
+  `do_sample=False`, fixed `num_beams=4`, fixed `forced_bos_token_id` for
+  `eng_Latn` (47801), `max_new_tokens=128`; no temperature/top_p/top_k passed.
+  `local_model_available`/`local_translator_status` are filesystem-only
+  diagnostics (model_dir/device/dtype/loaded/license/fallback badge);
+  `NEPGLISH_NLLB_MODEL_DIR` can override default `models/nllb-ne-en-ft`.
+  `translate.py` returns `mode="local_nllb"`, `backend="nllb-200-distilled-600M-ft"`,
+  `model="nllb-ne-en-ft"`, status ok/badge None; gloss fallback statuses
+  `gloss_no_model` / `gloss_local_error` with badge above. UI Output 2 mode
+  badge shows `local NLLB · nllb-ne-en-ft` when local; deterministic gloss
+  badge only on fallback; no `TRANSLATE_API_KEY` strings/requirements remain.
+- **Determinism/reference verification (`tests/test_local_translator.py`):**
+  calls `translate()` twice per reference input and asserts exact equality and
+  bit-for-bit UTF-8 byte equality for both `REF1_O1` and `REF2_O1`; cached
+  translator identity verified; lazy-loading status before/after; metadata
+  contract for prune/train; both raw reference sentences via `inspect_text`
+  and UI `/api/inspect` route return natural English:
+  - `bhai k bhane chai? mero account ko balance kati cha. pani ko bottle` →
+    O1 `भाइ के भने चाहिँ? मेरो account को balance कति छ. पानी को bottle` →
+    O2 `What did brother say? What is my account balance? A bottle of water.`
+  - `mero account ko paisa ka gayo , maile transaction gareko tiye usko khata
+    mani ako xaina mero bata gai sakyo` → O1
+    `मेरो account को पैसा कहाँ गयो , मैले transaction गरेको थिएँ उसको खाता मा नि आएको छैन मेरो बाट गइसक्यो`
+    → O2 `Where did my account money go? I had made a transaction. It has not
+    arrived in his account. It has gone from my side.`
+  Note: the two reference patterns are present in the curated domain training
+  set (as requested domain examples); Real53 and gold_eval_v2 are strictly
+  held out and were excluded from training. A first training run on 1,800
+  source pairs ×3 epochs (loss 6.26) was insufficient (omitted last clause);
+  retraining with domain repeat 4 and 4 epochs (loss 3.07) produced the
+  natural outputs above.
+- **Hygiene/tests:** updated `tests/conftest.py` to force
+  `NEPGLISH_NLLB_MODEL_DIR` to a nonexistent path by default so existing tests
+  stay fast/deterministic on gloss fallback; new
+  `tests/test_local_translator.py` explicitly enables real repo weights;
+  rewrote `tests/test_translate.py` for local/fallback orchestration; updated
+  `tests/test_inspector.py` and `tests/test_ui_app.py` for new modes/badges
+  and removed the obsolete API-key test. Gates: **855 passed**, 96% total
+  coverage (`translate` 100%, `local_translator` 93%, `colloquial_context`
+  100%, `water_context` 100%, `inspector` 99%, `to_english` 97%,
+  `transcribe` 98%, `ui_app` 100%), mypy strict clean **41 files**, ruff clean;
+  core `normalize()` defaults/PVDs/surface/v1–v4 benchmark files untouched.
+  `models/` and raw OPUS files remain gitignored; provenance/hashes/license
+  notices documented in `data/raw/PROVENANCE.md` and README §8.

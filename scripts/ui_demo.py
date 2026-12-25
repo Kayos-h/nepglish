@@ -7,7 +7,10 @@ Usage::
     python scripts/ui_demo.py --host 127.0.0.1 --fixture tests/fixtures/heldout_real_v3.jsonl
 
 Then open http://127.0.0.1:8000 in a browser. The server binds to localhost
-only by default and has no external CDN or Node/npm build step.
+only by default and has no external CDN or Node/npm build step. Output 2 uses
+the offline local fine-tuned NLLB model in ``models/nllb-ne-en-ft/`` when its
+weights are present (no API key/cloud calls), falling back to the deterministic
+``to_english`` gloss mapper otherwise.
 """
 
 from __future__ import annotations
