@@ -114,20 +114,32 @@ no CDN, no Node/npm build step; the server binds localhost by default).
   opt-in `corpus_context` and curated context toggles (both off by default).
   - **Output 1 — Normalized Nepali + English:** the existing `nepglish_norm`
     output (Devanagari + guarded English, contractions/punctuation preserved),
-    with its own **Copy** button.
+    with its own **Copy** button. In the UI, a targeted deterministic water
+    cue (`nepglish_norm/water_context.py`) resolves ambiguous Latin `pani` to
+    `पानी` when the surrounding tokens clearly signal water — `pani ko bottle`,
+    `pani ko glass`, `pani ko बोतल`, `pani khanu`, `pani paryo`, `tato pani`
+    (token status `Context-disambiguated (water cue)`). Bare `pani` / `pani
+    cha` / `ma pani` stay unresolved; core `normalize()` defaults and all
+    v1–v4 benchmarks are unchanged.
   - **Output 2 — Pure English (Deterministic):** a new zero-LLM helper
     (`nepglish_norm/to_english.py`, `to_english(text)`) maps the normalized
     text with a curated ~640-entry Nepali→English lexicon, common multi-word
     phrase table, explicit postposition suffix rules, and deterministic SOV→SVO
     clause reordering (copula/finite-verb movement, question-word fronting,
-    genitive merging, time/currency/digit normalization). Existing English is
-    preserved (including simple inflections like `notes`/`meetings`); unknown
-    words are kept verbatim and reported, never guessed. The panel has its own
-    **Copy** button and a subtle badge/tag (`N kept as-is` + word chips, or
-    `0 unmapped · all mapped`). Same input always produces the same output.
-    Example: `to_english("मेरो account को balance कति छ?").text` →
+    time/currency/digit normalization). Genitive `X को Y` is contextual:
+    persons/pronouns/accounts keep possessive (`account को balance` →
+    `account's balance`), while substances/materials + container/object flip
+    to `Y of X` (`पानी को bottle` → `bottle of water`, `दूध को गिलास` →
+    `glass of milk`, `चिया को कप` → `cup of tea`); `पानी` always maps to
+    `water` (never `pani`). Existing English is preserved (including simple
+    inflections like `notes`/`meetings`); unknown words are kept verbatim and
+    reported, never guessed. The panel has its own **Copy** button and a subtle
+    badge/tag (`N kept as-is` + word chips, or `0 unmapped · all mapped`). Same
+    input always produces the same output. Examples:
+    `to_english("मेरो account को balance कति छ?").text` →
     `"how much is my account's balance?"`; `to_english("मेरो नाम राम हो").text`
-    → `"my name is Ram"`.
+    → `"my name is Ram"`; `to_english("पानी को bottle").text` →
+    `"bottle of water"`.
 - **Microphone input (button on the side of the input box):**
   - **Browser Mic (default, zero dependencies):** Web Speech API
     (`SpeechRecognition`/`webkitSpeechRecognition`) defaulting to `ne-NP`, with
@@ -136,19 +148,23 @@ no CDN, no Node/npm build step; the server binds localhost by default).
     (`Web Speech` badge + status line). When speech ends the transcript is
     automatically routed through `nepglish_norm` in `post_asr` mode and both
     Output 1 and Output 2 refresh. Permission/network/browser errors are shown
-    inline without breaking the page. Note: Browser Web Speech may use the
-    browser vendor's speech service (Chrome/Edge recommended); it is not an
-    offline model.
+    inline without breaking the page; a Web Speech `network` error explicitly
+    says: "Web Speech API requires Google cloud access (blocked in
+    Brave/some VPNs/shields). Try Chrome/Edge with shields off, or use Local
+    Whisper." Note: Browser Web Speech may use the browser vendor's speech
+    service (Chrome/Edge recommended); it is not an offline model.
   - **Optional Local Whisper mode (`/api/transcribe`):** a **Local Whisper**
     toggle (MediaRecorder WebM/WAV upload). It is enabled only when
     `faster-whisper` is installed on the backend
     (`pip install faster-whisper`, optional; not installed in the default
-    env). The backend (`nepglish_norm/transcribe.py`) loads a multilingual
+    env; the UI shows this exact command and disables the toggle when
+    missing). The backend (`nepglish_norm/transcribe.py`) loads a multilingual
     faster-whisper model (default `small`; override with
     `NEPGLISH_WHISPER_MODEL=medium`, `NEPGLISH_WHISPER_DEVICE`,
-    `NEPGLISH_WHISPER_COMPUTE_TYPE`), translates with `language="ne"`,
+    `NEPGLISH_WHISPER_COMPUTE_TYPE`), translating with `language="ne"`,
     `temperature=0.0`, `beam_size=5`, and a Nepali/English code-switching
-    initial prompt. If `faster-whisper` is missing, `GET /api/options` and
+    initial prompt. Device defaults are CPU + `int8` on Windows (no CUDA
+    required). If `faster-whisper` is missing, `GET /api/options` and
     `POST /api/transcribe` return a clear JSON payload
     (`{"available": false, "status": "unavailable", "backend": "faster-whisper",
     "reason": "...", "text": null}`) with HTTP 200; the UI disables the toggle
@@ -171,20 +187,22 @@ no CDN, no Node/npm build step; the server binds localhost by default).
   Use `--fixture` to point at a copy for safe experimentation.
 - **Backend/API:** `nepglish_norm/ui_app.py` (FastAPI app factory
   `create_app`), `nepglish_norm/inspector.py` (read-only decision introspection
-  that reuses the exact core decision path and attaches `english_output`),
-  `nepglish_norm/to_english.py` (deterministic pure-English helper),
-  `nepglish_norm/transcribe.py` (optional faster-whisper wrapper/fallback),
-  `nepglish_norm/real53_review.py` (load/atomic save helpers),
-  `scripts/ui_demo.py` (runner). Routes: `GET /`, `GET /api/health`,
+  that reuses the core decision path plus the targeted water cue and attaches
+  `english_output`), `nepglish_norm/water_context.py` (targeted deterministic
+  `pani` water-context cues), `nepglish_norm/to_english.py` (deterministic
+  pure-English helper), `nepglish_norm/transcribe.py` (optional faster-whisper
+  wrapper/fallback), `nepglish_norm/real53_review.py` (load/atomic save
+  helpers), `scripts/ui_demo.py` (runner). Routes: `GET /`, `GET /api/health`,
   `GET /api/options`, `POST /api/inspect`, `POST /api/transcribe`,
   `GET /api/real53`, `PUT /api/real53/{row_id}`.
 - **Scope:** local single-user tool (no auth, no core logic changes; no changes
   to `normalize()` defaults, `surface_lexicon_v4.json`, `pvd_v4.json`, or
   v1–v4 benchmark reports; `speech_norm` only forwards an optional
-  `use_surface_lexicon` keyword to `normalize`). Tests:
-  `tests/test_inspector.py`, `tests/test_to_english.py`,
-  `tests/test_transcribe.py`, `tests/test_real53_review.py`,
-  `tests/test_ui_app.py`.
+  `use_surface_lexicon` keyword to `normalize` and exposes its pure text
+  post-processing helper for the UI inspector). Tests:
+  `tests/test_inspector.py`, `tests/test_water_context.py`,
+  `tests/test_to_english.py`, `tests/test_transcribe.py`,
+  `tests/test_real53_review.py`, `tests/test_ui_app.py`.
 
 ## 3. Pipeline
 
@@ -400,13 +418,14 @@ evaluation-only; raw files stay gitignored.
 
 ### 6.5 Quality gates (v4 + UI)
 
-- `python -m pytest` — **719 passed, 0 failed, 0 skipped/xfailed**.
-- Coverage: **96% statement+branch total**; `inspector` 99%, `to_english` 97%,
-  `transcribe` 98%, `real53_review` 98%, `ui_app` 100%, `surface_lexicon` 100%,
-  `bigram_context` 97%, `cli` 95%, `normalize` 92%, `phonetic_code` 100%,
-  `preeti_convert` 100%, `speech_norm` 100%, `tokenizer` 94%,
-  `unicode_repair` 95%, `variant_dictionary` 92%, `__init__`/`__main__` 100%.
-- `python -m mypy nepglish_norm scripts` — strict clean, 34 source files.
+- `python -m pytest` — **752 passed, 0 failed, 0 skipped/xfailed**.
+- Coverage: **97% statement+branch total**; `water_context` 100%,
+  `inspector` 99%, `to_english` 97%, `transcribe` 98%, `real53_review` 98%,
+  `ui_app` 100%, `surface_lexicon` 100%, `bigram_context` 97%, `cli` 95%,
+  `normalize` 92%, `phonetic_code` 100%, `preeti_convert` 100%,
+  `speech_norm` 100%, `tokenizer` 94%, `unicode_repair` 95%,
+  `variant_dictionary` 92%, `__init__`/`__main__` 100%.
+- `python -m mypy nepglish_norm scripts` — strict clean, 35 source files.
 - `python -m ruff check .` — clean (E, F, W, I, B, UP; line length 100).
 - Clean git tree; v1/v2/v3 reports untouched, v4 report/fixtures/provenance
   committed; no changes to core `normalize()` defaults, `surface_lexicon_v4.json`,

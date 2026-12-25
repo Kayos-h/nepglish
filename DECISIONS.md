@@ -1374,3 +1374,90 @@ are referenced from code comments and docstrings.
   `/api/transcribe` flow. Gates: 719 passed, 96% total coverage
   (`to_english` 97%, `transcribe` 98%, `inspector` 99%, `ui_app` 100%),
   mypy strict clean 34 files, ruff clean.
+
+### D38 — Targeted `pani` water cue, `X को Y` English reorder, network-error guidance
+
+- **Scope guard:** all three fixes are UI/introspection and `to_english.py`
+  changes only. Core `normalize()` defaults, `pvd_v4.json`,
+  `surface_lexicon_v4.json`, and all v1–v4 benchmark reports are unchanged;
+  core `normalize("pani ko bottle")` still returns `"pani को bottle"` and bare
+  `pani` remains unresolved in the core API. `speech_norm.py` gained only a
+  pure text helper extraction (`apply_speech_postprocessing`) so the UI can
+  apply the same post-processing to its overridden core output; existing
+  speech outputs/tests are identical.
+- **Water-context cue (`nepglish_norm/water_context.py`):** curated,
+  deterministic, narrow cue sets for ambiguous Latin `pani`/`paani`:
+  - `WATER_CONTAINER_NOUNS` (bottle, glass, cup, mug, jug, jar, pot, bucket,
+    can, tank, flask, tumbler, kettle, packet, pouch + Devanagari बोतल, गिलास,
+    कप, मग, जग, बाल्टिन, बट्टा, ट्याङ्की, भाँडो, प्याकेट);
+  - `WATER_NEXT_CUES` (khanu/khau/piu/piuna/paryo/chahiyo/aayo/tato/sital/
+    sasto/mahango/puri/boknu/halnu etc. + Devanagari counterparts);
+  - `WATER_PREV_CUES` (tato/sital/sito/sasto/mahango/khane/piune/bottle/glass/
+    cup + Devanagari);
+  - `water_context_reason(tokens, index)` returns a cue description only for
+    Latin `pani`/`paani` in `pani ko <container>`, `pani <drink/container
+    cue>`, or `<temp/container cue> pani`. Bare `pani`, `pani cha`, `ma pani`,
+    `pani ko <non-container>` return `None`.
+- **Inspector/UI Output 1 integration (`inspector.py`):** when the cue matches
+  and the core decision output is not already `पानी` (including below
+  threshold, PVD miss, or low-threshold `पनि`), the token entry is overridden
+  to `output="पानी"`, `chosen="पानी"`, `rule="context"`,
+  `category="context"`, `status="Context-disambiguated (water cue)"`,
+  confidence = candidate weight for `पानी` (0.45 on v4 surface), with a reason
+  naming the cue (`pani + ko + bottle container`) and noting the safe default.
+  Explicit `context_disambiguate`/`corpus_context` results stay their own
+  rules when they already chose `पानी`. Output text is rebuilt from the token
+  stream (so all modes get the override; speech modes then run
+  `apply_speech_postprocessing`), `unresolved` removes overridden source
+  tokens, `stats["replaced"]` is recounted from entries, and
+  `english_output` is computed from the final Output 1 text. `core_output` in
+  the UI is the pre-speech-rewrite output including the water cue (for
+  standard mode equals `output`). The UI token inspector shows this as a
+  Context-disambiguated chip with chosen `पानी` and the full reason.
+- **`X को Y` English reorder (`to_english.py`):**
+  - `_resolve_genitives` replaces plain possessive merging. For pattern
+    `X + genitive(को/का/की) + Y`: if translated X (lowercase) is in the
+    curated `_SUBSTANCE_NOUNS` set (water/milk/tea/coffee/oil/rice/food/
+    sugar/salt/... and Devanagari equivalents) and translated Y is in
+    `WATER_CONTAINER_NOUNS`, emit `Y of X` (`पानी को bottle` → `bottle of
+    water`, `दूध को गिलास` → `glass of milk`, `चिया को कप` → `cup of tea`,
+    `तेल को बोतल` → `bottle of oil`). Otherwise merge possessive onto
+    mergeable preceding nouns (`account को balance` → `account's balance`,
+    `राम को घर` → `Ram's home`); non-mergeable/unmapped/pronoun predecessors
+    keep `of`. Non-container targets stay possessive (`पानी को दाम` →
+    `water's दाम`, दाम flagged).
+  - Added container lexicon entries (बोतल→bottle, गिलास→glass, कप→cup, मग→mug,
+    जग→jug, बाल्टिन→bucket, बट्टा→jar, ट्याङ्की→tank, भाँडो→pot,
+    प्याकेट→packet). `पानी` maps to `water` (never `pani`).
+  - Direct helper calls with Latin `pani` in clear water context (e.g.
+    `to_english("pani को bottle")`) use `water_context_reason` to map it to
+    `water` as well; bare Latin `pani` without cues stays verbatim and flagged.
+  - Required sentence check: `bhai k bhane chai? mero account ko balance kati
+    cha. pani ko bottle` → Output 1
+    `भाइ के भने चाहिँ? मेरो account को balance कति छ. पानी को bottle`; Output 2
+    `what did brother say? how much is my account's balance. bottle of water`
+    (not `pani of bottle`/`water of bottle`), `unmapped=[]`.
+- **Mic network error + Local Whisper setup:** UI Web Speech `network` error
+  now says: "Web Speech network error: Web Speech API requires Google cloud
+  access (blocked in Brave/some VPNs/shields). Try Chrome/Edge with shields
+  off, or use Local Whisper." Checked environment: `faster-whisper` is **not
+  installed** (`pip show faster-whisper` → not found;
+  `importlib.util.find_spec` → None). Exact install command is shown in the
+  UI status (`unavailable — run: pip install faster-whisper`) and backend
+  reason (`pip install faster-whisper`); backend defaults remain
+  `device="cpu"`, `compute_type="int8"` on Windows (no CUDA required; verified
+  by fake-installed unit tests asserting `WhisperModel("small", device="cpu",
+  compute_type="int8")`). `/api/transcribe` still returns HTTP 200
+  `available:false,status:"unavailable"` until installed.
+- **Tests:** added `tests/test_water_context.py` (100% coverage), updated
+  `tests/test_inspector.py` (water cues, safe default, required mixed sentence,
+  threshold/context/corpus, speech modes, helper error), `tests/test_to_english.py`
+  (bottle-of-water reorder, substances/containers, possessive preserve,
+  पानी→water, Latin pani context vs bare fallback), `tests/test_ui_app.py`
+  (required sentence via `/api/inspect`, pip command/network guidance HTML),
+  `tests/test_transcribe.py` (CPU int8/no CUDA install reason). Gates: 752
+  passed, 97% total coverage (`water_context` 100%, `to_english` 97%,
+  `transcribe` 98%, `inspector` 99%, `ui_app` 100%), mypy strict clean 35
+  files, ruff clean. Browser E2E verified required sentence Output 1/Output 2,
+  Context-disambiguated water-cue token detail, pip command in disabled
+  Whisper status, and simulated Web Speech network-error guidance.

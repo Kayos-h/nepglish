@@ -74,6 +74,27 @@ def _collapse_spaces(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+def apply_speech_postprocessing(text: str, *, mode: SpeechMode) -> str:
+    """Apply speech-specific text rewrites to already core-normalized text.
+
+    Extracted so callers that build an equivalent core result (for example the
+    UI inspector applying a targeted deterministic context cue) can reuse the
+    exact ``pre_tts``/``post_asr`` text rewrites without duplicating them.
+    """
+    if mode == "pre_tts":
+        working = text.translate(_DEVA_TO_ASCII_DIGITS)
+        working = _TIME_RE.sub(_replace_time, working)
+        working = working.translate(_ASCII_TO_DEVA_DIGITS)
+        working = working.replace("₹", " रुपैयाँ ")
+        working = _strip_non_speech_symbols(working)
+        return _collapse_spaces(working)
+    if mode == "post_asr":
+        working = text.translate(_FULLWIDTH_PUNCT)
+        working = _collapse_spaces(working)
+        return _SPACE_BEFORE_ASCII_PUNCT_RE.sub(r"\1", working)
+    raise ValueError(f"unsupported speech mode: {mode!r}")
+
+
 def pre_tts_normalize(
     text: str,
     *,
@@ -111,12 +132,7 @@ def pre_tts_normalize(
         corpus_context=corpus_context,
         use_surface_lexicon=use_surface_lexicon,
     )
-    working = base.text.translate(_DEVA_TO_ASCII_DIGITS)
-    working = _TIME_RE.sub(_replace_time, working)
-    working = working.translate(_ASCII_TO_DEVA_DIGITS)
-    working = working.replace("₹", " रुपैयाँ ")
-    working = _strip_non_speech_symbols(working)
-    working = _collapse_spaces(working)
+    working = apply_speech_postprocessing(base.text, mode="pre_tts")
     return NormalizationResult(
         text=working,
         replacements=base.replacements,
@@ -161,9 +177,7 @@ def post_asr_normalize(
         corpus_context=corpus_context,
         use_surface_lexicon=use_surface_lexicon,
     )
-    working = base.text.translate(_FULLWIDTH_PUNCT)
-    working = _collapse_spaces(working)
-    working = _SPACE_BEFORE_ASCII_PUNCT_RE.sub(r"\1", working)
+    working = apply_speech_postprocessing(base.text, mode="post_asr")
     return NormalizationResult(
         text=working,
         replacements=base.replacements,

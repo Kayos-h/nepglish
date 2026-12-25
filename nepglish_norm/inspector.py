@@ -35,15 +35,17 @@ from nepglish_norm.normalize import (
 )
 from nepglish_norm.phonetic_code import phonetic_code
 from nepglish_norm.preeti_convert import is_preeti, preeti_to_unicode
-from nepglish_norm.speech_norm import normalize_for_speech
+from nepglish_norm.speech_norm import apply_speech_postprocessing, normalize_for_speech
 from nepglish_norm.surface_lexicon import SurfaceLexicon, load_surface_lexicon
 from nepglish_norm.to_english import to_english
 from nepglish_norm.tokenizer import Token, tokenize
 from nepglish_norm.unicode_repair import RepairEvent, repair_unicode
 from nepglish_norm.variant_dictionary import DEFAULT_SEED_PATH, VariantDictionary
+from nepglish_norm.water_context import water_context_reason
 
 Mode = Literal["standard", "pre_tts", "post_asr"]
 PvdChoice = Literal["v4_default", "v4_no_surface", "seed_legacy", "corpus_v3_legacy"]
+_WATER_CUE_STATUS = "Context-disambiguated (water cue)"
 
 ENGINE_LABELS: dict[str, str] = {
     "v4_default": "v4 default (surface_lexicon on)",
@@ -342,6 +344,7 @@ def _latin_entry(
     ctx: _TokenContext,
     *,
     unicode_repaired: bool,
+    water_cue_reason: str | None = None,
 ) -> dict[str, Any]:
     """Decide and describe one Latin token using the real core decision path."""
     code = phonetic_code(token.text)
@@ -371,8 +374,21 @@ def _latin_entry(
     top_word = replacement.candidates[0][0] if replacement.candidates else None
     top_weight = replacement.candidates[0][1] if replacement.candidates else 0.0
     source = "surface_lexicon" if surface_candidates else "pvd"
+    water_override = water_cue_reason is not None and output != "पानी"
 
-    if replacement.rule == RULE_ENGLISH:
+    if water_override:
+        output = "पानी"
+        rule = "context"
+        category = "context"
+        status = _WATER_CUE_STATUS
+        chosen_value: str | None = "पानी"
+        confidence_value = dict(replacement.candidates).get("पानी", 0.0)
+        reason = (
+            f"Resolved by deterministic water-context cue ({water_cue_reason}): "
+            f"'{token.text}' → 'पानी' overrides the ambiguous unigram decision; "
+            "bare 'pani' without context stays unresolved by default."
+        )
+    elif replacement.rule == RULE_ENGLISH:
         if is_numeric_suffix:
             rule = "numeric_suffix"
             category = "english"
@@ -453,6 +469,9 @@ def _latin_entry(
         status = "Kept" if replacement.chosen is None else "Resolved"
         reason = f"Decision rule {replacement.rule!r} produced '{output}'."
 
+    if not water_override:
+        chosen_value = replacement.chosen
+        confidence_value = replacement.confidence
     guard_kept = rule in {"english_wordlist", "numeric_suffix"}
     return {
         "index": index,
@@ -464,8 +483,8 @@ def _latin_entry(
         "rule": rule,
         "reason": reason,
         "changed": output != token.text,
-        "chosen": replacement.chosen,
-        "confidence": replacement.confidence,
+        "chosen": chosen_value,
+        "confidence": confidence_value,
         "phonetic_code": code,
         "candidates": candidates,
         "surface_hit": bool(surface_candidates) and not guard_kept,
@@ -484,6 +503,7 @@ def _inspect_token(
     ctx: _TokenContext,
     *,
     unicode_repaired: bool,
+    water_cue_reason: str | None = None,
 ) -> dict[str, Any]:
     """Build the inspection entry for one token."""
     if token.script != "latin":
@@ -495,7 +515,13 @@ def _inspect_token(
             threshold=ctx.confidence_threshold,
         )
     return _latin_entry(
-        token, index, prev_text, next_text, ctx, unicode_repaired=unicode_repaired
+        token,
+        index,
+        prev_text,
+        next_text,
+        ctx,
+        unicode_repaired=unicode_repaired,
+        water_cue_reason=water_cue_reason,
     )
 
 
@@ -565,9 +591,12 @@ def inspect_text(
 ) -> dict[str, Any]:
     """Normalize ``text`` and return output plus per-token provenance.
 
-    The final ``output`` comes from the same public normalization function the
-    library/CLI use. Per-token entries mirror the exact core decisions so the
-    local UI can explain each token without changing normalization logic.
+    ``output`` follows the public normalization function the library/CLI use,
+    with one targeted deterministic UI cue: ambiguous Latin ``pani`` is
+    resolved to ``पानी`` when a clear water-context signal is present (e.g.
+    ``pani ko bottle``/``pani khanu``/``pani paryo``); bare ``pani`` stays
+    unresolved, so core ``normalize()`` defaults and benchmarks are unchanged.
+    Per-token entries mirror the core decision path plus that cue.
     """
     resolved_mode = _validate_mode(mode)
     if not (0.0 < confidence_threshold <= 1.0):
@@ -581,16 +610,6 @@ def inspect_text(
         context_disambiguate=context_disambiguate,
         corpus_context=corpus_context,
     )
-    core_result = result
-    if resolved_mode != "standard":
-        core_result = normalize(
-            text,
-            pvd=selection.pvd,
-            confidence_threshold=confidence_threshold,
-            context_disambiguate=context_disambiguate,
-            corpus_context=corpus_context,
-            use_surface_lexicon=selection.use_surface_lexicon,
-        )
 
     repaired, repair_events = repair_unicode(text)
     preeti_applied = is_preeti(repaired)
@@ -612,6 +631,7 @@ def inspect_text(
     )
 
     entries: list[dict[str, Any]] = []
+    core_pieces: list[str] = []
     if prepared:
         chunks = (
             _split_chunks(prepared)
@@ -621,24 +641,48 @@ def inspect_text(
         global_index = 0
         for chunk in chunks:
             chunk_tokens = tokenize(chunk)
+            cursor = 0
             for local_index, token in enumerate(chunk_tokens):
+                core_pieces.append(chunk[cursor : token.start])
+                cursor = token.end
                 prev_text = chunk_tokens[local_index - 1].text if local_index > 0 else None
                 next_text = (
                     chunk_tokens[local_index + 1].text
                     if local_index + 1 < len(chunk_tokens)
                     else None
                 )
-                entries.append(
-                    _inspect_token(
-                        token,
-                        global_index,
-                        prev_text,
-                        next_text,
-                        ctx,
-                        unicode_repaired=global_index in changed_indices,
-                    )
+                entry = _inspect_token(
+                    token,
+                    global_index,
+                    prev_text,
+                    next_text,
+                    ctx,
+                    unicode_repaired=global_index in changed_indices,
+                    water_cue_reason=water_context_reason(chunk_tokens, local_index),
                 )
+                entries.append(entry)
+                core_pieces.append(str(entry["output"]))
                 global_index += 1
+            core_pieces.append(chunk[cursor:])
+    ui_core_text = "".join(core_pieces)
+
+    if resolved_mode == "standard":
+        ui_output = ui_core_text
+    elif resolved_mode == "pre_tts":
+        ui_output = apply_speech_postprocessing(ui_core_text, mode="pre_tts")
+    else:
+        ui_output = apply_speech_postprocessing(ui_core_text, mode="post_asr")
+
+    overridden_entries = [entry for entry in entries if entry["status"] == _WATER_CUE_STATUS]
+    unresolved_out = list(result.unresolved)
+    for entry in overridden_entries:
+        try:
+            unresolved_out.remove(str(entry["input"]))
+        except ValueError:
+            pass
+    stats_out = dict(result.stats)
+    stats_out["replaced"] = sum(1 for entry in entries if entry["chosen"] is not None)
+    stats_out["unresolved"] = len(unresolved_out)
 
     notes: list[str] = []
     if resolved_mode != "standard":
@@ -647,13 +691,13 @@ def inspect_text(
             "decisions; final output may rewrite digits, times, ₹, symbols, "
             "punctuation, or whitespace."
         )
-        if result.text != core_result.text:
+        if ui_output != ui_core_text:
             notes.append(
                 "Final speech output differs from the core token output; compare "
                 "core_output with output."
             )
 
-    english = to_english(result.text)
+    english = to_english(ui_output)
     english_output = {
         "text": english.text,
         "unmapped": list(english.unmapped),
@@ -665,8 +709,8 @@ def inspect_text(
     return {
         "input": text,
         "prepared_text": prepared,
-        "core_output": core_result.text,
-        "output": result.text,
+        "core_output": ui_core_text,
+        "output": ui_output,
         "english_output": english_output,
         "mode": resolved_mode,
         "engine": {
@@ -686,12 +730,12 @@ def inspect_text(
             "input": repaired if preeti_applied else None,
             "converted": prepared if preeti_applied else None,
         },
-        "speech_transformed": result.text != core_result.text,
+        "speech_transformed": ui_output != ui_core_text,
         "notes": notes,
         "tokens": entries,
         "counts": _count_categories(entries),
-        "unresolved": list(result.unresolved),
-        "stats": dict(result.stats),
+        "unresolved": unresolved_out,
+        "stats": stats_out,
     }
 
 

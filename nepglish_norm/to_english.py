@@ -23,6 +23,7 @@ from dataclasses import dataclass
 
 from nepglish_norm.normalize import _is_english_word
 from nepglish_norm.tokenizer import Token, tokenize
+from nepglish_norm.water_context import WATER_CONTAINER_NOUNS, water_context_reason
 
 
 @dataclass(frozen=True)
@@ -545,6 +546,16 @@ LEXICON: dict[str, _Entry] = {
     "विद्यालय": _e("school", "noun"),
     "बजार": _e("market", "noun"),
     "पसल": _e("shop", "noun"),
+    "बोतल": _e("bottle", "noun"),
+    "गिलास": _e("glass", "noun"),
+    "कप": _e("cup", "noun"),
+    "मग": _e("mug", "noun"),
+    "जग": _e("jug", "noun"),
+    "बाल्टिन": _e("bucket", "noun"),
+    "बट्टा": _e("jar", "noun"),
+    "ट्याङ्की": _e("tank", "noun"),
+    "भाँडो": _e("pot", "noun"),
+    "प्याकेट": _e("packet", "noun"),
     "पैसा": _e("money", "noun"),
     "रुपैयाँ": _e("rupees", "noun"),
     "रुपैया": _e("rupees", "noun"),
@@ -822,6 +833,72 @@ _NO_GENITIVE_MERGE_POS = frozenset(
         "question_copula",
     }
 )
+_SUBSTANCE_NOUNS = frozenset(
+    {
+        "water",
+        "milk",
+        "tea",
+        "coffee",
+        "juice",
+        "oil",
+        "rice",
+        "food",
+        "sugar",
+        "salt",
+        "honey",
+        "soup",
+        "wine",
+        "beer",
+        "petrol",
+        "fuel",
+        "diesel",
+        "blood",
+        "air",
+        "sand",
+        "soil",
+        "cement",
+        "wood",
+        "iron",
+        "steel",
+        "gold",
+        "silver",
+        "plastic",
+        "paper",
+        "cloth",
+        "medicine",
+        "rain",
+        "curd",
+        "yogurt",
+        "butter",
+        "ghee",
+        "flour",
+        "lentils",
+        "vegetables",
+        "fruit",
+        "meat",
+        "fish",
+        "egg",
+        "eggs",
+        "bread",
+        "potato",
+        "potatoes",
+        "पानी",
+        "दूध",
+        "चिया",
+        "तेल",
+        "भात",
+        "खाना",
+        "चिनी",
+        "नुन",
+        "मासु",
+        "माछा",
+        "अण्डा",
+        "रोटी",
+        "फलफूल",
+        "तरकारी",
+        "आलु",
+    }
+)
 _CLEAN_PUNCT_BEFORE_RE = re.compile(r"[ \t]+([,.!?;:])")
 _CLEAN_SPACES_RE = re.compile(r"[ \t]{2,}")
 _CURRENCY_SYMBOLS = {"₹": "rupees", "$": "dollars", "€": "euros", "£": "pounds"}
@@ -898,22 +975,54 @@ def _lookup_word(word: str) -> _Entry | None:
     return None
 
 
-def _merge_genitives(chunks: list[_Chunk]) -> list[_Chunk]:
-    """Attach a genitive particle (को/का/की) to a preceding mergeable chunk."""
-    merged: list[_Chunk] = []
-    for chunk in chunks:
-        if chunk.pos == "genitive" and merged:
-            previous = merged[-1]
-            if previous.pos not in _NO_GENITIVE_MERGE_POS and previous.text:
-                possessive = (
-                    f"{previous.text}'"
-                    if previous.text.endswith("s")
-                    else f"{previous.text}'s"
-                )
-                merged[-1] = _Chunk(possessive, "noun")
+def _resolve_genitives(chunks: list[_Chunk]) -> list[_Chunk]:
+    """Resolve a genitive particle (को/का/की) contextually.
+
+    * Substance/material/inanimate ``X`` + ``को`` + container/object ``Y``
+      flips to ``Y of X`` (e.g. ``पानी को bottle`` -> ``bottle of water``).
+    * Otherwise attach possessive ``'s`` to a mergeable preceding noun
+      (``account को balance`` -> ``account's balance``); non-mergeable
+      predecessors keep ``of``.
+    """
+    resolved: list[_Chunk] = []
+    index = 0
+    while index < len(chunks):
+        chunk = chunks[index]
+        if chunk.pos != "genitive":
+            resolved.append(chunk)
+            index += 1
+            continue
+        if resolved and index + 1 < len(chunks):
+            owner = resolved[-1]
+            target = chunks[index + 1]
+            owner_lower = owner.text.lower()
+            target_lower = target.text.lower()
+            if owner_lower in _SUBSTANCE_NOUNS and target_lower in WATER_CONTAINER_NOUNS:
+                resolved.pop()
+                resolved.append(target)
+                resolved.append(_Chunk("of", "word"))
+                resolved.append(owner)
+                index += 2
                 continue
-        merged.append(chunk)
-    return merged
+            if owner.pos not in _NO_GENITIVE_MERGE_POS and owner.text:
+                possessive = (
+                    f"{owner.text}'" if owner.text.endswith("s") else f"{owner.text}'s"
+                )
+                resolved[-1] = _Chunk(possessive, "noun")
+                index += 1
+                continue
+        elif resolved:
+            owner = resolved[-1]
+            if owner.pos not in _NO_GENITIVE_MERGE_POS and owner.text:
+                possessive = (
+                    f"{owner.text}'" if owner.text.endswith("s") else f"{owner.text}'s"
+                )
+                resolved[-1] = _Chunk(possessive, "noun")
+                index += 1
+                continue
+        resolved.append(chunk)
+        index += 1
+    return resolved
 
 
 def _merge_time(chunks: list[_Chunk]) -> list[_Chunk]:
@@ -1070,7 +1179,10 @@ def _translate_clause(
                 counters.translated += 1
             index += 1
         elif token.script == "latin":
-            if _is_probable_english(token.text):
+            if water_context_reason(tokens, index) is not None:
+                counters.translated += 1
+                chunks.append(_Chunk("water", "noun"))
+            elif _is_probable_english(token.text):
                 counters.english += 1
                 chunks.append(_Chunk(token.text, "english"))
             else:
@@ -1089,7 +1201,7 @@ def _translate_clause(
             index += 1
 
     chunks = _merge_time(chunks)
-    chunks = _merge_genitives(chunks)
+    chunks = _resolve_genitives(chunks)
     chunks = _reorder(chunks)
     if len(chunks) == 1 and chunks[0].pos == "copula_phrase":
         return f"it {chunks[0].text}"

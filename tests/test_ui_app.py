@@ -66,6 +66,11 @@ def test_index_serves_self_contained_ui(client: TestClient) -> None:
         "localWhisperToggle",
         "Local Whisper",
         "Start mic",
+        "pip install faster-whisper",
+        (
+            "Web Speech API requires Google cloud access (blocked in Brave/some "
+            "VPNs/shields). Try Chrome/Edge with shields off, or use Local Whisper."
+        ),
     ):
         assert expected in html
     assert 'src="http' not in html
@@ -107,10 +112,13 @@ def test_health_and_options(client: TestClient) -> None:
 
 
 def test_inspect_route_standard_and_speech(client: TestClient) -> None:
+    required_text = (
+        "bhai k bhane chai? mero account ko balance kati cha. pani ko bottle"
+    )
     response = client.post(
         "/api/inspect",
         json={
-            "text": "bhai k bhane chai? pani ko bottle",
+            "text": required_text,
             "mode": "standard",
             "pvd_choice": "v4_default",
             "confidence_threshold": 0.7,
@@ -120,24 +128,37 @@ def test_inspect_route_standard_and_speech(client: TestClient) -> None:
     )
     assert response.status_code == 200
     data = response.json()
-    assert data["output"] == "भाइ के भने चाहिँ? pani को bottle"
+    assert data["output"] == (
+        "भाइ के भने चाहिँ? मेरो account को balance कति छ. पानी को bottle"
+    )
+    assert "पानी को bottle" in data["output"]
     assert data["english_output"] == {
-        "text": "what did brother say? pani of bottle",
-        "unmapped": ["pani"],
-        "unmapped_count": 1,
-        "translated_words": 5,
-        "english_words": 1,
+        "text": "what did brother say? how much is my account's balance. bottle of water",
+        "unmapped": [],
+        "unmapped_count": 0,
+        "translated_words": 10,
+        "english_words": 3,
         "backend": "deterministic_lexicon_v1",
     }
+    assert "bottle of water" in data["english_output"]["text"]
+    assert "pani of bottle" not in data["english_output"]["text"]
+    assert "water of bottle" not in data["english_output"]["text"]
     assert data["mode"] == "standard"
     assert data["engine"]["choice"] == "v4_default"
-    assert data["stats"]["tokens"] == len(data["tokens"])
-    assert data["counts"]["resolved_surface"] == 5
-    assert data["counts"]["english"] == 1
-    assert data["counts"]["unresolved_below"] == 1
-    pani = next(token for token in data["tokens"] if token["input"] == "pani")
-    assert pani["rule"] == "below_threshold"
+    assert data["stats"] == {"tokens": 15, "replaced": 10, "unresolved": 0}
+    assert data["counts"]["resolved_surface"] == 9
+    assert data["counts"]["context"] == 1
+    assert data["counts"]["english"] == 3
+    assert data["counts"]["unresolved_below"] == 0
+    pani = next(token for token in data["tokens"] if token["input"].lower() == "pani")
+    assert pani["rule"] == "context"
+    assert pani["category"] == "context"
+    assert pani["status"] == "Context-disambiguated (water cue)"
+    assert pani["chosen"] == "पानी"
+    assert pani["output"] == "पानी"
     assert {candidate["word"] for candidate in pani["candidates"]} >= {"पनि", "पानी"}
+    assert "water-context cue" in pani["reason"]
+    assert data["unresolved"] == []
 
     speech = client.post(
         "/api/inspect",

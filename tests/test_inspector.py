@@ -63,8 +63,11 @@ def test_build_options_and_presets() -> None:
 
 def test_default_inspection_matches_normalize_and_describes_tokens() -> None:
     result = inspect_text(MIXED)
-    assert result["output"] == normalize(MIXED).text
     assert result["core_output"] == result["output"]
+    assert "pani को bottle" in normalize(MIXED).text  # core API safe default unchanged
+    assert result["output"] == (
+        "भाइ के भने चाहिँ? मेरो account को balance कति छ. पानी को bottle"
+    )
     assert result["input"] == MIXED
     assert result["mode"] == "standard"
     assert result["engine"]["choice"] == "v4_default"
@@ -77,23 +80,24 @@ def test_default_inspection_matches_normalize_and_describes_tokens() -> None:
     assert result["preprocessing"] == []
     assert result["speech_transformed"] is False
     assert result["notes"] == []
-    assert result["unresolved"] == ["pani"]
+    assert result["unresolved"] == []
     assert result["english_output"] == {
-        "text": "what did brother say? how much is my account's balance. pani of bottle",
-        "unmapped": ["pani"],
-        "unmapped_count": 1,
-        "translated_words": 9,
+        "text": "what did brother say? how much is my account's balance. bottle of water",
+        "unmapped": [],
+        "unmapped_count": 0,
+        "translated_words": 10,
         "english_words": 3,
         "backend": "deterministic_lexicon_v1",
     }
+    assert result["stats"] == {"tokens": 15, "replaced": 10, "unresolved": 0}
     assert result["stats"]["tokens"] == len(result["tokens"])
     counts = result["counts"]
     assert counts == {
         "resolved_surface": 9,
         "resolved_pvd": 0,
-        "context": 0,
+        "context": 1,
         "english": 3,
-        "unresolved_below": 1,
+        "unresolved_below": 0,
         "unresolved_miss": 0,
         "preeti": 0,
         "unicode_repair": 0,
@@ -130,16 +134,17 @@ def test_default_inspection_matches_normalize_and_describes_tokens() -> None:
     assert "protected by the English guard" in account["reason"]
 
     pani = by_input["pani"]
-    assert pani["output"] == "pani"
-    assert pani["rule"] == "below_threshold"
-    assert pani["category"] == "unresolved"
-    assert pani["status"] == "Unresolved (below threshold)"
-    assert pani["chosen"] is None
-    assert pani["confidence"] == pytest.approx(0.55)
+    assert pani["output"] == "पानी"
+    assert pani["rule"] == "context"
+    assert pani["category"] == "context"
+    assert pani["status"] == "Context-disambiguated (water cue)"
+    assert pani["chosen"] == "पानी"
+    assert pani["confidence"] == pytest.approx(0.45)
     assert len(pani["candidates"]) >= 2
     assert {cand["word"] for cand in pani["candidates"]} >= {"पनि", "पानी"}
     assert pani["candidate_source"] == "surface_lexicon"
-    assert "below threshold 0.70" in pani["reason"]
+    assert "water-context cue" in pani["reason"]
+    assert "pani + ko + bottle container" in pani["reason"]
 
     question = by_input["?"]
     assert question["rule"] == "punct"
@@ -194,8 +199,13 @@ def test_resolve_engine_labels_and_errors(monkeypatch: pytest.MonkeyPatch) -> No
 
 def test_context_toggles_mark_context_resolved_tokens() -> None:
     default = inspect_text("pani ko bottle")
-    assert default["output"] == "pani को bottle"
-    assert default["counts"]["context"] == 0
+    assert default["output"] == "पानी को bottle"
+    assert default["counts"]["context"] == 1
+    default_pani = default["tokens"][0]
+    assert default_pani["rule"] == "context"
+    assert default_pani["status"] == "Context-disambiguated (water cue)"
+    assert default_pani["chosen"] == "पानी"
+    assert "water-context cue" in default_pani["reason"]
 
     corpus = inspect_text("pani ko bottle", corpus_context=True)
     assert corpus["output"] == "पानी को bottle"
@@ -219,17 +229,75 @@ def test_context_toggles_mark_context_resolved_tokens() -> None:
     assert both["tokens"][0]["rule"] == "corpus_context"
 
 
+def test_water_context_cues_resolve_pani_but_safe_default_stays_unresolved() -> None:
+    for text in (
+        "pani ko bottle",
+        "pani ko glass",
+        "pani khanu",
+        "pani paryo",
+        "tato pani",
+        "pani ko बोतल",
+    ):
+        result = inspect_text(text)
+        pani = next(token for token in result["tokens"] if token["input"].lower() == "pani")
+        assert pani["output"] == "पानी"
+        assert pani["chosen"] == "पानी"
+        assert pani["rule"] == "context"
+        assert pani["category"] == "context"
+        assert pani["status"] == "Context-disambiguated (water cue)"
+        assert "पानी" in result["output"]
+        assert result["counts"]["context"] == 1
+        assert "pani" not in result["unresolved"]
+
+    for text in ("pani", "pani cha", "ma pani"):
+        result = inspect_text(text)
+        pani = next(token for token in result["tokens"] if token["input"].lower() == "pani")
+        assert pani["output"] == "pani"
+        assert pani["chosen"] is None
+        assert pani["rule"] == "below_threshold"
+        assert pani["category"] == "unresolved"
+        assert pani["status"] == "Unresolved (below threshold)"
+        assert "pani" in result["unresolved"]
+        assert result["counts"]["context"] == 0
+
+
+def test_required_mixed_sentence_output1_water_and_output2_bottle_of_water() -> None:
+    text = "bhai k bhane chai? mero account ko balance kati cha. pani ko bottle"
+    result = inspect_text(text)
+    assert "पानी को bottle" in result["output"]
+    assert result["core_output"] == result["output"]
+    assert "pani को bottle" in normalize(text).text  # core API safe default unchanged
+    english_text = result["english_output"]["text"]
+    assert english_text == (
+        "what did brother say? how much is my account's balance. bottle of water"
+    )
+    assert "bottle of water" in english_text
+    assert "pani of bottle" not in english_text
+    assert "water of bottle" not in english_text
+    assert result["english_output"]["unmapped"] == []
+    assert result["english_output"]["unmapped_count"] == 0
+    assert result["unresolved"] == []
+    assert [r["output"] for r in result["tokens"] if r["input"].lower() == "pani"] == [
+        "पानी"
+    ]
+
+
 def test_threshold_controls_resolution_and_numeric_suffix() -> None:
-    low = inspect_text("pani ko bottle", confidence_threshold=0.5)
-    assert low["output"] == "पनि को bottle"
+    low = inspect_text("pani", confidence_threshold=0.5)
+    assert low["output"] == "पनि"
     pani = low["tokens"][0]
     assert pani["rule"] == "surface_lexicon"
     assert pani["confidence"] == pytest.approx(0.55)
     assert low["engine"]["confidence_threshold"] == 0.5
 
-    high = inspect_text("pani ko bottle", confidence_threshold=0.9)
-    assert high["output"] == "pani को bottle"
+    high = inspect_text("pani", confidence_threshold=0.9)
+    assert high["output"] == "pani"
     assert high["tokens"][0]["rule"] == "below_threshold"
+
+    water_low = inspect_text("pani ko bottle", confidence_threshold=0.5)
+    assert water_low["output"] == "पानी को bottle"
+    assert water_low["tokens"][0]["rule"] == "context"
+    assert water_low["tokens"][0]["chosen"] == "पानी"
 
     suffix = inspect_text("K 137K")
     assert suffix["output"] == "K 137K"
@@ -358,6 +426,21 @@ def test_speech_modes_match_speech_api_and_keep_core_output() -> None:
     assert normalize_for_speech(
         "thik thikai", mode="pre_tts", use_surface_lexicon=False
     ).text == "thik thikai"
+
+
+def test_speech_modes_keep_water_context_override_and_postprocessing_api() -> None:
+    from nepglish_norm.speech_norm import apply_speech_postprocessing
+
+    for mode in ("standard", "pre_tts", "post_asr"):
+        result = inspect_text("pani ko bottle", mode=mode)
+        assert result["output"] == "पानी को bottle"
+        assert result["core_output"] == "पानी को bottle"
+        assert result["english_output"]["text"] == "bottle of water"
+        assert result["speech_transformed"] is False
+        assert result["unresolved"] == []
+        assert result["tokens"][0]["rule"] == "context"
+    with pytest.raises(ValueError, match="unsupported speech mode"):
+        apply_speech_postprocessing("mero", mode="bogus")  # type: ignore[arg-type]
 
 
 def test_whitespace_empty_and_validation_errors() -> None:

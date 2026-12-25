@@ -913,7 +913,7 @@
     } else {
       toggle.checked = false;
       toggle.disabled = true;
-      statusEl.textContent = "unavailable — faster-whisper not installed";
+      statusEl.textContent = "unavailable — run: pip install faster-whisper";
       toggle.title = state.whisper.reason || "faster-whisper is not installed.";
       if (state.mic.mode === "whisper") setMicMode("browser");
     }
@@ -1050,7 +1050,7 @@
       } else if (errorCode === "audio-capture") {
         message = "No microphone found.";
       } else if (errorCode === "network") {
-        message = "Web Speech network error — use Local Whisper if installed or check connection.";
+        message = "Web Speech network error: Web Speech API requires Google cloud access (blocked in Brave/some VPNs/shields). Try Chrome/Edge with shields off, or use Local Whisper.";
       } else if (errorCode === "language-not-supported") {
         message = "Speech language not supported: " + $("#speechLang").value;
       }
@@ -1220,7 +1220,7 @@
         toggle.checked = false;
         toggle.disabled = true;
         toggle.title = state.whisper.reason;
-        $("#whisperStatus").textContent = "unavailable — faster-whisper not installed";
+        $("#whisperStatus").textContent = "unavailable — run: pip install faster-whisper";
         setMicMode("browser");
         mic.errorText = "Local Whisper is unavailable; stayed on Browser Web Speech.";
         toast(mic.errorText, "error");

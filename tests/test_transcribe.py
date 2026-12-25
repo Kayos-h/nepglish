@@ -56,6 +56,9 @@ def test_whisper_status_unavailable_payload(monkeypatch: pytest.MonkeyPatch) -> 
     assert status["model"] == "small"
     assert status["text"] is None
     assert "faster-whisper is not installed" in status["reason"]
+    assert "pip install faster-whisper" in status["reason"]
+    assert "CPU int8" in status["reason"]
+    assert "no CUDA required" in status["reason"]
     assert status["initial_prompt"] == WHISPER_INITIAL_PROMPT
 
 

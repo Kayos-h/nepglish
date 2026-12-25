@@ -31,7 +31,12 @@ def test_deterministic_same_input_same_output() -> None:
         ),
         ("Hello, मेरो नाम राम हो", "Hello, my name is Ram", (), 0, 4, 1),
         ("I don't know मेरो नाम", "I don't know my name", (), 0, 2, 3),
-        ("pani को bottle", "pani of bottle", ("pani",), 1, 1, 1),
+        ("pani को bottle", "bottle of water", (), 0, 2, 1),
+        ("पानी को bottle", "bottle of water", (), 0, 2, 1),
+        ("पानी", "water", (), 0, 1, 0),
+        ("दूध को गिलास", "glass of milk", (), 0, 3, 0),
+        ("चिया को कप", "cup of tea", (), 0, 3, 0),
+        ("पानी को बोतल", "bottle of water", (), 0, 3, 0),
         ("यो कस्तो छ?", "how is this?", (), 0, 3, 0),
         ("मेरो नाम के हो", "what is my name", (), 0, 4, 0),
         ("के हो?", "what is it?", (), 0, 2, 0),
@@ -60,6 +65,28 @@ def test_sentence_mappings(
     assert result.unmapped_count == unmapped_count
     assert result.translated_words == translated
     assert result.english_words == english
+
+
+def test_water_ko_container_reorder_and_possessive_rule() -> None:
+    assert to_english("पानी").text == "water"
+    assert to_english("पानी").unmapped == ()
+    assert to_english("पानी को bottle").text == "bottle of water"
+    assert to_english("pani को bottle").text == "bottle of water"
+    assert to_english("pani को bottle").unmapped == ()
+    assert to_english("दूध को गिलास").text == "glass of milk"
+    assert to_english("चिया को कप").text == "cup of tea"
+    assert to_english("तेल को बोतल").text == "bottle of oil"
+    assert to_english("account को balance").text == "account's balance"
+    assert to_english("मेरो account को balance").text == "my account's balance"
+    # Non-container target keeps possessive rather than flipping.
+    possessive = to_english("पानी को दाम")
+    assert possessive.text == "water's दाम"
+    assert possessive.unmapped == ("दाम",)
+    # Bare pani without water context stays safe/unmapped in the helper.
+    bare = to_english("pani")
+    assert bare.text == "pani"
+    assert bare.unmapped == ("pani",)
+    assert bare.unmapped_count == 1
 
 
 @pytest.mark.parametrize(

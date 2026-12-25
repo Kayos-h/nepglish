@@ -81,7 +81,8 @@ def whisper_status() -> dict[str, Any]:
         return _unavailable_payload(
             model,
             "faster-whisper is not installed; Local Whisper mode is disabled. "
-            "Install it with `pip install faster-whisper` and restart, or keep using "
+            "Install it with `pip install faster-whisper` and restart "
+            "(CPU int8 defaults on Windows; no CUDA required), or keep using "
             "the Browser Web Speech API.",
         )
     return {
