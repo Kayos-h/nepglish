@@ -1,0 +1,100 @@
+{
+  "fixture": "tests/fixtures/heldout_real_v3.jsonl",
+  "backup_of_unlabeled_original": "tests/fixtures/heldout_real_v3.unlabeled.bak",
+  "original_rows": 113,
+  "excluded_non_nepali_non_english_count": 9,
+  "excluded_non_nepali_non_english_rows": [
+    {
+      "original_zero_based_index": 79,
+      "original_one_based_line": 80,
+      "row_id": "00bcc77d1271442d",
+      "row_category": "real_latin",
+      "detected_language": "Hindi",
+      "reason": "Nepal me girls sab bahut sundar hai ... (Hindi sentence)",
+      "excluded_reason": "Non-Nepali/non-English language (excluded from Nepali normalization accuracy)"
+    },
+    {
+      "original_zero_based_index": 80,
+      "original_one_based_line": 81,
+      "row_id": "006c6ea686218c76",
+      "row_category": "real_latin",
+      "detected_language": "Urdu/Arabic",
+      "reason": "Subhan ALLAH Masha ALLAH ye mere Rab ka khubsurat takhliq hai ... (Urdu/Arabic)",
+      "excluded_reason": "Non-Nepali/non-English language (excluded from Nepali normalization accuracy)"
+    },
+    {
+      "original_zero_based_index": 82,
+      "original_one_based_line": 83,
+      "row_id": "00572c0a64df86be",
+      "row_category": "real_latin",
+      "detected_language": "Hindi",
+      "reason": "Ek top class ka ek dogla desh hai ... (Hindi sentence)",
+      "excluded_reason": "Non-Nepali/non-English language (excluded from Nepali normalization accuracy)"
+    },
+    {
+      "original_zero_based_index": 84,
+      "original_one_based_line": 85,
+      "row_id": "00850eb2b59f5d4b",
+      "row_category": "real_latin",
+      "detected_language": "Bengali",
+      "reason": "1st time kono napali song suntacibuji na kichui ... (Bengali)",
+      "excluded_reason": "Non-Nepali/non-English language (excluded from Nepali normalization accuracy)"
+    },
+    {
+      "original_zero_based_index": 87,
+      "original_one_based_line": 88,
+      "row_id": "00b09a15402653bc",
+      "row_category": "real_latin",
+      "detected_language": "Hindi",
+      "reason": "Japan mein Hindi ya english seekh lo ... (Hindi sentence)",
+      "excluded_reason": "Non-Nepali/non-English language (excluded from Nepali normalization accuracy)"
+    },
+    {
+      "original_zero_based_index": 93,
+      "original_one_based_line": 94,
+      "row_id": "004cc02791d3be08",
+      "row_category": "real_latin",
+      "detected_language": "Hindi",
+      "reason": "Aur Yeh SRK ka pose maarna bnd kro ... (Hindi sentence)",
+      "excluded_reason": "Non-Nepali/non-English language (excluded from Nepali normalization accuracy)"
+    },
+    {
+      "original_zero_based_index": 94,
+      "original_one_based_line": 95,
+      "row_id": "00385373b1ad2488",
+      "row_category": "real_latin",
+      "detected_language": "Hindi",
+      "reason": "Bhai snow mei shirt nikal ke video banae wali ... (Hindi sentence)",
+      "excluded_reason": "Non-Nepali/non-English language (excluded from Nepali normalization accuracy)"
+    },
+    {
+      "original_zero_based_index": 97,
+      "original_one_based_line": 98,
+      "row_id": "00d1c7e97857652f",
+      "row_category": "real_latin",
+      "detected_language": "Hindi",
+      "reason": "Nepali log ko Hindi bolte huye sunna ... (Hindi sentence)",
+      "excluded_reason": "Non-Nepali/non-English language (excluded from Nepali normalization accuracy)"
+    },
+    {
+      "original_zero_based_index": 109,
+      "original_one_based_line": 110,
+      "row_id": "005b806e7b597c08",
+      "row_category": "real_latin",
+      "detected_language": "Indonesian",
+      "reason": "Saya dari indonesia saya sangat menyukai ... (Indonesian)",
+      "excluded_reason": "Non-Nepali/non-English language (excluded from Nepali normalization accuracy)"
+    }
+  ],
+  "rows_after_exclusion": 104,
+  "clean_english_noop_rows": 51,
+  "labeled_real_latin_mixed_rows": 53,
+  "label_status": "assistant_drafted_pending_human_verification",
+  "label_provenance": "No human-verified draft file was present in the workspace, git history, or attachments at execution time. Expected labels for the 53 remaining Nepali/English Latin/mixed rows were drafted by the assistant from the visible source text to unblock the real-data benchmark; they must be human-reviewed before treating the metrics as human-verified. The 51 clean Devanagari/English no-op rows are untouched (expected == input).",
+  "bonus_rows_included": false,
+  "bonus_rows_note": "No separately verified 9-row bonus set was present; bonus rows were left out so the primary metric stays on true held-out rows only.",
+  "line_62_repair_note": "The row containing 'Jay nepal' (row_id 00ea7088769cc39f, original line 62) was already valid JSONL in the committed fixture; every kept row was re-parsed and validated with json.loads after editing.",
+  "row_62_checked_valid": true,
+  "fixture_sha256": "ee2161243404a1ed9f1f2f69e34efe6b26f8aed96c4c15c21b501872de5fa925",
+  "fixture_bytes": 69383
+}

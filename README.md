@@ -36,9 +36,10 @@ coverage / latency benchmark.
   `--speech-mode {pre_tts,post_asr}`. No ASR/TTS model is bundled or invoked at
   runtime; the bridge normalizes text before TTS or after ASR.
 - **Frozen held-out real fixture** `tests/fixtures/heldout_real_v3.jsonl`
-  (113 real sentences never used to build the PVD/context/wordlist assets),
-  a real-sentence **D20 collision audit** covering M, HN, GRN, GRKO, PNI, MLE,
-  and a `scripts/benchmark_v3.py` report alongside v1/v2
+  (104 rows: 51 clean/English no-op rows + 53 labeled real Latin/mixed rows
+  with assistant-drafted labels pending human verification; 9 non-Nepali rows
+  excluded), a real-sentence **D20 collision audit** covering M, HN, GRN, GRKO,
+  PNI, MLE, and a `scripts/benchmark_v3.py` report alongside v1/v2
   (`benchmarks/v3_report.json`).
 - **Speech evaluation** `scripts/eval_speech_v3.py` +
   `benchmarks/speech_v3.json` over OpenSLR SLR143 transcripts (675 rows,
@@ -297,32 +298,53 @@ the collection inherits CC-BY-SA-4.0 via the base. Possessive forms
 
 ## 6. Real-corpus evaluation and D20 audit (v3)
 
-The frozen held-out fixture `tests/fixtures/heldout_real_v3.jsonl` (113 rows:
-40 clean Devanagari MIT, 11 pure English-heavy CC BY 4.0, 42 Latin CC BY 4.0,
-20 mixed CC BY 4.0; SHA-256 `ff43b568...`) comes from the SHA-256 holdout pool
-and was never used for PVD/context/wordlist training. The two extra Latin rows
-deterministically gap-fill GRN (`garana`) and MLE (`maile`) so all six D20
-codes have real-sentence audit evidence.
+The frozen held-out fixture `tests/fixtures/heldout_real_v3.jsonl` (v3.1: 104
+rows: 40 clean Devanagari MIT, 11 pure English-heavy CC BY 4.0, 33 Latin CC BY
+4.0, 20 mixed CC BY 4.0; SHA-256 `ee216124...`) comes from the SHA-256 holdout
+pool and was never used for PVD/context/wordlist training. Nine non-Nepali /
+non-English rows (Hindi, Urdu/Arabic, Bengali, Indonesian) were excluded from
+the original 113-row sample; the unmodified original is kept at
+`tests/fixtures/heldout_real_v3.unlabeled.bak`, with full exclusion IDs/reasons
+in `tests/fixtures/heldout_real_v3.metadata.json`. The two extra Latin rows
+deterministically gap-fill GRN (`garana`) and MLE (`maile`) so all six D20 codes
+have real-sentence audit evidence.
 
-**Important honesty boundary:** for the 51 clean Devanagari/English rows the
-frozen `expected` text equals the input, so `expected_subset` accuracy 1.0 is a
-**no-op preservation / English-protection check, not Romanized disambiguation
-accuracy** (`expected_subset_is_noop: true` in the report). The 62
-Latin/mixed rows have `expected: null` and are scored only for coverage,
-English FNR and idempotence.
+**Label status and honesty boundary:** the 51 clean Devanagari/English rows
+have `expected == input`; they are a **no-op preservation / English-protection
+check, not Romanized disambiguation accuracy**, reported separately as
+`noop_subset` and excluded from the headline. The 53 remaining Nepali/English
+Latin/mixed rows have `expected` populated. No human-verified draft file was
+present in the workspace, git history or attachments at execution time, so
+those 53 labels are **assistant-drafted pending human verification**
+(`label_status: assistant_drafted_pending_human_verification`); metrics below
+are therefore draft-reference metrics until the labels are human-reviewed. No
+bonus rows were added.
 
-| Variant (threshold 0.70) | Gold Token Acc | Gold EM | Gold CER | Gold FNR | Real readiness honest cov | Real readiness FNR | Gold context-resolved |
-|---|---|---|---|---|---|---|---|
-| seed default (shipped) | **0.970414** | **0.871429** | **0.024714** | 0.0 | 0.352632 | 0.0 | 0 |
-| seed + curated context | 1.000000 | 1.000000 | 0.0 | 0.0 | 0.352632 | 0.0 | 10 |
-| seed + corpus context | 0.994083 | 0.971429 | 0.004219 | 0.0 | 0.352632 | 0.0 | 8 |
-| corpus PVD default | 0.928994 | 0.800000 | 0.069319 | 0.0 | 0.478947 | 0.0 | 0 |
-| corpus PVD + corpus context | 0.949704 | 0.842857 | 0.053044 | 0.0 | 0.475439 | 0.0 | 8 |
+**Real labeled-subset comparison (53 rows, threshold 0.70; headline excludes
+the 51 no-op rows):**
 
-Corpus PVD raises real-text token coverage (seed 201/715 resolved vs corpus 273,
-honest 0.352632 -> 0.478947) while remaining below seed accuracy on the
-synthetic gold fixture; seed remains the default. All variants keep English
-FNR at 0.0.
+| Variant | Token Acc | Sentence EM | CER | WER | FNR | Honest cov | Unresolved (below / miss) | Context-resolved |
+|---|---|---|---|---|---|---|---|---|
+| seed default (shipped) | 0.779575 | 0.301887 | 0.193011 | 0.225480 | 0.0 | 0.350679 | 287 (55 / 232) | 0 |
+| seed + curated context | 0.783620 | 0.301887 | 0.188489 | 0.221436 | 0.0 | 0.350679 | 283 (51 / 232) | 4 |
+| seed + corpus context | 0.791709 | 0.301887 | 0.185200 | 0.213347 | 0.0 | 0.350679 | 275 (43 / 232) | 12 |
+| corpus PVD default | 0.804853 | 0.207547 | 0.169990 | 0.200202 | 0.0 | 0.477376 | 231 (184 / 47) | 0 |
+| corpus PVD + corpus context | **0.812942** | 0.207547 | **0.166084** | **0.192113** | 0.0 | 0.472851 | **223 (176 / 47)** | 10 |
+
+The same variants on the 70-row synthetic gold fixture remain: seed default
+Token Acc 0.970414 / EM 0.871429; seed + curated 1.000000 / 1.000000; seed +
+corpus context 0.994083 / 0.971429; corpus PVD default 0.928994 / 0.800000;
+corpus PVD + corpus context 0.949704 / 0.842857. Real-subset token coverage is
+575 Latin tokens, 133 English-guarded (`total_latin=575, english_guarded=133`);
+corpus PVD raises honest coverage from 0.350679 (seed) to 0.477376 but lowers
+Sentence EM (0.207547 vs 0.301887), and all variants keep English FNR at 0.0.
+Top concrete error tokens on the labeled real subset are led by unresolved
+common Nepali words (`त -> ta`, `गीत -> geet`, `मा -> ma`, `पनि -> pani`,
+`लाई -> lai`, `ले -> le`, `ठीक -> thik`, `ठीकै -> thikai`, `जय -> Jay`,
+`Nepal -> नेपाल`), plus corpus-specific wrong mappings (`चाहिँ -> छै`,
+`केपी -> कप`, `BiBek -> भएका`, `Radhe -> राधे`, `alish -> अलिश`). Full pair
+counts are in `benchmarks/v3_report.json` under
+`real_corpus_evaluation.heldout_real.variants.*.labeled_real_subset.top_error_tokens`.
 
 **D20 collision audit on real held-out sentences** (report section
 `d20_collision_audit`, `heldout_coverage_complete: true`): M (7 rows/8
@@ -447,10 +469,10 @@ tokens; Coverage T/E/R/U is counted from `NormalizationResult.replacements`
 | Wordlist tokens | 1009 | 1265 | **1313** | +48 |
 | Seed PVD entries / codes | 866 / 763 (v1 codec) | 866 / 735 | **866 / 735** | 0 |
 | Corpus PVD entries / codes | n/a | n/a | **32,212 / 9,685** (additive, not default) | new |
-| Latency ms/100 chars mean | 0.287861 | 0.248657 | **0.175035** | −0.073622 |
-| Latency ms/100 chars p50 | 0.266848 | 0.233694 | **0.170000** | −0.063694 |
-| Latency ms/100 chars p95 | 0.400700 | 0.360708 | **0.216770** | −0.143938 |
-| Latency ms/100 chars p99 | 0.491893 | 0.467491 | **0.253537** | −0.213954 |
+| Latency ms/100 chars mean | 0.287861 | 0.248657 | **0.235451** | −0.013206 |
+| Latency ms/100 chars p50 | 0.266848 | 0.233694 | **0.217777** | −0.015917 |
+| Latency ms/100 chars p95 | 0.400700 | 0.360708 | **0.328748** | −0.031960 |
+| Latency ms/100 chars p99 | 0.491893 | 0.467491 | **0.379746** | −0.087745 |
 
 The v3 default accuracy/coverage is intentionally unchanged from v2 (the seed
 PVD and threshold are frozen); v3 improvements are in Unicode repair
@@ -459,10 +481,10 @@ held-out real evaluation, and English-guard coverage. Latency is
 machine-dependent and measured fresh in each run (same method as v2:
 `benchmark_1000.txt`, 100 warm-up sentences, 5 runs, pooled per-sentence
 `perf_counter`, linear percentiles; CPython 3.14.0, Windows 11, AMD64, 16
-logical CPUs). v3 opt-in latency (mean ms/100 chars): seed default 0.174525;
-seed + curated context 0.178565; seed + corpus context 0.513075 (model cached
-after first load); corpus PVD default 0.190389. v3 ms/sentence mean 0.200471,
-p50 0.194500, p95 0.250705, p99 0.290509.
+logical CPUs). v3 opt-in latency (mean ms/100 chars): seed default 0.231152;
+seed + curated context 0.224428; seed + corpus context 0.692635 (model cached
+after first load); corpus PVD default 0.261471. v3 ms/sentence mean 0.269652,
+p50 0.250800, p95 0.377605, p99 0.438701.
 
 **Accuracy by category, v3 default (70 gold rows, never used to build the
 PVD):** mixed chat Token Acc 0.873418 / EM 0.55 / CER 0.114206 (20 rows;
@@ -493,7 +515,7 @@ text-side, with the synthetic noise section clearly labeled.
 | Synthetic ASR-style noise (clearly synthetic, not real ASR) | 100 clean SLR143 rows | raw noise CER 0.111776 / WER 0.330692 -> normalized CER 0.0 / WER 0.0, exact recovery 100% |
 | `pre_tts_normalize` gold mixed+English FNR | 35 | FNR 0.0 (123 English tokens), base-normalize Token Acc 0.953271 (speech-specific digit/time rewrites scored separately) |
 | `pre_tts_normalize` 50-sentence mixed fixture | 50 | honest coverage 0.905028, FNR 0.0, idempotence 100% |
-| `pre_tts_normalize` held-out real Latin/mixed | 62 | honest coverage 0.352632 (201/715 resolved), unresolved 369, FNR 0.0, idempotence 100% |
+| `pre_tts_normalize` held-out real Latin/mixed | 53 | honest coverage 0.350679 (155/575 resolved), unresolved 287, FNR 0.0, idempotence 100% |
 | Labeled feature probes | 8 | 8/8 pass (times, ₹, digits, emoji/symbols, Preeti, ZWJ, contractions, newlines) |
 | Readiness before/after pairs | 40 post-ASR + 44 pre-TTS | included in `benchmarks/speech_v3.json` |
 
@@ -535,11 +557,17 @@ text-side, with the synthetic noise section clearly labeled.
   OpenSLR SLR54 CC BY-SA 4.0, Brihat Sabdakosh MIT); additive, not default.
 - **`nepglish_norm/data/context_bigrams_v3.json`:** real-corpus bigram/surface
   statistics (CC BY-SA 4.0 derived; trained on non-holdout rows only).
-- **`tests/fixtures/heldout_real_v3.jsonl`:** frozen held-out real sample
-  (113 rows; SHA-256 `ff43b568afea07edc162bc48b56a250f8d672f7db67b8029c4777dc1117e2970`;
-  40 Devanagari rows MIT/IRIISNEPAL via Boredoom17, 73 Latin/mixed/English rows
-  CC BY 4.0/YouTube via Boredoom17; attribution in PROVENANCE). `expected` is
-  null for Latin/mixed rows.
+- **`tests/fixtures/heldout_real_v3.jsonl`:** cleaned/labeled held-out real
+  fixture (v3.1: 104 rows; SHA-256
+  `ee2161243404a1ed9f1f2f69e34efe6b26f8aed96c4c15c21b501872de5fa925`;
+  40 Devanagari rows MIT/IRIISNEPAL via Boredoom17, 64 Latin/mixed/English rows
+  CC BY 4.0/YouTube via Boredoom17; attribution in PROVENANCE). 9
+  non-Nepali/non-English rows excluded from the original 113-row sample
+  (`tests/fixtures/heldout_real_v3.unlabeled.bak`, SHA-256 `ff43b568...`);
+  exclusion IDs/languages/reasons and label status in
+  `tests/fixtures/heldout_real_v3.metadata.json`. The 53 Latin/mixed rows have
+  **assistant-drafted expected labels pending human verification**; the 51
+  clean/English rows are no-op expected==input.
 - **`tests/fixtures/gold_eval_v2.jsonl`:** 70 authored held-out rows for v2/v3
   evaluation; never used to build the PVD. `tests/fixtures/sample_corpus.jsonl`
   is a clearly labeled **TEST FIXTURE (SYNTHETIC — NOT A REAL CORPUS)**, CC0-1.0.

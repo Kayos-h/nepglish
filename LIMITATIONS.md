@@ -29,9 +29,11 @@ intake + pair + PVD pipeline from bounded real corpora (see
   `पनि को bottle` unless the opt-in context scorer corrects it.
 - On the 70-row gold fixture the corpus PVD scores lower than the seed
   (Token Acc 0.928994 / EM 0.80 vs 0.970414 / 0.871429).
-- It improves real-text coverage on held-out Latin/mixed rows (honest coverage
-  0.352632 seed -> 0.478947 corpus PVD, FNR 0.0 both), which is why it is
-  shipped as an evaluated additive asset rather than discarded.
+- It improves real-text coverage on the 53-row labeled held-out Latin/mixed
+  subset (draft-reference labels; see below): honest coverage 0.350679 seed ->
+  0.477376 corpus PVD, FNR 0.0 both, while Sentence EM is lower (0.301887 seed
+  vs 0.207547 corpus PVD); it is shipped as an evaluated additive asset rather
+  than default or discarded.
 
 Coverage numbers are separated and reproduced by `scripts/benchmark_v2.py` /
 `scripts/benchmark_v3.py`:
@@ -41,7 +43,7 @@ Coverage numbers are separated and reproduced by `scripts/benchmark_v2.py` /
 | v2 50-sentence mixed fixture (1265 wordlist) | 226 | 53 | 157 | 16 (12 / 4) | 69.47% | 90.75% |
 | v3 50-sentence mixed fixture (1313 wordlist) | 235 | 56 | 162 | 17 (13 / 4) | 68.94% | 90.50% |
 | v2/v3 held-out gold fixture (70 rows) | 195 | 125 | 60 | 10 (10 / 0) | 30.77% | 85.71% |
-| v3 held-out real Latin/mixed rows (62 rows, no expected labels) | 715 | 145 | 201 | 369 (63 / 306) | 28.11% | 35.26% |
+| v3.1 labeled real Latin/mixed subset (53 rows, draft-reference labels) | 575 | 133 | 155 | 287 (55 / 232) | 26.96% | 35.07% |
 
 Gold raw coverage is low because English-heavy rows intentionally contribute
 many English-guarded tokens; read raw and honest together. These are
@@ -49,12 +51,21 @@ many English-guarded tokens; read raw and honest together. These are
 `tests/fixtures/sample_corpus.jsonl` remains a clearly labeled `TEST FIXTURE
 (SYNTHETIC — NOT A REAL CORPUS)`, never shipped as a PVD.
 
-The frozen real held-out fixture (`tests/fixtures/heldout_real_v3.jsonl`, 113
-rows) has **no gold canonical labels for its 62 Latin/mixed rows**
-(`expected: null`). For its 51 clean Devanagari/English rows `expected ==
-input`, so accuracy 1.0 there is a no-op/English-preservation check, not
-Romanized disambiguation accuracy. Report field `expected_subset_is_noop:
-true` states this.
+The cleaned real held-out fixture (`tests/fixtures/heldout_real_v3.jsonl`, v3.1:
+104 rows) removed 9 non-Nepali/non-English rows (Hindi, Urdu/Arabic, Bengali,
+Indonesian) from the original 113-row sample (`heldout_real_v3.unlabeled.bak`);
+exclusion IDs/reasons are in `heldout_real_v3.metadata.json`. **No
+human-verified draft labels were present at execution time**, so the 53
+Nepali/English Latin/mixed rows carry **assistant-drafted `expected` labels
+pending human verification** (`label_status:
+assistant_drafted_pending_human_verification`). Their metrics (seed default
+Token Acc 0.779575 / EM 0.301887 / CER 0.193011; best variant corpus PVD +
+corpus_context 0.812942 / 0.207547 / 0.166084; FNR 0.0) are **draft-reference
+measurements**, not a human-verified production accuracy claim, and should be
+re-run after human review. The 51 clean Devanagari/English rows keep
+`expected == input`, so accuracy 1.0 there is a no-op/English-preservation
+check, reported separately as `noop_subset` and excluded from headline accuracy.
+No bonus rows were added.
 
 ## 2. Homophonic ambiguity, code collisions, and D20 effects
 
@@ -222,15 +233,15 @@ observed real-corpus false positives). Consequences:
 ## 9. Performance and environment
 
 - v3 default latency on this repository's machine (CPython 3.14.0, Windows 11,
-  AMD64 16 CPUs): mean 0.175035 ms/100 chars, p50 0.170000, p95 0.216770, p99
-  0.253537; ms/sentence mean 0.200471 / p50 0.194500 / p95 0.250705 / p99
-  0.290509 (5 runs, 1000-sentence fixture, 100 warm-up sentences, pooled
+  AMD64 16 CPUs): mean 0.235451 ms/100 chars, p50 0.217777, p95 0.328748, p99
+  0.379746; ms/sentence mean 0.269652 / p50 0.250800 / p95 0.377605 / p99
+  0.438701 (5 runs, 1000-sentence fixture, 100 warm-up sentences, pooled
   `perf_counter` samples; v2 was 0.248657 mean on the same machine earlier).
-  Hardware and run-to-run load change these numbers; the test assertion remains
-  < 2 ms/100 chars. Opt-in `corpus_context=True` measured mean 0.513075
-  ms/100 chars (cached model); curated context 0.178565; corpus PVD default
-  0.190389. Full numbers are in `benchmarks/v3_report.json`; v1/v2 baselines
-  are untouched.
+  Hardware and run-to-run load change these numbers noticeably (~0.17-0.24
+  mean across runs); the test assertion remains < 2 ms/100 chars. Opt-in
+  `corpus_context=True` measured mean 0.692635 ms/100 chars (cached model);
+  curated context 0.224428; corpus PVD default 0.261471. Full numbers are in
+  `benchmarks/v3_report.json`; v1/v2 baselines are untouched.
 - Long-input chunking activates above 50,000 characters (10,000-char chunks at
   whitespace); a >100k-character input with no whitespace is hard-cut and could
   split a token.
@@ -242,10 +253,13 @@ observed real-corpus false positives). Consequences:
   gitignored; reproducing them requires network access and
   `scripts/intake_real_corpus_v3.py`. Derived PVD/model/fixture artifacts are
   committed with hashes.
-- The held-out real fixture's Romanized/mixed rows lack gold canonical labels,
-  so real-text accuracy is unmeasured; only coverage, English FNR and
-  idempotence are reported. Do not quote the clean/English no-op subset's 1.0
-  as disambiguation accuracy.
+- The 53 labeled real Latin/mixed rows carry **assistant-drafted expected labels
+  pending human verification** (no human-verified draft file was found at
+  execution time), so real-text accuracy figures are draft-reference metrics;
+  human review should precede tuning decisions. The 51 clean/English no-op rows
+  remain excluded from headline accuracy; do not quote their 1.0 as
+  disambiguation accuracy. Nine non-Nepali/non-English rows were removed from
+  the original fixture (metadata/PROVENANCE document the exclusions).
 - Speech evaluation is text-side only: no local ASR/TTS runtime was installed,
   so `audio_checks.performed=false`, `metrics_claimed=null`, and no audio CER/
   WER is claimed. SLR143 raw audio/transcripts are CC BY-NC-SA 4.0

@@ -778,21 +778,31 @@ are referenced from code comments and docstrings.
   scores Token Acc 0.928994 / EM 0.80 vs seed 0.970414 / 0.871429, and its
   majority-frequency `pani -> पनि` (0.956) can be confidently wrong in a water
   context. v3 therefore keeps `seed_pvd.json` SYNTHETIC as default and treats
-  the corpus PVD/context scorer as additive, opt-in artifacts. On the real
-  held-out Latin/mixed rows corpus PVD raises honest coverage from 0.352632 to
-  0.478947 (English FNR 0.0 for all variants).
-- **Frozen held-out fixture:** `tests/fixtures/heldout_real_v3.jsonl` (113
-  rows, SHA-256 `ff43b568...`) is a committed frozen copy of
-  `data/derived/heldout_real_v3.jsonl` so evaluation is reproducible without raw
-  downloads: 40 clean Devanagari (MIT/IRIISNEPAL via Boredoom17; expected ==
-  input), 11 pure English-heavy (CC BY 4.0/YouTube; expected == input), 42 Latin
-  and 20 mixed (CC BY 4.0/YouTube; expected = null). Base selection is
-  40/11/20/40; two extra Latin rows are deterministically gap-filled from the
-  same holdout pool for GRN (`garana`) and MLE (`maile`) so all six D20 codes
-  are covered (gap tokens must not be in the English guard or en_50k). The
-  51 expected rows are a **no-op preservation check**, not disambiguation
-  accuracy; the report marks `expected_subset_is_noop: true` and leads with
-  readiness coverage/FNR on the 62 `expected=null` rows.
+  the corpus PVD/context scorer as additive, opt-in artifacts. On the 53-row
+  labeled real Latin/mixed subset (v3.1 draft-reference labels) corpus PVD
+  raises honest coverage from 0.350679 to 0.477376 (English FNR 0.0 for all
+  variants) while Sentence EM drops from 0.301887 to 0.207547.
+- **Held-out fixture (v3.1 cleanup/labels):** the committed
+  `tests/fixtures/heldout_real_v3.jsonl` is 104 rows (SHA-256 `ee216124...`),
+  derived from the raw 113-row sample in `data/derived/heldout_real_v3.jsonl`
+  and backed up unchanged at `tests/fixtures/heldout_real_v3.unlabeled.bak`
+  (SHA-256 `ff43b568...`). Nine non-Nepali/non-English rows (Hindi, Urdu/Arabic,
+  Bengali, Indonesian; original zero-based indices 79, 80, 82, 84, 87, 93, 94,
+  97, 109) were excluded because they are not Nepali normalization targets;
+  full row IDs/languages/reasons live in
+  `tests/fixtures/heldout_real_v3.metadata.json` and PROVENANCE. Remaining:
+  40 clean Devanagari (MIT; expected==input), 11 pure English-heavy (CC BY 4.0;
+  expected==input), 33 Latin + 20 mixed = 53 real rows (CC BY 4.0) with
+  populated `expected`. No human-verified draft file existed in the workspace
+  at execution time, so the 53 labels are **assistant-drafted pending human
+  verification** (`label_status:
+  assistant_drafted_pending_human_verification`); no bonus rows were added.
+  Base selection 40/11/20/40 plus 2 deterministic D20 gap rows (GRN `garana`,
+  MLE `maile`); row 62 (`Jay nepal`, row_id `00ea7088769cc39f`) was verified as
+  valid JSONL in the original.
+- **Headline boundary:** the 51 clean/English rows are a **no-op preservation
+  check**, not disambiguation accuracy; report marks `noop_subset_is_noop: true`
+  and computes headline real accuracy only on `labeled_real_subset` (53 rows).
 - **Licenses:** derived PVD/context assets are CC BY-SA 4.0; held-out fixture
   contains only MIT and CC BY 4.0 rows (attribution in PROVENANCE). Raw
   Boredoom/SLR54/Brihat/en_50k files and derived intermediates stay gitignored.
@@ -876,9 +886,9 @@ are referenced from code comments and docstrings.
   FNR 0.0. Regression tests explicitly cover `HK ma chu -> HK मा छु`,
   `playlist ma save` unresolved, `ma` alone unresolved, `Hoina sabai thikai cha
   -> होइन सबै thikai छ`, and `pani ko bottle -> पानी को bottle`.
-- **Cost:** cached model load adds about 0.34 ms per 100 chars when enabled
-  (measured mean 0.513075 vs 0.174525 ms/100 chars in the final run; earlier
-  runs ~0.44-0.53 vs ~0.17-0.26 depending on host load); default path unchanged.
+- **Cost:** cached model load adds about 0.46 ms per 100 chars when enabled
+  (latest measured mean 0.692635 vs 0.231152 ms/100 chars; earlier runs
+  ~0.44-0.69 vs ~0.17-0.26 depending on host load); default path unchanged.
 - **Stale/cache safety:** `_load_bigram_model_cached(path, mtime_ns, size)` with
   maxsize 8; tests cover immutability (`TypeError` on mutation) and cache
   invalidation on replaced file content. Fingerprint limitation (documented in
@@ -983,3 +993,61 @@ are referenced from code comments and docstrings.
   harness, `python scripts/benchmark_v3.py` for v3, and
   `python scripts/eval_speech_v3.py` for speech; re-run Judge after any rule or
   data change.
+
+## D31. Real-data labeled benchmark (v3.1, draft-reference labels; no normalizer changes)
+
+- **Request:** measure first on real labeled data without changing the
+  normalizer: back up the fixture, fix the row-62 JSONL concern, remove 9
+  non-Nepali/non-English rows, populate `expected` for the remaining 53
+  Latin/mixed rows, run all 5 variants at threshold 0.70, report labeled-real
+  metrics only (excluding the 51 no-op rows), and list top error tokens.
+- **Fixture changes:** backup at `tests/fixtures/heldout_real_v3.unlabeled.bak`
+  (113 rows, SHA `ff43b568...`); row 62 (`Jay nepal`, `00ea7088769cc39f`) was
+  already valid JSONL and remains intact. Excluded 9 non-Nepali/non-English rows
+  (original zero-based indices 79, 80, 82, 84, 87, 93, 94, 97, 109 = one-based
+  80, 81, 83, 85, 88, 94, 95, 98, 110): Hindi, Urdu/Arabic, Bengali, Indonesian.
+  Resulting fixture: 104 rows = 40 clean Devanagari + 11 English-heavy no-op +
+  33 Latin + 20 mixed; 69,383 bytes; SHA `ee216124...`; metadata
+  `tests/fixtures/heldout_real_v3.metadata.json` documents exclusions, label
+  status and backup. Bonus rows: none added (held-out purity preserved).
+- **Label provenance (critical):** no human-verified draft file was present in
+  the repo, git history, Desktop/Documents/Downloads, or `.zcode` artifacts/DB
+  at execution time. The 53 `expected` labels were drafted by the assistant
+  from the visible source text and are marked
+  `label_status: assistant_drafted_pending_human_verification`. Metrics below
+  are draft-reference measurements; swapping in human-verified labels and
+  re-running `python scripts/benchmark_v3.py` is the next validation step.
+- **Benchmark harness update (non-normalizer):** `scripts/benchmark_v3.py` now
+  reports `real_corpus_evaluation.heldout_real.variants.<name>.labeled_real_subset`
+  (53 rows: Token Acc, EM, CER, WER, FNR, coverage, unresolved, top error-token
+  pairs), keeps the 51-row `noop_subset` separate (excluded from headline),
+  reads label status from metadata, and records token-alignment error pairs.
+- **Measured on 53 labeled real rows (threshold 0.70; T=575, E=133):**
+
+  | Variant | Token Acc | EM | CER | WER | FNR | Honest cov | U (below/miss) | ctx |
+  |---|---|---|---|---|---|---|---|---|
+  | seed default | 0.779575 | 0.301887 | 0.193011 | 0.225480 | 0.0 | 0.350679 | 287 (55/232) | 0 |
+  | seed + curated context | 0.783620 | 0.301887 | 0.188489 | 0.221436 | 0.0 | 0.350679 | 283 (51/232) | 4 |
+  | seed + corpus context | 0.791709 | 0.301887 | 0.185200 | 0.213347 | 0.0 | 0.350679 | 275 (43/232) | 12 |
+  | corpus PVD default | 0.804853 | 0.207547 | 0.169990 | 0.200202 | 0.0 | 0.477376 | 231 (184/47) | 0 |
+  | corpus PVD + corpus context | 0.812942 | 0.207547 | 0.166084 | 0.192113 | 0.0 | 0.472851 | 223 (176/47) | 10 |
+
+  Gold default metrics unchanged (0.970414 / 0.871429 / 0.024714 / 0.029586 /
+  FNR 0 / coverage 195/125/60/10). No-op subset stays 51/51 exact (separate).
+- **Top error token pairs (aggregated across 5 variants; counts):**
+  `त -> ta` 30, `गीत -> geet` 25, `मा -> ma` 20, `लाई -> lai` 20,
+  `ठीक -> thik` 20, `ले -> le` 18, `पनि -> pani` 16, `ठीकै -> thikai` 15,
+  `Nepal -> नेपाल` 15, `जय -> Jay` 12; corpus-PVD-specific wrong mappings:
+  `चाहिँ -> छै` 8, `केपी -> कप` 6, `Radhe -> राधे` 2, `alish -> अलिश` 2,
+  `BiBek -> भएका` 2. Seed lexical edges `bhai -> भइ` and `k -> का` also occur
+  in this set; `bhane -> भन्ने` was not present in the 53 rows.
+- **Implication for next step:** unresolved seed vocabulary/PVD misses dominate
+  (232 PVD-miss tokens); corpus PVD improves Token Acc/CER/WER/honest coverage
+  but lowers Sentence EM because confident corpus mappings (`चाहिँ -> छै`,
+  `केपी -> कप`, etc.) create whole-sentence mismatches and corpus PVD resolves
+  more tokens (R 211 vs 155). `corpus_context` gives small consistent token/CER
+  gains within each PVD family, and seed+corpus_context reaches 0.791709 versus
+  corpus PVD+context 0.812942. Calibrating corpus PVD singletons and adding
+  seed lexical entries should be evaluated against human-verified labels first.
+- **Hygiene:** `eval_speech_v3.py` regenerated on the 104-row fixture (pre-TTS
+  real rows 53, honest coverage 0.350679); tests updated for v3.1 schema.

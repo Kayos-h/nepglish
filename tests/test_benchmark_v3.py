@@ -52,7 +52,7 @@ def test_heldout_real_fixture_structure_and_licenses() -> None:
         for line in HELDOUT.read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
-    assert len(rows) == 113
+    assert len(rows) == 104
     counts: dict[str, int] = {}
     for row in rows:
         counts[row["category"]] = counts.get(row["category"], 0) + 1
@@ -62,13 +62,28 @@ def test_heldout_real_fixture_structure_and_licenses() -> None:
         if row["category"] in {"real_devanagari", "real_english_heavy"}:
             assert row["expected"] == row["input"]
         else:
-            assert row["expected"] is None
+            assert isinstance(row["expected"], str) and row["expected"]
     assert counts == {
         "real_devanagari": 40,
         "real_english_heavy": 11,
-        "real_latin": 42,
+        "real_latin": 33,
         "real_mixed": 20,
     }
+    metadata = json.loads(
+        (ROOT / "tests" / "fixtures" / "heldout_real_v3.metadata.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert metadata["original_rows"] == 113
+    assert metadata["excluded_non_nepali_non_english_count"] == 9
+    assert len(metadata["excluded_non_nepali_non_english_rows"]) == 9
+    assert metadata["rows_after_exclusion"] == 104
+    assert metadata["labeled_real_latin_mixed_rows"] == 53
+    assert metadata["clean_english_noop_rows"] == 51
+    assert metadata["label_status"] == "assistant_drafted_pending_human_verification"
+    assert metadata["bonus_rows_included"] is False
+    assert metadata["fixture_sha256"] == hashlib.sha256(HELDOUT.read_bytes()).hexdigest()
+    assert (ROOT / "tests" / "fixtures" / "heldout_real_v3.unlabeled.bak").exists()
 
 
 def test_v3_report_compatibility_with_v2_default(v3_report: dict[str, object]) -> None:
@@ -123,27 +138,45 @@ def test_v3_report_variants_and_real_corpus_sections(v3_report: dict[str, object
     assert mixed_variants["seed_default"]["false_normalization_rate"] == 0.0
 
     real = v3_report["real_corpus_evaluation"]["heldout_real"]  # type: ignore[index]
-    assert real["rows"] == 113
-    assert real["expected_subset_rows"] == 51
-    assert real["readiness_subset_rows"] == 62
-    assert real["expected_subset_is_noop"] is True
-    assert "no-op preservation only" in real["expected_subset_role"]
-    assert "expected=null" in real["headline_metric"]
-    assert "NOT Romanized disambiguation accuracy" in real["expected_subset_note"]
+    assert real["rows"] == 104
+    assert real["labeled_real_subset_rows"] == 53
+    assert real["noop_subset_rows"] == 51
+    assert real["headline_subset"] == "labeled_real_subset"
+    assert real["label_status"] == "assistant_drafted_pending_human_verification"
+    assert "drafted by the assistant" in real["label_provenance"]
+    assert real["noop_subset_is_noop"] is True
+    assert "excluded from headline accuracy" in real["noop_subset_role"]
+    assert "NOT Romanized disambiguation accuracy" in real["noop_subset_note"]
     real_variants = real["variants"]
     for payload in real_variants.values():
-        expected_eval = payload["expected_subset"]
-        assert expected_eval["token_accuracy"] == 1.0
-        assert expected_eval["false_normalization_rate"] == 0.0
-        readiness = payload["readiness_subset"]
-        assert readiness["expected_available"] is False
-        assert readiness["false_normalization_rate"] == 0.0
-        assert "token_accuracy" not in readiness
-    seed_cov = real_variants["seed_default"]["readiness_subset"]["coverage"]
-    corpus_cov = real_variants["corpus_pvd_default"]["readiness_subset"]["coverage"]
-    assert seed_cov["honest_coverage"] == 0.352632
-    assert corpus_cov["honest_coverage"] == 0.478947
-    assert corpus_cov["honest_coverage"] > seed_cov["honest_coverage"]
+        labeled_eval = payload["labeled_real_subset"]
+        assert labeled_eval["expected_available"] is True
+        assert labeled_eval["false_normalization_rate"] == 0.0
+        assert labeled_eval["top_error_tokens"]
+        assert labeled_eval["top_error_tokens"][0]["count"] >= 1
+        noop_eval = payload["noop_subset"]
+        assert noop_eval["token_accuracy"] == 1.0
+        assert noop_eval["sentence_exact_match_rate"] == 1.0
+        assert noop_eval["false_normalization_rate"] == 0.0
+    seed_labeled = real_variants["seed_default"]["labeled_real_subset"]
+    assert seed_labeled["token_accuracy"] == 0.779575
+    assert seed_labeled["sentence_exact_match_rate"] == 0.301887
+    assert seed_labeled["cer"] == 0.193011
+    assert seed_labeled["wer"] == 0.22548
+    assert seed_labeled["coverage"]["total_latin"] == 575
+    assert seed_labeled["coverage"]["english_guarded"] == 133
+    assert seed_labeled["coverage"]["pvd_resolved"] == 155
+    assert seed_labeled["coverage"]["unresolved_total"] == 287
+    assert seed_labeled["coverage"]["unresolved_below_threshold"] == 55
+    assert seed_labeled["coverage"]["unresolved_pvd_miss"] == 232
+    assert seed_labeled["coverage"]["raw_coverage"] == 0.269565
+    assert seed_labeled["coverage"]["honest_coverage"] == 0.350679
+    corpus_labeled = real_variants["corpus_pvd_default"]["labeled_real_subset"]
+    assert corpus_labeled["token_accuracy"] == 0.804853
+    assert corpus_labeled["coverage"]["honest_coverage"] == 0.477376
+    best_labeled = real_variants["corpus_pvd_corpus_context"]["labeled_real_subset"]
+    assert best_labeled["token_accuracy"] == 0.812942
+    assert best_labeled["token_accuracy"] > seed_labeled["token_accuracy"]
 
 
 def test_v3_report_pvd_wordlist_and_assets(v3_report: dict[str, object]) -> None:

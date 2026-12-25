@@ -61,6 +61,7 @@ DEFAULT_GOLD = ROOT / "tests" / "fixtures" / "gold_eval_v2.jsonl"
 DEFAULT_BENCHMARK = ROOT / "tests" / "fixtures" / "benchmark_1000.txt"
 DEFAULT_MIXED_50 = ROOT / "tests" / "fixtures" / "mixed_sentences_50.txt"
 DEFAULT_HELDOUT_REAL = ROOT / "tests" / "fixtures" / "heldout_real_v3.jsonl"
+DEFAULT_HELDOUT_META = ROOT / "tests" / "fixtures" / "heldout_real_v3.metadata.json"
 DEFAULT_WORDLIST = ROOT / "nepglish_norm" / "data" / "english_wordlist.txt"
 DEFAULT_SEED_PVD = ROOT / "nepglish_norm" / "data" / "seed_pvd.json"
 DEFAULT_CORPUS_PVD = ROOT / "data" / "pvd_corpus_v3.json"
@@ -74,8 +75,8 @@ DEFAULT_OUT = ROOT / "benchmarks" / "v3_report.json"
 DEFAULT_THRESHOLDS = [0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90]
 D20_CODES = ("M", "HN", "GRN", "GRKO", "PNI", "MLE")
 REAL_CATEGORIES = ("real_devanagari", "real_english_heavy", "real_latin", "real_mixed")
-REAL_EXPECTED_CATEGORIES = frozenset({"real_devanagari", "real_english_heavy"})
-REAL_READINESS_CATEGORIES = frozenset({"real_latin", "real_mixed"})
+REAL_NOOP_CATEGORIES = frozenset({"real_devanagari", "real_english_heavy"})
+REAL_LABELED_CATEGORIES = frozenset({"real_latin", "real_mixed"})
 AUDIT_VARIANTS = (
     "seed_default",
     "seed_corpus_context",
@@ -155,6 +156,43 @@ class _Acc:
     unresolved_below: int = 0
     unresolved_miss: int = 0
     unresolved_tokens: Counter[str] = field(default_factory=Counter[str])
+    error_pairs: Counter[tuple[str | None, str | None]] = field(
+        default_factory=Counter[tuple[str | None, str | None]]
+    )
+
+
+def _alignment_errors(
+    ref: list[str], hyp: list[str]
+) -> list[tuple[str | None, str | None]]:
+    """Return aligned (ref, hyp) error pairs from token-level edit alignment."""
+    n = len(ref)
+    m = len(hyp)
+    dp = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(n + 1):
+        dp[i][0] = i
+    for j in range(m + 1):
+        dp[0][j] = j
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            cost = 0 if ref[i - 1] == hyp[j - 1] else 1
+            dp[i][j] = min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost)
+    pairs: list[tuple[str | None, str | None]] = []
+    i, j = n, m
+    while i > 0 or j > 0:
+        if i > 0 and j > 0 and ref[i - 1] == hyp[j - 1] and dp[i][j] == dp[i - 1][j - 1]:
+            i -= 1
+            j -= 1
+        elif i > 0 and j > 0 and dp[i][j] == dp[i - 1][j - 1] + 1:
+            pairs.append((ref[i - 1], hyp[j - 1]))
+            i -= 1
+            j -= 1
+        elif i > 0 and dp[i][j] == dp[i - 1][j] + 1:
+            pairs.append((ref[i - 1], None))
+            i -= 1
+        else:
+            pairs.append((None, hyp[j - 1]))
+            j -= 1
+    return pairs
 
 
 def _display(path: Path) -> str:
@@ -275,6 +313,18 @@ def _finalize(acc: _Acc) -> dict[str, Any]:
             {"token": token, "count": count}
             for token, count in acc.unresolved_tokens.most_common(12)
         ]
+    if acc.error_pairs:
+        top_errors = sorted(
+            acc.error_pairs.items(), key=lambda item: (-item[1], str(item[0]))
+        )[:12]
+        payload["top_error_tokens"] = [
+            {
+                "expected_token": expected_token if expected_token is not None else "<extra>",
+                "actual_token": actual_token if actual_token is not None else "<missing>",
+                "count": count,
+            }
+            for (expected_token, actual_token), count in top_errors
+        ]
     return payload
 
 
@@ -302,6 +352,8 @@ def _accumulate_row(
         acc.ref_chars += len(expected)
         acc.char_edits += v2.char_distance(expected, actual)
         acc.exact_rows += 1 if actual == expected else 0
+        for ref_tok, hyp_tok in _alignment_errors(ref_toks, hyp_toks):
+            acc.error_pairs[(ref_tok, hyp_tok)] += 1
         ref_eng = Counter(
             v2._eng_key(tok)
             for tok in ref_toks
@@ -815,23 +867,29 @@ def build_report(
     )
 
     # --- real held-out sample evaluation ---
-    heldout_expected = [
-        row for row in heldout_rows if row["category"] in REAL_EXPECTED_CATEGORIES
+    heldout_noop = [
+        row for row in heldout_rows if row["category"] in REAL_NOOP_CATEGORIES
     ]
-    heldout_readiness = [
-        row for row in heldout_rows if row["category"] in REAL_READINESS_CATEGORIES
+    heldout_labeled = [
+        row for row in heldout_rows if row["category"] in REAL_LABELED_CATEGORIES
     ]
+    heldout_meta_path = heldout_real_path.with_suffix(".metadata.json")
+    heldout_meta: dict[str, Any] | None = None
+    if heldout_meta_path.exists():
+        loaded_meta = json.loads(heldout_meta_path.read_text(encoding="utf-8"))
+        if isinstance(loaded_meta, dict):
+            heldout_meta = loaded_meta
     real_variants: dict[str, Any] = {}
     for spec in VARIANTS:
-        expected_eval = _run_variant(
-            heldout_expected,
+        noop_eval = _run_variant(
+            heldout_noop,
             spec=spec,
             threshold=default_threshold,
             wordlist=wordlist,
             corpus_pvd=corpus_pvd,
         )
-        readiness_eval = _run_variant(
-            heldout_readiness,
+        labeled_eval = _run_variant(
+            heldout_labeled,
             spec=spec,
             threshold=default_threshold,
             wordlist=wordlist,
@@ -846,13 +904,23 @@ def build_report(
         )
         real_variants[spec.name] = {
             "description": spec.description,
-            "expected_subset": expected_eval,
-            "readiness_subset": readiness_eval,
+            "labeled_real_subset": labeled_eval,
+            "noop_subset": noop_eval,
             "all_rows": {
                 "overall": {k: v for k, v in all_eval.items() if k != "by_category"},
                 "by_category": all_eval["by_category"],
             },
         }
+    label_status = (
+        str(heldout_meta.get("label_status"))
+        if heldout_meta is not None and heldout_meta.get("label_status")
+        else "unlabeled"
+    )
+    label_provenance = (
+        str(heldout_meta.get("label_provenance"))
+        if heldout_meta is not None and heldout_meta.get("label_provenance")
+        else ""
+    )
 
     # --- D20 collision audit in real sentences ---
     d20 = _d20_audit(
@@ -1076,10 +1144,13 @@ def build_report(
                 "is_synthetic": seed_info["is_synthetic"],
             },
             "heldout_real_fixture_note": (
-                "Frozen copy of the held-out real sample; rows are excluded from all PVD, "
+                "Frozen held-out real fixture; rows are excluded from all PVD, "
                 "context-model and wordlist-additions training by the SHA-256 '00' "
-                "holdout predicate. expected is null for Latin/mixed rows (readiness "
-                "metrics only)."
+                "holdout predicate. v3.1 removed 9 non-Nepali/non-English rows (Hindi, "
+                "Urdu/Arabic, Bengali, Indonesian) and populated 'expected' for the 53 "
+                "remaining Nepali/English Latin/mixed rows from assistant-drafted labels "
+                "(label_status in metadata; human review pending); the 51 clean/English "
+                "rows remain no-op expected==input and are excluded from headline accuracy."
             ),
         },
         "definitions": {
@@ -1100,10 +1171,12 @@ def build_report(
                 "U=unresolved split below_threshold/pvd_miss; raw=R/T; honest=R/(T-E)"
             ),
             "latency": "per-sentence perf_counter timing; pooled percentiles over runs",
-            "real_readiness": (
-                "For real_latin/real_mixed rows expected is null; token accuracy/CER/WER "
-                "are not defined and are omitted. Coverage, English FNR and idempotence "
-                "are reported against the raw input."
+            "real_labeled": (
+                "Headline real-heldout metrics are on the 53 labeled real Latin/mixed rows "
+                "(Token Accuracy, Sentence EM, CER, WER, FNR, coverage T/E/R/U, honest "
+                "coverage, unresolved counts, top error tokens); the 51 clean/English "
+                "no-op rows are reported separately and excluded from headline accuracy. "
+                "Labels are assistant-drafted pending human verification."
             ),
         },
         "accuracy": {
@@ -1140,26 +1213,31 @@ def build_report(
             "heldout_real": {
                 "fixture": _display(heldout_real_path),
                 "rows": len(heldout_rows),
-                "expected_subset_rows": len(heldout_expected),
-                "readiness_subset_rows": len(heldout_readiness),
+                "labeled_real_subset_rows": len(heldout_labeled),
+                "noop_subset_rows": len(heldout_noop),
+                "metadata_path": _display(heldout_meta_path) if heldout_meta else None,
+                "metadata_sha256": _sha256(heldout_meta_path) if heldout_meta else None,
+                "label_status": label_status,
+                "label_provenance": label_provenance,
                 "threshold": default_threshold,
                 "variants": real_variants,
                 "seed_remains_default": True,
-                "expected_subset_is_noop": True,
-                "expected_subset_role": (
+                "headline_subset": "labeled_real_subset",
+                "headline_description": (
+                    "Accuracy metrics (Token Accuracy, Sentence EM, CER, WER, FNR, "
+                    "coverage, unresolved, top error tokens) on the labeled real held-out "
+                    "Latin/mixed subset only; the no-op clean/English rows are excluded."
+                ),
+                "noop_subset_is_noop": True,
+                "noop_subset_role": (
                     "no-op preservation only (expected == input for clean Devanagari and "
-                    "pure English-heavy rows); not Romanized disambiguation accuracy"
+                    "pure English-heavy rows); excluded from headline accuracy"
                 ),
-                "headline_metric": (
-                    "readiness_subset.honest_coverage and false_normalization_rate on "
-                    "real_latin/real_mixed rows (expected=null, no accuracy claim)"
-                ),
-                "expected_subset_note": (
+                "noop_subset_note": (
                     "For real_devanagari and real_english_heavy rows the frozen expected "
-                    "text equals the input, so expected-subset accuracy 1.0 measures clean "
-                    "text being left intact and English being preserved, NOT Romanized "
-                    "disambiguation accuracy. Romanized/mixed rows have expected=null and "
-                    "are scored only for coverage, English FNR and idempotence."
+                    "text equals the input, so their accuracy 1.0 measures clean text "
+                    "being left intact and English being preserved, NOT Romanized "
+                    "disambiguation accuracy. They are reported separately as noop_subset."
                 ),
                 "decision_note": (
                     "The real-corpus PVD and corpus context scorer are evaluated additively "

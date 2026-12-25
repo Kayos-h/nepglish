@@ -26,8 +26,8 @@
     },
     "heldout_real": {
       "path": "tests/fixtures/heldout_real_v3.jsonl",
-      "rows": 113,
-      "sha256": "ff43b568afea07edc162bc48b56a250f8d672f7db67b8029c4777dc1117e2970",
+      "rows": 104,
+      "sha256": "ee2161243404a1ed9f1f2f69e34efe6b26f8aed96c4c15c21b501872de5fa925",
       "never_used_to_build_pvd": true
     },
     "slr143": {
@@ -305,16 +305,16 @@
     },
     "real_code_mixed_holdout": {
       "performed": true,
-      "rows": 62,
-      "total_latin": 715,
-      "english_guarded": 145,
-      "pvd_resolved": 201,
+      "rows": 53,
+      "total_latin": 575,
+      "english_guarded": 133,
+      "pvd_resolved": 155,
       "context_resolved": 0,
-      "unresolved_total": 369,
-      "unresolved_below_threshold": 63,
-      "unresolved_pvd_miss": 306,
-      "raw_coverage": 0.281119,
-      "honest_coverage": 0.352632,
+      "unresolved_total": 287,
+      "unresolved_below_threshold": 55,
+      "unresolved_pvd_miss": 232,
+      "raw_coverage": 0.269565,
+      "honest_coverage": 0.350679,
       "rows_with_symbol_chars_before": 0,
       "rows_with_symbol_chars_after": 0,
       "idempotence_rate": 1.0,
@@ -360,16 +360,16 @@
           "count": 3
         },
         {
-          "token": "allah",
-          "count": 3
+          "token": "kp",
+          "count": 2
         },
         {
-          "token": "aur",
-          "count": 3
+          "token": "radhe",
+          "count": 2
         }
       ],
       "false_normalization": {
-        "reference_english_tokens": 144,
+        "reference_english_tokens": 132,
         "missing_english_tokens": 0,
         "false_normalization_rate": 0.0,
         "missing_examples": []
@@ -1061,7 +1061,7 @@
     "synthetic_noise_rows": 100,
     "synthetic_noise_normalized_cer": 0.0,
     "pre_tts_gold_fnr": 0.0,
-    "pre_tts_real_latin_honest_coverage": 0.352632,
+    "pre_tts_real_latin_honest_coverage": 0.350679,
     "feature_probes_passed": "8/8",
     "post_asr_pairs": 40,
     "pre_tts_pairs": 44,

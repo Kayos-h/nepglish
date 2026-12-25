@@ -35,17 +35,17 @@
     },
     "heldout_real": {
       "path": "tests/fixtures/heldout_real_v3.jsonl",
-      "rows": 113,
-      "sha256": "ff43b568afea07edc162bc48b56a250f8d672f7db67b8029c4777dc1117e2970",
+      "rows": 104,
+      "sha256": "ee2161243404a1ed9f1f2f69e34efe6b26f8aed96c4c15c21b501872de5fa925",
       "never_used_to_build_pvd": true,
       "categories": {
         "real_devanagari": 40,
         "real_english_heavy": 11,
-        "real_latin": 42,
+        "real_latin": 33,
         "real_mixed": 20
       },
       "licenses": {
-        "CC BY 4.0": 73,
+        "CC BY 4.0": 64,
         "MIT": 40
       }
     },
@@ -64,7 +64,7 @@
       "sha256": "a7795055bf7ef480614c0c3358142882c61939619d95983d7aef287f9185d79b",
       "is_synthetic": true
     },
-    "heldout_real_fixture_note": "Frozen copy of the held-out real sample; rows are excluded from all PVD, context-model and wordlist-additions training by the SHA-256 '00' holdout predicate. expected is null for Latin/mixed rows (readiness metrics only)."
+    "heldout_real_fixture_note": "Frozen held-out real fixture; rows are excluded from all PVD, context-model and wordlist-additions training by the SHA-256 '00' holdout predicate. v3.1 removed 9 non-Nepali/non-English rows (Hindi, Urdu/Arabic, Bengali, Indonesian) and populated 'expected' for the 53 remaining Nepali/English Latin/mixed rows from assistant-drafted labels (label_status in metadata; human review pending); the 51 clean/English rows remain no-op expected==input and are excluded from headline accuracy."
   },
   "definitions": {
     "eval_tokenizer": "[\\u0900-\\u097f]+|[A-Za-z0-9]+(?:['\\u2019][A-Za-z0-9]+)*|[^\\s]",
@@ -75,7 +75,7 @@
     "false_normalization_rate": "reference English tokens (Latin tokens in reference wordlist; all Latin tokens for english_heavy/real_english_heavy rows) missing from actual Latin multiset / total reference English tokens",
     "coverage": "T=Latin tokens, E=English-wordlist guarded, R=PVD resolved >= threshold, U=unresolved split below_threshold/pvd_miss; raw=R/T; honest=R/(T-E)",
     "latency": "per-sentence perf_counter timing; pooled percentiles over runs",
-    "real_readiness": "For real_latin/real_mixed rows expected is null; token accuracy/CER/WER are not defined and are omitted. Coverage, English FNR and idempotence are reported against the raw input."
+    "real_labeled": "Headline real-heldout metrics are on the 53 labeled real Latin/mixed rows (Token Accuracy, Sentence EM, CER, WER, FNR, coverage T/E/R/U, honest coverage, unresolved counts, top error tokens); the 51 clean/English no-op rows are reported separately and excluded from headline accuracy. Labels are assistant-drafted pending human verification."
   },
   "accuracy": {
     "default": {
@@ -129,6 +129,48 @@
         },
         {
           "token": "gareko",
+          "count": 1
+        }
+      ],
+      "top_error_tokens": [
+        {
+          "expected_token": "मा",
+          "actual_token": "ma",
+          "count": 2
+        },
+        {
+          "expected_token": "मैले",
+          "actual_token": "maile",
+          "count": 2
+        },
+        {
+          "expected_token": "गरेको",
+          "actual_token": "gareko",
+          "count": 1
+        },
+        {
+          "expected_token": "गर्न",
+          "actual_token": "garna",
+          "count": 1
+        },
+        {
+          "expected_token": "पानी",
+          "actual_token": "pani",
+          "count": 1
+        },
+        {
+          "expected_token": "म",
+          "actual_token": "ma",
+          "count": 1
+        },
+        {
+          "expected_token": "मलाई",
+          "actual_token": "malai",
+          "count": 1
+        },
+        {
+          "expected_token": "होइन",
+          "actual_token": "haina",
           "count": 1
         }
       ],
@@ -259,6 +301,48 @@
             },
             {
               "token": "gareko",
+              "count": 1
+            }
+          ],
+          "top_error_tokens": [
+            {
+              "expected_token": "मा",
+              "actual_token": "ma",
+              "count": 2
+            },
+            {
+              "expected_token": "मैले",
+              "actual_token": "maile",
+              "count": 2
+            },
+            {
+              "expected_token": "गरेको",
+              "actual_token": "gareko",
+              "count": 1
+            },
+            {
+              "expected_token": "गर्न",
+              "actual_token": "garna",
+              "count": 1
+            },
+            {
+              "expected_token": "पानी",
+              "actual_token": "pani",
+              "count": 1
+            },
+            {
+              "expected_token": "म",
+              "actual_token": "ma",
+              "count": 1
+            },
+            {
+              "expected_token": "मलाई",
+              "actual_token": "malai",
+              "count": 1
+            },
+            {
+              "expected_token": "होइन",
+              "actual_token": "haina",
               "count": 1
             }
           ]
@@ -476,6 +560,18 @@
           "count": 1
         }
       ],
+      "top_error_tokens": [
+        {
+          "expected_token": "म",
+          "actual_token": "ma",
+          "count": 1
+        },
+        {
+          "expected_token": "मलाई",
+          "actual_token": "malai",
+          "count": 1
+        }
+      ],
       "by_category": {
         "broken_unicode": {
           "rows": 10,
@@ -585,6 +681,18 @@
               "token": "malai",
               "count": 1
             }
+          ],
+          "top_error_tokens": [
+            {
+              "expected_token": "म",
+              "actual_token": "ma",
+              "count": 1
+            },
+            {
+              "expected_token": "मलाई",
+              "actual_token": "malai",
+              "count": 1
+            }
           ]
         },
         "preeti": {
@@ -688,6 +796,68 @@
           "count": 1
         }
       ],
+      "top_error_tokens": [
+        {
+          "expected_token": "गर्दिन",
+          "actual_token": "gardin",
+          "count": 3
+        },
+        {
+          "expected_token": "आउँछु",
+          "actual_token": "aauchu",
+          "count": 2
+        },
+        {
+          "expected_token": "घर",
+          "actual_token": "ghar",
+          "count": 2
+        },
+        {
+          "expected_token": "पठाएको",
+          "actual_token": "pathako",
+          "count": 2
+        },
+        {
+          "expected_token": "मा",
+          "actual_token": "ma",
+          "count": 2
+        },
+        {
+          "expected_token": "मैले",
+          "actual_token": "maile",
+          "count": 2
+        },
+        {
+          "expected_token": "काम",
+          "actual_token": "kaam",
+          "count": 1
+        },
+        {
+          "expected_token": "कि",
+          "actual_token": "ki",
+          "count": 1
+        },
+        {
+          "expected_token": "गरेको",
+          "actual_token": "gareko",
+          "count": 1
+        },
+        {
+          "expected_token": "पानी",
+          "actual_token": "पनि",
+          "count": 1
+        },
+        {
+          "expected_token": "पैसा",
+          "actual_token": "paisa",
+          "count": 1
+        },
+        {
+          "expected_token": "भएन",
+          "actual_token": "bhayena",
+          "count": 1
+        }
+      ],
       "by_category": {
         "broken_unicode": {
           "rows": 10,
@@ -716,6 +886,13 @@
           "top_unresolved_latin": [
             {
               "token": "kaam",
+              "count": 1
+            }
+          ],
+          "top_error_tokens": [
+            {
+              "expected_token": "काम",
+              "actual_token": "kaam",
               "count": 1
             }
           ]
@@ -843,6 +1020,68 @@
               "token": "bhannu",
               "count": 1
             }
+          ],
+          "top_error_tokens": [
+            {
+              "expected_token": "गर्दिन",
+              "actual_token": "gardin",
+              "count": 3
+            },
+            {
+              "expected_token": "आउँछु",
+              "actual_token": "aauchu",
+              "count": 2
+            },
+            {
+              "expected_token": "घर",
+              "actual_token": "ghar",
+              "count": 2
+            },
+            {
+              "expected_token": "पठाएको",
+              "actual_token": "pathako",
+              "count": 2
+            },
+            {
+              "expected_token": "मा",
+              "actual_token": "ma",
+              "count": 2
+            },
+            {
+              "expected_token": "मैले",
+              "actual_token": "maile",
+              "count": 2
+            },
+            {
+              "expected_token": "कि",
+              "actual_token": "ki",
+              "count": 1
+            },
+            {
+              "expected_token": "गरेको",
+              "actual_token": "gareko",
+              "count": 1
+            },
+            {
+              "expected_token": "पानी",
+              "actual_token": "पनि",
+              "count": 1
+            },
+            {
+              "expected_token": "पैसा",
+              "actual_token": "paisa",
+              "count": 1
+            },
+            {
+              "expected_token": "भएन",
+              "actual_token": "bhayena",
+              "count": 1
+            },
+            {
+              "expected_token": "भन्नु",
+              "actual_token": "bhannu",
+              "count": 1
+            }
           ]
         },
         "preeti": {
@@ -946,6 +1185,68 @@
           "count": 1
         }
       ],
+      "top_error_tokens": [
+        {
+          "expected_token": "गर्दिन",
+          "actual_token": "gardin",
+          "count": 3
+        },
+        {
+          "expected_token": "आउँछु",
+          "actual_token": "aauchu",
+          "count": 2
+        },
+        {
+          "expected_token": "घर",
+          "actual_token": "ghar",
+          "count": 2
+        },
+        {
+          "expected_token": "पठाएको",
+          "actual_token": "pathako",
+          "count": 2
+        },
+        {
+          "expected_token": "काम",
+          "actual_token": "kaam",
+          "count": 1
+        },
+        {
+          "expected_token": "कि",
+          "actual_token": "ki",
+          "count": 1
+        },
+        {
+          "expected_token": "पैसा",
+          "actual_token": "paisa",
+          "count": 1
+        },
+        {
+          "expected_token": "भएन",
+          "actual_token": "bhayena",
+          "count": 1
+        },
+        {
+          "expected_token": "भन्नु",
+          "actual_token": "bhannu",
+          "count": 1
+        },
+        {
+          "expected_token": "भोलि",
+          "actual_token": "bholi",
+          "count": 1
+        },
+        {
+          "expected_token": "म",
+          "actual_token": "ma",
+          "count": 1
+        },
+        {
+          "expected_token": "मैले",
+          "actual_token": "maile",
+          "count": 1
+        }
+      ],
       "by_category": {
         "broken_unicode": {
           "rows": 10,
@@ -974,6 +1275,13 @@
           "top_unresolved_latin": [
             {
               "token": "kaam",
+              "count": 1
+            }
+          ],
+          "top_error_tokens": [
+            {
+              "expected_token": "काम",
+              "actual_token": "kaam",
               "count": 1
             }
           ]
@@ -1097,6 +1405,63 @@
               "token": "maile",
               "count": 1
             }
+          ],
+          "top_error_tokens": [
+            {
+              "expected_token": "गर्दिन",
+              "actual_token": "gardin",
+              "count": 3
+            },
+            {
+              "expected_token": "आउँछु",
+              "actual_token": "aauchu",
+              "count": 2
+            },
+            {
+              "expected_token": "घर",
+              "actual_token": "ghar",
+              "count": 2
+            },
+            {
+              "expected_token": "पठाएको",
+              "actual_token": "pathako",
+              "count": 2
+            },
+            {
+              "expected_token": "कि",
+              "actual_token": "ki",
+              "count": 1
+            },
+            {
+              "expected_token": "पैसा",
+              "actual_token": "paisa",
+              "count": 1
+            },
+            {
+              "expected_token": "भएन",
+              "actual_token": "bhayena",
+              "count": 1
+            },
+            {
+              "expected_token": "भन्नु",
+              "actual_token": "bhannu",
+              "count": 1
+            },
+            {
+              "expected_token": "भोलि",
+              "actual_token": "bholi",
+              "count": 1
+            },
+            {
+              "expected_token": "म",
+              "actual_token": "ma",
+              "count": 1
+            },
+            {
+              "expected_token": "मैले",
+              "actual_token": "maile",
+              "count": 1
+            }
           ]
         },
         "preeti": {
@@ -1178,6 +1543,48 @@
           },
           {
             "token": "gareko",
+            "count": 1
+          }
+        ],
+        "top_error_tokens": [
+          {
+            "expected_token": "मा",
+            "actual_token": "ma",
+            "count": 2
+          },
+          {
+            "expected_token": "मैले",
+            "actual_token": "maile",
+            "count": 2
+          },
+          {
+            "expected_token": "गरेको",
+            "actual_token": "gareko",
+            "count": 1
+          },
+          {
+            "expected_token": "गर्न",
+            "actual_token": "garna",
+            "count": 1
+          },
+          {
+            "expected_token": "पानी",
+            "actual_token": "pani",
+            "count": 1
+          },
+          {
+            "expected_token": "म",
+            "actual_token": "ma",
+            "count": 1
+          },
+          {
+            "expected_token": "मलाई",
+            "actual_token": "malai",
+            "count": 1
+          },
+          {
+            "expected_token": "होइन",
+            "actual_token": "haina",
             "count": 1
           }
         ],
@@ -1308,6 +1715,48 @@
               },
               {
                 "token": "gareko",
+                "count": 1
+              }
+            ],
+            "top_error_tokens": [
+              {
+                "expected_token": "मा",
+                "actual_token": "ma",
+                "count": 2
+              },
+              {
+                "expected_token": "मैले",
+                "actual_token": "maile",
+                "count": 2
+              },
+              {
+                "expected_token": "गरेको",
+                "actual_token": "gareko",
+                "count": 1
+              },
+              {
+                "expected_token": "गर्न",
+                "actual_token": "garna",
+                "count": 1
+              },
+              {
+                "expected_token": "पानी",
+                "actual_token": "pani",
+                "count": 1
+              },
+              {
+                "expected_token": "म",
+                "actual_token": "ma",
+                "count": 1
+              },
+              {
+                "expected_token": "मलाई",
+                "actual_token": "malai",
+                "count": 1
+              },
+              {
+                "expected_token": "होइन",
+                "actual_token": "haina",
                 "count": 1
               }
             ]
@@ -1525,6 +1974,18 @@
             "count": 1
           }
         ],
+        "top_error_tokens": [
+          {
+            "expected_token": "म",
+            "actual_token": "ma",
+            "count": 1
+          },
+          {
+            "expected_token": "मलाई",
+            "actual_token": "malai",
+            "count": 1
+          }
+        ],
         "by_category": {
           "broken_unicode": {
             "rows": 10,
@@ -1634,6 +2095,18 @@
                 "token": "malai",
                 "count": 1
               }
+            ],
+            "top_error_tokens": [
+              {
+                "expected_token": "म",
+                "actual_token": "ma",
+                "count": 1
+              },
+              {
+                "expected_token": "मलाई",
+                "actual_token": "malai",
+                "count": 1
+              }
             ]
           },
           "preeti": {
@@ -1737,6 +2210,68 @@
             "count": 1
           }
         ],
+        "top_error_tokens": [
+          {
+            "expected_token": "गर्दिन",
+            "actual_token": "gardin",
+            "count": 3
+          },
+          {
+            "expected_token": "आउँछु",
+            "actual_token": "aauchu",
+            "count": 2
+          },
+          {
+            "expected_token": "घर",
+            "actual_token": "ghar",
+            "count": 2
+          },
+          {
+            "expected_token": "पठाएको",
+            "actual_token": "pathako",
+            "count": 2
+          },
+          {
+            "expected_token": "मा",
+            "actual_token": "ma",
+            "count": 2
+          },
+          {
+            "expected_token": "मैले",
+            "actual_token": "maile",
+            "count": 2
+          },
+          {
+            "expected_token": "काम",
+            "actual_token": "kaam",
+            "count": 1
+          },
+          {
+            "expected_token": "कि",
+            "actual_token": "ki",
+            "count": 1
+          },
+          {
+            "expected_token": "गरेको",
+            "actual_token": "gareko",
+            "count": 1
+          },
+          {
+            "expected_token": "पानी",
+            "actual_token": "पनि",
+            "count": 1
+          },
+          {
+            "expected_token": "पैसा",
+            "actual_token": "paisa",
+            "count": 1
+          },
+          {
+            "expected_token": "भएन",
+            "actual_token": "bhayena",
+            "count": 1
+          }
+        ],
         "by_category": {
           "broken_unicode": {
             "rows": 10,
@@ -1765,6 +2300,13 @@
             "top_unresolved_latin": [
               {
                 "token": "kaam",
+                "count": 1
+              }
+            ],
+            "top_error_tokens": [
+              {
+                "expected_token": "काम",
+                "actual_token": "kaam",
                 "count": 1
               }
             ]
@@ -1892,6 +2434,68 @@
                 "token": "bhannu",
                 "count": 1
               }
+            ],
+            "top_error_tokens": [
+              {
+                "expected_token": "गर्दिन",
+                "actual_token": "gardin",
+                "count": 3
+              },
+              {
+                "expected_token": "आउँछु",
+                "actual_token": "aauchu",
+                "count": 2
+              },
+              {
+                "expected_token": "घर",
+                "actual_token": "ghar",
+                "count": 2
+              },
+              {
+                "expected_token": "पठाएको",
+                "actual_token": "pathako",
+                "count": 2
+              },
+              {
+                "expected_token": "मा",
+                "actual_token": "ma",
+                "count": 2
+              },
+              {
+                "expected_token": "मैले",
+                "actual_token": "maile",
+                "count": 2
+              },
+              {
+                "expected_token": "कि",
+                "actual_token": "ki",
+                "count": 1
+              },
+              {
+                "expected_token": "गरेको",
+                "actual_token": "gareko",
+                "count": 1
+              },
+              {
+                "expected_token": "पानी",
+                "actual_token": "पनि",
+                "count": 1
+              },
+              {
+                "expected_token": "पैसा",
+                "actual_token": "paisa",
+                "count": 1
+              },
+              {
+                "expected_token": "भएन",
+                "actual_token": "bhayena",
+                "count": 1
+              },
+              {
+                "expected_token": "भन्नु",
+                "actual_token": "bhannu",
+                "count": 1
+              }
             ]
           },
           "preeti": {
@@ -1995,6 +2599,68 @@
             "count": 1
           }
         ],
+        "top_error_tokens": [
+          {
+            "expected_token": "गर्दिन",
+            "actual_token": "gardin",
+            "count": 3
+          },
+          {
+            "expected_token": "आउँछु",
+            "actual_token": "aauchu",
+            "count": 2
+          },
+          {
+            "expected_token": "घर",
+            "actual_token": "ghar",
+            "count": 2
+          },
+          {
+            "expected_token": "पठाएको",
+            "actual_token": "pathako",
+            "count": 2
+          },
+          {
+            "expected_token": "काम",
+            "actual_token": "kaam",
+            "count": 1
+          },
+          {
+            "expected_token": "कि",
+            "actual_token": "ki",
+            "count": 1
+          },
+          {
+            "expected_token": "पैसा",
+            "actual_token": "paisa",
+            "count": 1
+          },
+          {
+            "expected_token": "भएन",
+            "actual_token": "bhayena",
+            "count": 1
+          },
+          {
+            "expected_token": "भन्नु",
+            "actual_token": "bhannu",
+            "count": 1
+          },
+          {
+            "expected_token": "भोलि",
+            "actual_token": "bholi",
+            "count": 1
+          },
+          {
+            "expected_token": "म",
+            "actual_token": "ma",
+            "count": 1
+          },
+          {
+            "expected_token": "मैले",
+            "actual_token": "maile",
+            "count": 1
+          }
+        ],
         "by_category": {
           "broken_unicode": {
             "rows": 10,
@@ -2023,6 +2689,13 @@
             "top_unresolved_latin": [
               {
                 "token": "kaam",
+                "count": 1
+              }
+            ],
+            "top_error_tokens": [
+              {
+                "expected_token": "काम",
+                "actual_token": "kaam",
                 "count": 1
               }
             ]
@@ -2144,6 +2817,63 @@
               },
               {
                 "token": "maile",
+                "count": 1
+              }
+            ],
+            "top_error_tokens": [
+              {
+                "expected_token": "गर्दिन",
+                "actual_token": "gardin",
+                "count": 3
+              },
+              {
+                "expected_token": "आउँछु",
+                "actual_token": "aauchu",
+                "count": 2
+              },
+              {
+                "expected_token": "घर",
+                "actual_token": "ghar",
+                "count": 2
+              },
+              {
+                "expected_token": "पठाएको",
+                "actual_token": "pathako",
+                "count": 2
+              },
+              {
+                "expected_token": "कि",
+                "actual_token": "ki",
+                "count": 1
+              },
+              {
+                "expected_token": "पैसा",
+                "actual_token": "paisa",
+                "count": 1
+              },
+              {
+                "expected_token": "भएन",
+                "actual_token": "bhayena",
+                "count": 1
+              },
+              {
+                "expected_token": "भन्नु",
+                "actual_token": "bhannu",
+                "count": 1
+              },
+              {
+                "expected_token": "भोलि",
+                "actual_token": "bholi",
+                "count": 1
+              },
+              {
+                "expected_token": "म",
+                "actual_token": "ma",
+                "count": 1
+              },
+              {
+                "expected_token": "मैले",
+                "actual_token": "maile",
                 "count": 1
               }
             ]
@@ -3175,92 +3905,92 @@
       "path": "default unigram normalize() (context_disambiguate=False)"
     },
     "ms_per_100_chars": {
-      "mean": 0.175035,
-      "p50": 0.17,
-      "p95": 0.21677,
-      "p99": 0.253537
+      "mean": 0.235451,
+      "p50": 0.217777,
+      "p95": 0.328748,
+      "p99": 0.379746
     },
     "ms_per_sentence": {
-      "mean": 0.200471,
-      "p50": 0.1945,
-      "p95": 0.250705,
-      "p99": 0.290509
+      "mean": 0.269652,
+      "p50": 0.2508,
+      "p95": 0.377605,
+      "p99": 0.438701
     },
     "per_run_mean_ms_per_100_chars": [
-      0.173741,
-      0.179209,
-      0.177623,
-      0.171276,
-      0.173325
+      0.230552,
+      0.237691,
+      0.231594,
+      0.243425,
+      0.233992
     ],
-    "batch_mean_ms": 200.984,
+    "batch_mean_ms": 270.293,
     "batch_runs_ms": [
-      199.539,
-      205.813,
-      203.977,
-      196.612,
-      198.977
+      264.758,
+      272.768,
+      266.008,
+      279.421,
+      268.508
     ],
     "variants": {
       "seed_default": {
         "ms_per_100_chars": {
-          "mean": 0.174525,
-          "p50": 0.169043,
-          "p95": 0.220174,
-          "p99": 0.253398
+          "mean": 0.231152,
+          "p50": 0.21683,
+          "p95": 0.320086,
+          "p99": 0.370979
         },
         "ms_per_sentence": {
-          "mean": 0.199885,
-          "p50": 0.1936,
-          "p95": 0.252115,
-          "p99": 0.291907
+          "mean": 0.264763,
+          "p50": 0.249,
+          "p95": 0.364805,
+          "p99": 0.432902
         },
-        "batch_mean_ms": 200.35
+        "batch_mean_ms": 265.379
       },
       "seed_context": {
         "ms_per_100_chars": {
-          "mean": 0.178565,
-          "p50": 0.171272,
-          "p95": 0.228058,
-          "p99": 0.283421
+          "mean": 0.224428,
+          "p50": 0.215261,
+          "p95": 0.299253,
+          "p99": 0.340179
         },
         "ms_per_sentence": {
-          "mean": 0.20452,
-          "p50": 0.196,
-          "p95": 0.2603,
-          "p99": 0.32921
+          "mean": 0.257084,
+          "p50": 0.24635,
+          "p95": 0.345115,
+          "p99": 0.390204
         },
-        "batch_mean_ms": 205.044
+        "batch_mean_ms": 257.619
       },
       "seed_corpus_context": {
         "ms_per_100_chars": {
-          "mean": 0.513075,
-          "p50": 0.484028,
-          "p95": 0.717577,
-          "p99": 0.839769
+          "mean": 0.692635,
+          "p50": 0.651325,
+          "p95": 0.994022,
+          "p99": 1.14501
         },
         "ms_per_sentence": {
-          "mean": 0.587108,
-          "p50": 0.5528,
-          "p95": 0.81801,
-          "p99": 0.962102
+          "mean": 0.792644,
+          "p50": 0.7451,
+          "p95": 1.132425,
+          "p99": 1.303735
         },
-        "batch_mean_ms": 588.205
+        "batch_mean_ms": 793.993
       },
       "corpus_pvd_default": {
         "ms_per_100_chars": {
-          "mean": 0.190389,
-          "p50": 0.185216,
-          "p95": 0.238837,
-          "p99": 0.272784
+          "mean": 0.261471,
+          "p50": 0.2408,
+          "p95": 0.376429,
+          "p99": 0.4356
         },
         "ms_per_sentence": {
-          "mean": 0.21799,
-          "p50": 0.2116,
-          "p95": 0.274005,
-          "p99": 0.312503
+          "mean": 0.299393,
+          "p50": 0.2772,
+          "p95": 0.43241,
+          "p99": 0.500006
         },
-        "batch_mean_ms": 218.439
+        "batch_mean_ms": 300.036
       }
     }
   },
@@ -3322,14 +4052,401 @@
   "real_corpus_evaluation": {
     "heldout_real": {
       "fixture": "tests/fixtures/heldout_real_v3.jsonl",
-      "rows": 113,
-      "expected_subset_rows": 51,
-      "readiness_subset_rows": 62,
+      "rows": 104,
+      "labeled_real_subset_rows": 53,
+      "noop_subset_rows": 51,
+      "metadata_path": "tests/fixtures/heldout_real_v3.metadata.json",
+      "metadata_sha256": "1929e5d0e35c1ffc7308ca879f356764a85ccc3e5c377fa6ab5ec38f286d36d1",
+      "label_status": "assistant_drafted_pending_human_verification",
+      "label_provenance": "No human-verified draft file was present in the workspace, git history, or attachments at execution time. Expected labels for the 53 remaining Nepali/English Latin/mixed rows were drafted by the assistant from the visible source text to unblock the real-data benchmark; they must be human-reviewed before treating the metrics as human-verified. The 51 clean Devanagari/English no-op rows are untouched (expected == input).",
       "threshold": 0.7,
       "variants": {
         "seed_default": {
           "description": "v2-compatible default: synthetic seed PVD, threshold 0.70, context scoring off",
-          "expected_subset": {
+          "labeled_real_subset": {
+            "rows": 53,
+            "expected_rows": 53,
+            "expected_available": true,
+            "false_normalization_rate": 0.0,
+            "reference_english_tokens": 129,
+            "missing_english_tokens": 0,
+            "coverage": {
+              "total_latin": 575,
+              "english_guarded": 133,
+              "pvd_resolved": 155,
+              "context_resolved": 0,
+              "unresolved_total": 287,
+              "unresolved_below_threshold": 55,
+              "unresolved_pvd_miss": 232,
+              "raw_coverage": 0.269565,
+              "honest_coverage": 0.350679
+            },
+            "token_accuracy": 0.779575,
+            "sentence_exact_match_rate": 0.301887,
+            "cer": 0.193011,
+            "wer": 0.22548,
+            "reference_tokens": 989,
+            "reference_chars": 4865,
+            "top_unresolved_latin": [
+              {
+                "token": "plz",
+                "count": 26
+              },
+              {
+                "token": "ma",
+                "count": 8
+              },
+              {
+                "token": "pani",
+                "count": 7
+              },
+              {
+                "token": "geet",
+                "count": 6
+              },
+              {
+                "token": "ta",
+                "count": 6
+              },
+              {
+                "token": "jay",
+                "count": 5
+              },
+              {
+                "token": "le",
+                "count": 5
+              },
+              {
+                "token": "lai",
+                "count": 4
+              },
+              {
+                "token": "thik",
+                "count": 4
+              },
+              {
+                "token": "thikai",
+                "count": 3
+              },
+              {
+                "token": "kp",
+                "count": 2
+              },
+              {
+                "token": "radhe",
+                "count": 2
+              }
+            ],
+            "top_error_tokens": [
+              {
+                "expected_token": "त",
+                "actual_token": "ta",
+                "count": 6
+              },
+              {
+                "expected_token": "पनि",
+                "actual_token": "pani",
+                "count": 6
+              },
+              {
+                "expected_token": "मा",
+                "actual_token": "ma",
+                "count": 6
+              },
+              {
+                "expected_token": "गीत",
+                "actual_token": "geet",
+                "count": 5
+              },
+              {
+                "expected_token": "जय",
+                "actual_token": "Jay",
+                "count": 4
+              },
+              {
+                "expected_token": "ठीक",
+                "actual_token": "thik",
+                "count": 4
+              },
+              {
+                "expected_token": "लाई",
+                "actual_token": "lai",
+                "count": 4
+              },
+              {
+                "expected_token": "ले",
+                "actual_token": "le",
+                "count": 4
+              },
+              {
+                "expected_token": "Nepal",
+                "actual_token": "नेपाल",
+                "count": 3
+              },
+              {
+                "expected_token": "ठीकै",
+                "actual_token": "thikai",
+                "count": 3
+              },
+              {
+                "expected_token": "दाइ",
+                "actual_token": "दिए",
+                "count": 3
+              },
+              {
+                "expected_token": "nepal",
+                "actual_token": "नेपाल",
+                "count": 2
+              }
+            ],
+            "by_category": {
+              "real_latin": {
+                "rows": 33,
+                "expected_rows": 33,
+                "expected_available": true,
+                "false_normalization_rate": 0.0,
+                "reference_english_tokens": 109,
+                "missing_english_tokens": 0,
+                "coverage": {
+                  "total_latin": 512,
+                  "english_guarded": 113,
+                  "pvd_resolved": 152,
+                  "context_resolved": 0,
+                  "unresolved_total": 247,
+                  "unresolved_below_threshold": 49,
+                  "unresolved_pvd_miss": 198,
+                  "raw_coverage": 0.296875,
+                  "honest_coverage": 0.380952
+                },
+                "token_accuracy": 0.609259,
+                "sentence_exact_match_rate": 0.030303,
+                "cer": 0.35553,
+                "wer": 0.4,
+                "reference_tokens": 540,
+                "reference_chars": 2568,
+                "top_unresolved_latin": [
+                  {
+                    "token": "plz",
+                    "count": 26
+                  },
+                  {
+                    "token": "ma",
+                    "count": 7
+                  },
+                  {
+                    "token": "pani",
+                    "count": 7
+                  },
+                  {
+                    "token": "geet",
+                    "count": 6
+                  },
+                  {
+                    "token": "ta",
+                    "count": 6
+                  },
+                  {
+                    "token": "lai",
+                    "count": 4
+                  },
+                  {
+                    "token": "le",
+                    "count": 4
+                  },
+                  {
+                    "token": "thik",
+                    "count": 4
+                  },
+                  {
+                    "token": "thikai",
+                    "count": 3
+                  },
+                  {
+                    "token": "jay",
+                    "count": 3
+                  },
+                  {
+                    "token": "chai",
+                    "count": 2
+                  },
+                  {
+                    "token": "thau",
+                    "count": 2
+                  }
+                ],
+                "top_error_tokens": [
+                  {
+                    "expected_token": "त",
+                    "actual_token": "ta",
+                    "count": 6
+                  },
+                  {
+                    "expected_token": "पनि",
+                    "actual_token": "pani",
+                    "count": 6
+                  },
+                  {
+                    "expected_token": "गीत",
+                    "actual_token": "geet",
+                    "count": 5
+                  },
+                  {
+                    "expected_token": "मा",
+                    "actual_token": "ma",
+                    "count": 5
+                  },
+                  {
+                    "expected_token": "ठीक",
+                    "actual_token": "thik",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "लाई",
+                    "actual_token": "lai",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "ले",
+                    "actual_token": "le",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "Nepal",
+                    "actual_token": "नेपाल",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "ठीकै",
+                    "actual_token": "thikai",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "दाइ",
+                    "actual_token": "दिए",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "nepal",
+                    "actual_token": "नेपाल",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "कलाउटे",
+                    "actual_token": "kalaute",
+                    "count": 2
+                  }
+                ]
+              },
+              "real_mixed": {
+                "rows": 20,
+                "expected_rows": 20,
+                "expected_available": true,
+                "false_normalization_rate": 0.0,
+                "reference_english_tokens": 20,
+                "missing_english_tokens": 0,
+                "coverage": {
+                  "total_latin": 63,
+                  "english_guarded": 20,
+                  "pvd_resolved": 3,
+                  "context_resolved": 0,
+                  "unresolved_total": 40,
+                  "unresolved_below_threshold": 6,
+                  "unresolved_pvd_miss": 34,
+                  "raw_coverage": 0.047619,
+                  "honest_coverage": 0.069767
+                },
+                "token_accuracy": 0.98441,
+                "sentence_exact_match_rate": 0.75,
+                "cer": 0.011319,
+                "wer": 0.01559,
+                "reference_tokens": 449,
+                "reference_chars": 2297,
+                "top_unresolved_latin": [
+                  {
+                    "token": "radhe",
+                    "count": 2
+                  },
+                  {
+                    "token": "jay",
+                    "count": 2
+                  },
+                  {
+                    "token": "balen",
+                    "count": 2
+                  },
+                  {
+                    "token": "vten",
+                    "count": 2
+                  },
+                  {
+                    "token": "s",
+                    "count": 1
+                  },
+                  {
+                    "token": "t",
+                    "count": 1
+                  },
+                  {
+                    "token": "kp",
+                    "count": 1
+                  },
+                  {
+                    "token": "bhachan",
+                    "count": 1
+                  },
+                  {
+                    "token": "parnk",
+                    "count": 1
+                  },
+                  {
+                    "token": "lol",
+                    "count": 1
+                  },
+                  {
+                    "token": "songs",
+                    "count": 1
+                  },
+                  {
+                    "token": "uploaded",
+                    "count": 1
+                  }
+                ],
+                "top_error_tokens": [
+                  {
+                    "expected_token": "जय",
+                    "actual_token": "Jay",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "k",
+                    "actual_token": "का",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "केपी",
+                    "actual_token": "kp",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "टुक्रा",
+                    "actual_token": "Tukraa",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "मा",
+                    "actual_token": "ma",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "सरकार",
+                    "actual_token": "sarkar",
+                    "count": 1
+                  }
+                ]
+              }
+            }
+          },
+          "noop_subset": {
             "rows": 51,
             "expected_rows": 51,
             "expected_available": true,
@@ -3406,240 +4523,31 @@
               }
             }
           },
-          "readiness_subset": {
-            "rows": 62,
-            "expected_rows": 0,
-            "expected_available": false,
-            "false_normalization_rate": 0.0,
-            "reference_english_tokens": 144,
-            "missing_english_tokens": 0,
-            "coverage": {
-              "total_latin": 715,
-              "english_guarded": 145,
-              "pvd_resolved": 201,
-              "context_resolved": 0,
-              "unresolved_total": 369,
-              "unresolved_below_threshold": 63,
-              "unresolved_pvd_miss": 306,
-              "raw_coverage": 0.281119,
-              "honest_coverage": 0.352632
-            },
-            "top_unresolved_latin": [
-              {
-                "token": "plz",
-                "count": 26
-              },
-              {
-                "token": "ma",
-                "count": 8
-              },
-              {
-                "token": "pani",
-                "count": 7
-              },
-              {
-                "token": "geet",
-                "count": 6
-              },
-              {
-                "token": "ta",
-                "count": 6
-              },
-              {
-                "token": "jay",
-                "count": 5
-              },
-              {
-                "token": "le",
-                "count": 5
-              },
-              {
-                "token": "lai",
-                "count": 4
-              },
-              {
-                "token": "thik",
-                "count": 4
-              },
-              {
-                "token": "thikai",
-                "count": 3
-              },
-              {
-                "token": "allah",
-                "count": 3
-              },
-              {
-                "token": "aur",
-                "count": 3
-              }
-            ],
-            "by_category": {
-              "real_latin": {
-                "rows": 42,
-                "expected_rows": 0,
-                "expected_available": false,
-                "false_normalization_rate": 0.0,
-                "reference_english_tokens": 124,
-                "missing_english_tokens": 0,
-                "coverage": {
-                  "total_latin": 652,
-                  "english_guarded": 125,
-                  "pvd_resolved": 198,
-                  "context_resolved": 0,
-                  "unresolved_total": 329,
-                  "unresolved_below_threshold": 57,
-                  "unresolved_pvd_miss": 272,
-                  "raw_coverage": 0.303681,
-                  "honest_coverage": 0.375712
-                },
-                "top_unresolved_latin": [
-                  {
-                    "token": "plz",
-                    "count": 26
-                  },
-                  {
-                    "token": "ma",
-                    "count": 7
-                  },
-                  {
-                    "token": "pani",
-                    "count": 7
-                  },
-                  {
-                    "token": "geet",
-                    "count": 6
-                  },
-                  {
-                    "token": "ta",
-                    "count": 6
-                  },
-                  {
-                    "token": "lai",
-                    "count": 4
-                  },
-                  {
-                    "token": "le",
-                    "count": 4
-                  },
-                  {
-                    "token": "thik",
-                    "count": 4
-                  },
-                  {
-                    "token": "thikai",
-                    "count": 3
-                  },
-                  {
-                    "token": "allah",
-                    "count": 3
-                  },
-                  {
-                    "token": "aur",
-                    "count": 3
-                  },
-                  {
-                    "token": "jay",
-                    "count": 3
-                  }
-                ]
-              },
-              "real_mixed": {
-                "rows": 20,
-                "expected_rows": 0,
-                "expected_available": false,
-                "false_normalization_rate": 0.0,
-                "reference_english_tokens": 20,
-                "missing_english_tokens": 0,
-                "coverage": {
-                  "total_latin": 63,
-                  "english_guarded": 20,
-                  "pvd_resolved": 3,
-                  "context_resolved": 0,
-                  "unresolved_total": 40,
-                  "unresolved_below_threshold": 6,
-                  "unresolved_pvd_miss": 34,
-                  "raw_coverage": 0.047619,
-                  "honest_coverage": 0.069767
-                },
-                "top_unresolved_latin": [
-                  {
-                    "token": "radhe",
-                    "count": 2
-                  },
-                  {
-                    "token": "jay",
-                    "count": 2
-                  },
-                  {
-                    "token": "balen",
-                    "count": 2
-                  },
-                  {
-                    "token": "vten",
-                    "count": 2
-                  },
-                  {
-                    "token": "s",
-                    "count": 1
-                  },
-                  {
-                    "token": "t",
-                    "count": 1
-                  },
-                  {
-                    "token": "kp",
-                    "count": 1
-                  },
-                  {
-                    "token": "bhachan",
-                    "count": 1
-                  },
-                  {
-                    "token": "parnk",
-                    "count": 1
-                  },
-                  {
-                    "token": "lol",
-                    "count": 1
-                  },
-                  {
-                    "token": "songs",
-                    "count": 1
-                  },
-                  {
-                    "token": "uploaded",
-                    "count": 1
-                  }
-                ]
-              }
-            }
-          },
           "all_rows": {
             "overall": {
-              "rows": 113,
-              "expected_rows": 51,
+              "rows": 104,
+              "expected_rows": 104,
               "expected_available": true,
               "false_normalization_rate": 0.0,
-              "reference_english_tokens": 231,
+              "reference_english_tokens": 216,
               "missing_english_tokens": 0,
               "coverage": {
-                "total_latin": 802,
-                "english_guarded": 232,
-                "pvd_resolved": 201,
+                "total_latin": 662,
+                "english_guarded": 220,
+                "pvd_resolved": 155,
                 "context_resolved": 0,
-                "unresolved_total": 369,
-                "unresolved_below_threshold": 63,
-                "unresolved_pvd_miss": 306,
-                "raw_coverage": 0.250623,
-                "honest_coverage": 0.352632
+                "unresolved_total": 287,
+                "unresolved_below_threshold": 55,
+                "unresolved_pvd_miss": 232,
+                "raw_coverage": 0.234139,
+                "honest_coverage": 0.350679
               },
-              "token_accuracy": 1.0,
-              "sentence_exact_match_rate": 1.0,
-              "cer": 0.0,
-              "wer": 0.0,
-              "reference_tokens": 1068,
-              "reference_chars": 6588,
+              "token_accuracy": 0.89402,
+              "sentence_exact_match_rate": 0.644231,
+              "cer": 0.081987,
+              "wer": 0.10841,
+              "reference_tokens": 2057,
+              "reference_chars": 11453,
               "top_unresolved_latin": [
                 {
                   "token": "plz",
@@ -3682,12 +4590,74 @@
                   "count": 3
                 },
                 {
-                  "token": "allah",
+                  "token": "kp",
+                  "count": 2
+                },
+                {
+                  "token": "radhe",
+                  "count": 2
+                }
+              ],
+              "top_error_tokens": [
+                {
+                  "expected_token": "त",
+                  "actual_token": "ta",
+                  "count": 6
+                },
+                {
+                  "expected_token": "पनि",
+                  "actual_token": "pani",
+                  "count": 6
+                },
+                {
+                  "expected_token": "मा",
+                  "actual_token": "ma",
+                  "count": 6
+                },
+                {
+                  "expected_token": "गीत",
+                  "actual_token": "geet",
+                  "count": 5
+                },
+                {
+                  "expected_token": "जय",
+                  "actual_token": "Jay",
+                  "count": 4
+                },
+                {
+                  "expected_token": "ठीक",
+                  "actual_token": "thik",
+                  "count": 4
+                },
+                {
+                  "expected_token": "लाई",
+                  "actual_token": "lai",
+                  "count": 4
+                },
+                {
+                  "expected_token": "ले",
+                  "actual_token": "le",
+                  "count": 4
+                },
+                {
+                  "expected_token": "Nepal",
+                  "actual_token": "नेपाल",
                   "count": 3
                 },
                 {
-                  "token": "aur",
+                  "expected_token": "ठीकै",
+                  "actual_token": "thikai",
                   "count": 3
+                },
+                {
+                  "expected_token": "दाइ",
+                  "actual_token": "दिए",
+                  "count": 3
+                },
+                {
+                  "expected_token": "nepal",
+                  "actual_token": "नेपाल",
+                  "count": 2
                 }
               ]
             },
@@ -3743,23 +4713,29 @@
                 "reference_chars": 395
               },
               "real_latin": {
-                "rows": 42,
-                "expected_rows": 0,
-                "expected_available": false,
+                "rows": 33,
+                "expected_rows": 33,
+                "expected_available": true,
                 "false_normalization_rate": 0.0,
-                "reference_english_tokens": 124,
+                "reference_english_tokens": 109,
                 "missing_english_tokens": 0,
                 "coverage": {
-                  "total_latin": 652,
-                  "english_guarded": 125,
-                  "pvd_resolved": 198,
+                  "total_latin": 512,
+                  "english_guarded": 113,
+                  "pvd_resolved": 152,
                   "context_resolved": 0,
-                  "unresolved_total": 329,
-                  "unresolved_below_threshold": 57,
-                  "unresolved_pvd_miss": 272,
-                  "raw_coverage": 0.303681,
-                  "honest_coverage": 0.375712
+                  "unresolved_total": 247,
+                  "unresolved_below_threshold": 49,
+                  "unresolved_pvd_miss": 198,
+                  "raw_coverage": 0.296875,
+                  "honest_coverage": 0.380952
                 },
+                "token_accuracy": 0.609259,
+                "sentence_exact_match_rate": 0.030303,
+                "cer": 0.35553,
+                "wer": 0.4,
+                "reference_tokens": 540,
+                "reference_chars": 2568,
                 "top_unresolved_latin": [
                   {
                     "token": "plz",
@@ -3798,23 +4774,85 @@
                     "count": 3
                   },
                   {
-                    "token": "allah",
-                    "count": 3
-                  },
-                  {
-                    "token": "aur",
-                    "count": 3
-                  },
-                  {
                     "token": "jay",
                     "count": 3
+                  },
+                  {
+                    "token": "chai",
+                    "count": 2
+                  },
+                  {
+                    "token": "thau",
+                    "count": 2
+                  }
+                ],
+                "top_error_tokens": [
+                  {
+                    "expected_token": "त",
+                    "actual_token": "ta",
+                    "count": 6
+                  },
+                  {
+                    "expected_token": "पनि",
+                    "actual_token": "pani",
+                    "count": 6
+                  },
+                  {
+                    "expected_token": "गीत",
+                    "actual_token": "geet",
+                    "count": 5
+                  },
+                  {
+                    "expected_token": "मा",
+                    "actual_token": "ma",
+                    "count": 5
+                  },
+                  {
+                    "expected_token": "ठीक",
+                    "actual_token": "thik",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "लाई",
+                    "actual_token": "lai",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "ले",
+                    "actual_token": "le",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "Nepal",
+                    "actual_token": "नेपाल",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "ठीकै",
+                    "actual_token": "thikai",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "दाइ",
+                    "actual_token": "दिए",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "nepal",
+                    "actual_token": "नेपाल",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "कलाउटे",
+                    "actual_token": "kalaute",
+                    "count": 2
                   }
                 ]
               },
               "real_mixed": {
                 "rows": 20,
-                "expected_rows": 0,
-                "expected_available": false,
+                "expected_rows": 20,
+                "expected_available": true,
                 "false_normalization_rate": 0.0,
                 "reference_english_tokens": 20,
                 "missing_english_tokens": 0,
@@ -3829,6 +4867,12 @@
                   "raw_coverage": 0.047619,
                   "honest_coverage": 0.069767
                 },
+                "token_accuracy": 0.98441,
+                "sentence_exact_match_rate": 0.75,
+                "cer": 0.011319,
+                "wer": 0.01559,
+                "reference_tokens": 449,
+                "reference_chars": 2297,
                 "top_unresolved_latin": [
                   {
                     "token": "radhe",
@@ -3876,6 +4920,38 @@
                   },
                   {
                     "token": "uploaded",
+                    "count": 1
+                  }
+                ],
+                "top_error_tokens": [
+                  {
+                    "expected_token": "जय",
+                    "actual_token": "Jay",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "k",
+                    "actual_token": "का",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "केपी",
+                    "actual_token": "kp",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "टुक्रा",
+                    "actual_token": "Tukraa",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "मा",
+                    "actual_token": "ma",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "सरकार",
+                    "actual_token": "sarkar",
                     "count": 1
                   }
                 ]
@@ -3885,101 +4961,30 @@
         },
         "seed_context": {
           "description": "seed PVD + opt-in curated context cue tie-breaker",
-          "expected_subset": {
-            "rows": 51,
-            "expected_rows": 51,
+          "labeled_real_subset": {
+            "rows": 53,
+            "expected_rows": 53,
             "expected_available": true,
             "false_normalization_rate": 0.0,
-            "reference_english_tokens": 87,
+            "reference_english_tokens": 129,
             "missing_english_tokens": 0,
             "coverage": {
-              "total_latin": 87,
-              "english_guarded": 87,
-              "pvd_resolved": 0,
-              "context_resolved": 0,
-              "unresolved_total": 0,
-              "unresolved_below_threshold": 0,
-              "unresolved_pvd_miss": 0,
-              "raw_coverage": 0.0,
-              "honest_coverage": 0.0
-            },
-            "token_accuracy": 1.0,
-            "sentence_exact_match_rate": 1.0,
-            "cer": 0.0,
-            "wer": 0.0,
-            "reference_tokens": 1068,
-            "reference_chars": 6588,
-            "by_category": {
-              "real_devanagari": {
-                "rows": 40,
-                "expected_rows": 40,
-                "expected_available": true,
-                "false_normalization_rate": 0.0,
-                "reference_english_tokens": 0,
-                "missing_english_tokens": 0,
-                "coverage": {
-                  "total_latin": 0,
-                  "english_guarded": 0,
-                  "pvd_resolved": 0,
-                  "context_resolved": 0,
-                  "unresolved_total": 0,
-                  "unresolved_below_threshold": 0,
-                  "unresolved_pvd_miss": 0,
-                  "raw_coverage": 0.0,
-                  "honest_coverage": 0.0
-                },
-                "token_accuracy": 1.0,
-                "sentence_exact_match_rate": 1.0,
-                "cer": 0.0,
-                "wer": 0.0,
-                "reference_tokens": 977,
-                "reference_chars": 6193
-              },
-              "real_english_heavy": {
-                "rows": 11,
-                "expected_rows": 11,
-                "expected_available": true,
-                "false_normalization_rate": 0.0,
-                "reference_english_tokens": 87,
-                "missing_english_tokens": 0,
-                "coverage": {
-                  "total_latin": 87,
-                  "english_guarded": 87,
-                  "pvd_resolved": 0,
-                  "context_resolved": 0,
-                  "unresolved_total": 0,
-                  "unresolved_below_threshold": 0,
-                  "unresolved_pvd_miss": 0,
-                  "raw_coverage": 0.0,
-                  "honest_coverage": 0.0
-                },
-                "token_accuracy": 1.0,
-                "sentence_exact_match_rate": 1.0,
-                "cer": 0.0,
-                "wer": 0.0,
-                "reference_tokens": 91,
-                "reference_chars": 395
-              }
-            }
-          },
-          "readiness_subset": {
-            "rows": 62,
-            "expected_rows": 0,
-            "expected_available": false,
-            "false_normalization_rate": 0.0,
-            "reference_english_tokens": 144,
-            "missing_english_tokens": 0,
-            "coverage": {
-              "total_latin": 715,
-              "english_guarded": 145,
-              "pvd_resolved": 201,
+              "total_latin": 575,
+              "english_guarded": 133,
+              "pvd_resolved": 155,
               "context_resolved": 4,
-              "unresolved_total": 365,
-              "unresolved_below_threshold": 59,
-              "unresolved_pvd_miss": 306,
-              "raw_coverage": 0.281119,
-              "honest_coverage": 0.352632
+              "unresolved_total": 283,
+              "unresolved_below_threshold": 51,
+              "unresolved_pvd_miss": 232,
+              "raw_coverage": 0.269565,
+              "honest_coverage": 0.350679
             },
+            "token_accuracy": 0.78362,
+            "sentence_exact_match_rate": 0.301887,
+            "cer": 0.188489,
+            "wer": 0.221436,
+            "reference_tokens": 989,
+            "reference_chars": 4865,
             "top_unresolved_latin": [
               {
                 "token": "plz",
@@ -4022,33 +5027,101 @@
                 "count": 3
               },
               {
-                "token": "allah",
+                "token": "kp",
+                "count": 2
+              },
+              {
+                "token": "radhe",
+                "count": 2
+              }
+            ],
+            "top_error_tokens": [
+              {
+                "expected_token": "त",
+                "actual_token": "ta",
+                "count": 6
+              },
+              {
+                "expected_token": "पनि",
+                "actual_token": "pani",
+                "count": 6
+              },
+              {
+                "expected_token": "मा",
+                "actual_token": "ma",
+                "count": 6
+              },
+              {
+                "expected_token": "गीत",
+                "actual_token": "geet",
+                "count": 5
+              },
+              {
+                "expected_token": "जय",
+                "actual_token": "Jay",
+                "count": 4
+              },
+              {
+                "expected_token": "ठीक",
+                "actual_token": "thik",
+                "count": 4
+              },
+              {
+                "expected_token": "लाई",
+                "actual_token": "lai",
+                "count": 4
+              },
+              {
+                "expected_token": "ले",
+                "actual_token": "le",
+                "count": 4
+              },
+              {
+                "expected_token": "Nepal",
+                "actual_token": "नेपाल",
                 "count": 3
               },
               {
-                "token": "aur",
+                "expected_token": "ठीकै",
+                "actual_token": "thikai",
                 "count": 3
+              },
+              {
+                "expected_token": "दाइ",
+                "actual_token": "दिए",
+                "count": 3
+              },
+              {
+                "expected_token": "nepal",
+                "actual_token": "नेपाल",
+                "count": 2
               }
             ],
             "by_category": {
               "real_latin": {
-                "rows": 42,
-                "expected_rows": 0,
-                "expected_available": false,
+                "rows": 33,
+                "expected_rows": 33,
+                "expected_available": true,
                 "false_normalization_rate": 0.0,
-                "reference_english_tokens": 124,
+                "reference_english_tokens": 109,
                 "missing_english_tokens": 0,
                 "coverage": {
-                  "total_latin": 652,
-                  "english_guarded": 125,
-                  "pvd_resolved": 198,
+                  "total_latin": 512,
+                  "english_guarded": 113,
+                  "pvd_resolved": 152,
                   "context_resolved": 4,
-                  "unresolved_total": 325,
-                  "unresolved_below_threshold": 53,
-                  "unresolved_pvd_miss": 272,
-                  "raw_coverage": 0.303681,
-                  "honest_coverage": 0.375712
+                  "unresolved_total": 243,
+                  "unresolved_below_threshold": 45,
+                  "unresolved_pvd_miss": 198,
+                  "raw_coverage": 0.296875,
+                  "honest_coverage": 0.380952
                 },
+                "token_accuracy": 0.616667,
+                "sentence_exact_match_rate": 0.030303,
+                "cer": 0.346963,
+                "wer": 0.392593,
+                "reference_tokens": 540,
+                "reference_chars": 2568,
                 "top_unresolved_latin": [
                   {
                     "token": "plz",
@@ -4087,23 +5160,85 @@
                     "count": 3
                   },
                   {
-                    "token": "allah",
-                    "count": 3
-                  },
-                  {
-                    "token": "aur",
-                    "count": 3
-                  },
-                  {
                     "token": "jay",
                     "count": 3
+                  },
+                  {
+                    "token": "chai",
+                    "count": 2
+                  },
+                  {
+                    "token": "thau",
+                    "count": 2
+                  }
+                ],
+                "top_error_tokens": [
+                  {
+                    "expected_token": "त",
+                    "actual_token": "ta",
+                    "count": 6
+                  },
+                  {
+                    "expected_token": "पनि",
+                    "actual_token": "pani",
+                    "count": 6
+                  },
+                  {
+                    "expected_token": "गीत",
+                    "actual_token": "geet",
+                    "count": 5
+                  },
+                  {
+                    "expected_token": "मा",
+                    "actual_token": "ma",
+                    "count": 5
+                  },
+                  {
+                    "expected_token": "ठीक",
+                    "actual_token": "thik",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "लाई",
+                    "actual_token": "lai",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "ले",
+                    "actual_token": "le",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "Nepal",
+                    "actual_token": "नेपाल",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "ठीकै",
+                    "actual_token": "thikai",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "दाइ",
+                    "actual_token": "दिए",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "nepal",
+                    "actual_token": "नेपाल",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "कलाउटे",
+                    "actual_token": "kalaute",
+                    "count": 2
                   }
                 ]
               },
               "real_mixed": {
                 "rows": 20,
-                "expected_rows": 0,
-                "expected_available": false,
+                "expected_rows": 20,
+                "expected_available": true,
                 "false_normalization_rate": 0.0,
                 "reference_english_tokens": 20,
                 "missing_english_tokens": 0,
@@ -4118,6 +5253,12 @@
                   "raw_coverage": 0.047619,
                   "honest_coverage": 0.069767
                 },
+                "token_accuracy": 0.98441,
+                "sentence_exact_match_rate": 0.75,
+                "cer": 0.011319,
+                "wer": 0.01559,
+                "reference_tokens": 449,
+                "reference_chars": 2297,
                 "top_unresolved_latin": [
                   {
                     "token": "radhe",
@@ -4167,35 +5308,144 @@
                     "token": "uploaded",
                     "count": 1
                   }
+                ],
+                "top_error_tokens": [
+                  {
+                    "expected_token": "जय",
+                    "actual_token": "Jay",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "k",
+                    "actual_token": "का",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "केपी",
+                    "actual_token": "kp",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "टुक्रा",
+                    "actual_token": "Tukraa",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "मा",
+                    "actual_token": "ma",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "सरकार",
+                    "actual_token": "sarkar",
+                    "count": 1
+                  }
                 ]
+              }
+            }
+          },
+          "noop_subset": {
+            "rows": 51,
+            "expected_rows": 51,
+            "expected_available": true,
+            "false_normalization_rate": 0.0,
+            "reference_english_tokens": 87,
+            "missing_english_tokens": 0,
+            "coverage": {
+              "total_latin": 87,
+              "english_guarded": 87,
+              "pvd_resolved": 0,
+              "context_resolved": 0,
+              "unresolved_total": 0,
+              "unresolved_below_threshold": 0,
+              "unresolved_pvd_miss": 0,
+              "raw_coverage": 0.0,
+              "honest_coverage": 0.0
+            },
+            "token_accuracy": 1.0,
+            "sentence_exact_match_rate": 1.0,
+            "cer": 0.0,
+            "wer": 0.0,
+            "reference_tokens": 1068,
+            "reference_chars": 6588,
+            "by_category": {
+              "real_devanagari": {
+                "rows": 40,
+                "expected_rows": 40,
+                "expected_available": true,
+                "false_normalization_rate": 0.0,
+                "reference_english_tokens": 0,
+                "missing_english_tokens": 0,
+                "coverage": {
+                  "total_latin": 0,
+                  "english_guarded": 0,
+                  "pvd_resolved": 0,
+                  "context_resolved": 0,
+                  "unresolved_total": 0,
+                  "unresolved_below_threshold": 0,
+                  "unresolved_pvd_miss": 0,
+                  "raw_coverage": 0.0,
+                  "honest_coverage": 0.0
+                },
+                "token_accuracy": 1.0,
+                "sentence_exact_match_rate": 1.0,
+                "cer": 0.0,
+                "wer": 0.0,
+                "reference_tokens": 977,
+                "reference_chars": 6193
+              },
+              "real_english_heavy": {
+                "rows": 11,
+                "expected_rows": 11,
+                "expected_available": true,
+                "false_normalization_rate": 0.0,
+                "reference_english_tokens": 87,
+                "missing_english_tokens": 0,
+                "coverage": {
+                  "total_latin": 87,
+                  "english_guarded": 87,
+                  "pvd_resolved": 0,
+                  "context_resolved": 0,
+                  "unresolved_total": 0,
+                  "unresolved_below_threshold": 0,
+                  "unresolved_pvd_miss": 0,
+                  "raw_coverage": 0.0,
+                  "honest_coverage": 0.0
+                },
+                "token_accuracy": 1.0,
+                "sentence_exact_match_rate": 1.0,
+                "cer": 0.0,
+                "wer": 0.0,
+                "reference_tokens": 91,
+                "reference_chars": 395
               }
             }
           },
           "all_rows": {
             "overall": {
-              "rows": 113,
-              "expected_rows": 51,
+              "rows": 104,
+              "expected_rows": 104,
               "expected_available": true,
               "false_normalization_rate": 0.0,
-              "reference_english_tokens": 231,
+              "reference_english_tokens": 216,
               "missing_english_tokens": 0,
               "coverage": {
-                "total_latin": 802,
-                "english_guarded": 232,
-                "pvd_resolved": 201,
+                "total_latin": 662,
+                "english_guarded": 220,
+                "pvd_resolved": 155,
                 "context_resolved": 4,
-                "unresolved_total": 365,
-                "unresolved_below_threshold": 59,
-                "unresolved_pvd_miss": 306,
-                "raw_coverage": 0.250623,
-                "honest_coverage": 0.352632
+                "unresolved_total": 283,
+                "unresolved_below_threshold": 51,
+                "unresolved_pvd_miss": 232,
+                "raw_coverage": 0.234139,
+                "honest_coverage": 0.350679
               },
-              "token_accuracy": 1.0,
-              "sentence_exact_match_rate": 1.0,
-              "cer": 0.0,
-              "wer": 0.0,
-              "reference_tokens": 1068,
-              "reference_chars": 6588,
+              "token_accuracy": 0.895965,
+              "sentence_exact_match_rate": 0.644231,
+              "cer": 0.080066,
+              "wer": 0.106466,
+              "reference_tokens": 2057,
+              "reference_chars": 11453,
               "top_unresolved_latin": [
                 {
                   "token": "plz",
@@ -4238,12 +5488,74 @@
                   "count": 3
                 },
                 {
-                  "token": "allah",
+                  "token": "kp",
+                  "count": 2
+                },
+                {
+                  "token": "radhe",
+                  "count": 2
+                }
+              ],
+              "top_error_tokens": [
+                {
+                  "expected_token": "त",
+                  "actual_token": "ta",
+                  "count": 6
+                },
+                {
+                  "expected_token": "पनि",
+                  "actual_token": "pani",
+                  "count": 6
+                },
+                {
+                  "expected_token": "मा",
+                  "actual_token": "ma",
+                  "count": 6
+                },
+                {
+                  "expected_token": "गीत",
+                  "actual_token": "geet",
+                  "count": 5
+                },
+                {
+                  "expected_token": "जय",
+                  "actual_token": "Jay",
+                  "count": 4
+                },
+                {
+                  "expected_token": "ठीक",
+                  "actual_token": "thik",
+                  "count": 4
+                },
+                {
+                  "expected_token": "लाई",
+                  "actual_token": "lai",
+                  "count": 4
+                },
+                {
+                  "expected_token": "ले",
+                  "actual_token": "le",
+                  "count": 4
+                },
+                {
+                  "expected_token": "Nepal",
+                  "actual_token": "नेपाल",
                   "count": 3
                 },
                 {
-                  "token": "aur",
+                  "expected_token": "ठीकै",
+                  "actual_token": "thikai",
                   "count": 3
+                },
+                {
+                  "expected_token": "दाइ",
+                  "actual_token": "दिए",
+                  "count": 3
+                },
+                {
+                  "expected_token": "nepal",
+                  "actual_token": "नेपाल",
+                  "count": 2
                 }
               ]
             },
@@ -4299,23 +5611,29 @@
                 "reference_chars": 395
               },
               "real_latin": {
-                "rows": 42,
-                "expected_rows": 0,
-                "expected_available": false,
+                "rows": 33,
+                "expected_rows": 33,
+                "expected_available": true,
                 "false_normalization_rate": 0.0,
-                "reference_english_tokens": 124,
+                "reference_english_tokens": 109,
                 "missing_english_tokens": 0,
                 "coverage": {
-                  "total_latin": 652,
-                  "english_guarded": 125,
-                  "pvd_resolved": 198,
+                  "total_latin": 512,
+                  "english_guarded": 113,
+                  "pvd_resolved": 152,
                   "context_resolved": 4,
-                  "unresolved_total": 325,
-                  "unresolved_below_threshold": 53,
-                  "unresolved_pvd_miss": 272,
-                  "raw_coverage": 0.303681,
-                  "honest_coverage": 0.375712
+                  "unresolved_total": 243,
+                  "unresolved_below_threshold": 45,
+                  "unresolved_pvd_miss": 198,
+                  "raw_coverage": 0.296875,
+                  "honest_coverage": 0.380952
                 },
+                "token_accuracy": 0.616667,
+                "sentence_exact_match_rate": 0.030303,
+                "cer": 0.346963,
+                "wer": 0.392593,
+                "reference_tokens": 540,
+                "reference_chars": 2568,
                 "top_unresolved_latin": [
                   {
                     "token": "plz",
@@ -4354,23 +5672,85 @@
                     "count": 3
                   },
                   {
-                    "token": "allah",
-                    "count": 3
-                  },
-                  {
-                    "token": "aur",
-                    "count": 3
-                  },
-                  {
                     "token": "jay",
                     "count": 3
+                  },
+                  {
+                    "token": "chai",
+                    "count": 2
+                  },
+                  {
+                    "token": "thau",
+                    "count": 2
+                  }
+                ],
+                "top_error_tokens": [
+                  {
+                    "expected_token": "त",
+                    "actual_token": "ta",
+                    "count": 6
+                  },
+                  {
+                    "expected_token": "पनि",
+                    "actual_token": "pani",
+                    "count": 6
+                  },
+                  {
+                    "expected_token": "गीत",
+                    "actual_token": "geet",
+                    "count": 5
+                  },
+                  {
+                    "expected_token": "मा",
+                    "actual_token": "ma",
+                    "count": 5
+                  },
+                  {
+                    "expected_token": "ठीक",
+                    "actual_token": "thik",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "लाई",
+                    "actual_token": "lai",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "ले",
+                    "actual_token": "le",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "Nepal",
+                    "actual_token": "नेपाल",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "ठीकै",
+                    "actual_token": "thikai",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "दाइ",
+                    "actual_token": "दिए",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "nepal",
+                    "actual_token": "नेपाल",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "कलाउटे",
+                    "actual_token": "kalaute",
+                    "count": 2
                   }
                 ]
               },
               "real_mixed": {
                 "rows": 20,
-                "expected_rows": 0,
-                "expected_available": false,
+                "expected_rows": 20,
+                "expected_available": true,
                 "false_normalization_rate": 0.0,
                 "reference_english_tokens": 20,
                 "missing_english_tokens": 0,
@@ -4385,6 +5765,12 @@
                   "raw_coverage": 0.047619,
                   "honest_coverage": 0.069767
                 },
+                "token_accuracy": 0.98441,
+                "sentence_exact_match_rate": 0.75,
+                "cer": 0.011319,
+                "wer": 0.01559,
+                "reference_tokens": 449,
+                "reference_chars": 2297,
                 "top_unresolved_latin": [
                   {
                     "token": "radhe",
@@ -4434,6 +5820,38 @@
                     "token": "uploaded",
                     "count": 1
                   }
+                ],
+                "top_error_tokens": [
+                  {
+                    "expected_token": "जय",
+                    "actual_token": "Jay",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "k",
+                    "actual_token": "का",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "केपी",
+                    "actual_token": "kp",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "टुक्रा",
+                    "actual_token": "Tukraa",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "मा",
+                    "actual_token": "ma",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "सरकार",
+                    "actual_token": "sarkar",
+                    "count": 1
+                  }
                 ]
               }
             }
@@ -4441,101 +5859,30 @@
         },
         "seed_corpus_context": {
           "description": "seed PVD + opt-in real-corpus bigram/surface context scorer",
-          "expected_subset": {
-            "rows": 51,
-            "expected_rows": 51,
+          "labeled_real_subset": {
+            "rows": 53,
+            "expected_rows": 53,
             "expected_available": true,
             "false_normalization_rate": 0.0,
-            "reference_english_tokens": 87,
+            "reference_english_tokens": 129,
             "missing_english_tokens": 0,
             "coverage": {
-              "total_latin": 87,
-              "english_guarded": 87,
-              "pvd_resolved": 0,
-              "context_resolved": 0,
-              "unresolved_total": 0,
-              "unresolved_below_threshold": 0,
-              "unresolved_pvd_miss": 0,
-              "raw_coverage": 0.0,
-              "honest_coverage": 0.0
-            },
-            "token_accuracy": 1.0,
-            "sentence_exact_match_rate": 1.0,
-            "cer": 0.0,
-            "wer": 0.0,
-            "reference_tokens": 1068,
-            "reference_chars": 6588,
-            "by_category": {
-              "real_devanagari": {
-                "rows": 40,
-                "expected_rows": 40,
-                "expected_available": true,
-                "false_normalization_rate": 0.0,
-                "reference_english_tokens": 0,
-                "missing_english_tokens": 0,
-                "coverage": {
-                  "total_latin": 0,
-                  "english_guarded": 0,
-                  "pvd_resolved": 0,
-                  "context_resolved": 0,
-                  "unresolved_total": 0,
-                  "unresolved_below_threshold": 0,
-                  "unresolved_pvd_miss": 0,
-                  "raw_coverage": 0.0,
-                  "honest_coverage": 0.0
-                },
-                "token_accuracy": 1.0,
-                "sentence_exact_match_rate": 1.0,
-                "cer": 0.0,
-                "wer": 0.0,
-                "reference_tokens": 977,
-                "reference_chars": 6193
-              },
-              "real_english_heavy": {
-                "rows": 11,
-                "expected_rows": 11,
-                "expected_available": true,
-                "false_normalization_rate": 0.0,
-                "reference_english_tokens": 87,
-                "missing_english_tokens": 0,
-                "coverage": {
-                  "total_latin": 87,
-                  "english_guarded": 87,
-                  "pvd_resolved": 0,
-                  "context_resolved": 0,
-                  "unresolved_total": 0,
-                  "unresolved_below_threshold": 0,
-                  "unresolved_pvd_miss": 0,
-                  "raw_coverage": 0.0,
-                  "honest_coverage": 0.0
-                },
-                "token_accuracy": 1.0,
-                "sentence_exact_match_rate": 1.0,
-                "cer": 0.0,
-                "wer": 0.0,
-                "reference_tokens": 91,
-                "reference_chars": 395
-              }
-            }
-          },
-          "readiness_subset": {
-            "rows": 62,
-            "expected_rows": 0,
-            "expected_available": false,
-            "false_normalization_rate": 0.0,
-            "reference_english_tokens": 144,
-            "missing_english_tokens": 0,
-            "coverage": {
-              "total_latin": 715,
-              "english_guarded": 145,
-              "pvd_resolved": 201,
+              "total_latin": 575,
+              "english_guarded": 133,
+              "pvd_resolved": 155,
               "context_resolved": 12,
-              "unresolved_total": 357,
-              "unresolved_below_threshold": 51,
-              "unresolved_pvd_miss": 306,
-              "raw_coverage": 0.281119,
-              "honest_coverage": 0.352632
+              "unresolved_total": 275,
+              "unresolved_below_threshold": 43,
+              "unresolved_pvd_miss": 232,
+              "raw_coverage": 0.269565,
+              "honest_coverage": 0.350679
             },
+            "token_accuracy": 0.791709,
+            "sentence_exact_match_rate": 0.301887,
+            "cer": 0.1852,
+            "wer": 0.213347,
+            "reference_tokens": 989,
+            "reference_chars": 4865,
             "top_unresolved_latin": [
               {
                 "token": "plz",
@@ -4574,37 +5921,105 @@
                 "count": 3
               },
               {
-                "token": "allah",
-                "count": 3
-              },
-              {
-                "token": "aur",
-                "count": 3
-              },
-              {
                 "token": "kp",
+                "count": 2
+              },
+              {
+                "token": "radhe",
+                "count": 2
+              },
+              {
+                "token": "alish",
+                "count": 2
+              }
+            ],
+            "top_error_tokens": [
+              {
+                "expected_token": "त",
+                "actual_token": "ta",
+                "count": 6
+              },
+              {
+                "expected_token": "गीत",
+                "actual_token": "geet",
+                "count": 5
+              },
+              {
+                "expected_token": "जय",
+                "actual_token": "Jay",
+                "count": 4
+              },
+              {
+                "expected_token": "ठीक",
+                "actual_token": "thik",
+                "count": 4
+              },
+              {
+                "expected_token": "पनि",
+                "actual_token": "pani",
+                "count": 4
+              },
+              {
+                "expected_token": "लाई",
+                "actual_token": "lai",
+                "count": 4
+              },
+              {
+                "expected_token": "ले",
+                "actual_token": "le",
+                "count": 4
+              },
+              {
+                "expected_token": "Nepal",
+                "actual_token": "नेपाल",
+                "count": 3
+              },
+              {
+                "expected_token": "ठीकै",
+                "actual_token": "thikai",
+                "count": 3
+              },
+              {
+                "expected_token": "दाइ",
+                "actual_token": "दिए",
+                "count": 3
+              },
+              {
+                "expected_token": "nepal",
+                "actual_token": "नेपाल",
+                "count": 2
+              },
+              {
+                "expected_token": "कलाउटे",
+                "actual_token": "kalaute",
                 "count": 2
               }
             ],
             "by_category": {
               "real_latin": {
-                "rows": 42,
-                "expected_rows": 0,
-                "expected_available": false,
+                "rows": 33,
+                "expected_rows": 33,
+                "expected_available": true,
                 "false_normalization_rate": 0.0,
-                "reference_english_tokens": 124,
+                "reference_english_tokens": 109,
                 "missing_english_tokens": 0,
                 "coverage": {
-                  "total_latin": 652,
-                  "english_guarded": 125,
-                  "pvd_resolved": 198,
+                  "total_latin": 512,
+                  "english_guarded": 113,
+                  "pvd_resolved": 152,
                   "context_resolved": 12,
-                  "unresolved_total": 317,
-                  "unresolved_below_threshold": 45,
-                  "unresolved_pvd_miss": 272,
-                  "raw_coverage": 0.303681,
-                  "honest_coverage": 0.375712
+                  "unresolved_total": 235,
+                  "unresolved_below_threshold": 37,
+                  "unresolved_pvd_miss": 198,
+                  "raw_coverage": 0.296875,
+                  "honest_coverage": 0.380952
                 },
+                "token_accuracy": 0.631481,
+                "sentence_exact_match_rate": 0.030303,
+                "cer": 0.340732,
+                "wer": 0.377778,
+                "reference_tokens": 540,
+                "reference_chars": 2568,
                 "top_unresolved_latin": [
                   {
                     "token": "plz",
@@ -4639,27 +6054,89 @@
                     "count": 3
                   },
                   {
-                    "token": "allah",
-                    "count": 3
-                  },
-                  {
-                    "token": "aur",
-                    "count": 3
-                  },
-                  {
                     "token": "jay",
                     "count": 3
                   },
                   {
                     "token": "chai",
                     "count": 2
+                  },
+                  {
+                    "token": "thau",
+                    "count": 2
+                  },
+                  {
+                    "token": "j",
+                    "count": 2
+                  }
+                ],
+                "top_error_tokens": [
+                  {
+                    "expected_token": "त",
+                    "actual_token": "ta",
+                    "count": 6
+                  },
+                  {
+                    "expected_token": "गीत",
+                    "actual_token": "geet",
+                    "count": 5
+                  },
+                  {
+                    "expected_token": "ठीक",
+                    "actual_token": "thik",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "पनि",
+                    "actual_token": "pani",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "लाई",
+                    "actual_token": "lai",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "ले",
+                    "actual_token": "le",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "Nepal",
+                    "actual_token": "नेपाल",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "ठीकै",
+                    "actual_token": "thikai",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "दाइ",
+                    "actual_token": "दिए",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "nepal",
+                    "actual_token": "नेपाल",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "कलाउटे",
+                    "actual_token": "kalaute",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "चाहिँ",
+                    "actual_token": "chai",
+                    "count": 2
                   }
                 ]
               },
               "real_mixed": {
                 "rows": 20,
-                "expected_rows": 0,
-                "expected_available": false,
+                "expected_rows": 20,
+                "expected_available": true,
                 "false_normalization_rate": 0.0,
                 "reference_english_tokens": 20,
                 "missing_english_tokens": 0,
@@ -4674,6 +6151,12 @@
                   "raw_coverage": 0.047619,
                   "honest_coverage": 0.069767
                 },
+                "token_accuracy": 0.98441,
+                "sentence_exact_match_rate": 0.75,
+                "cer": 0.011319,
+                "wer": 0.01559,
+                "reference_tokens": 449,
+                "reference_chars": 2297,
                 "top_unresolved_latin": [
                   {
                     "token": "radhe",
@@ -4723,35 +6206,144 @@
                     "token": "uploaded",
                     "count": 1
                   }
+                ],
+                "top_error_tokens": [
+                  {
+                    "expected_token": "जय",
+                    "actual_token": "Jay",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "k",
+                    "actual_token": "का",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "केपी",
+                    "actual_token": "kp",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "टुक्रा",
+                    "actual_token": "Tukraa",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "मा",
+                    "actual_token": "ma",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "सरकार",
+                    "actual_token": "sarkar",
+                    "count": 1
+                  }
                 ]
+              }
+            }
+          },
+          "noop_subset": {
+            "rows": 51,
+            "expected_rows": 51,
+            "expected_available": true,
+            "false_normalization_rate": 0.0,
+            "reference_english_tokens": 87,
+            "missing_english_tokens": 0,
+            "coverage": {
+              "total_latin": 87,
+              "english_guarded": 87,
+              "pvd_resolved": 0,
+              "context_resolved": 0,
+              "unresolved_total": 0,
+              "unresolved_below_threshold": 0,
+              "unresolved_pvd_miss": 0,
+              "raw_coverage": 0.0,
+              "honest_coverage": 0.0
+            },
+            "token_accuracy": 1.0,
+            "sentence_exact_match_rate": 1.0,
+            "cer": 0.0,
+            "wer": 0.0,
+            "reference_tokens": 1068,
+            "reference_chars": 6588,
+            "by_category": {
+              "real_devanagari": {
+                "rows": 40,
+                "expected_rows": 40,
+                "expected_available": true,
+                "false_normalization_rate": 0.0,
+                "reference_english_tokens": 0,
+                "missing_english_tokens": 0,
+                "coverage": {
+                  "total_latin": 0,
+                  "english_guarded": 0,
+                  "pvd_resolved": 0,
+                  "context_resolved": 0,
+                  "unresolved_total": 0,
+                  "unresolved_below_threshold": 0,
+                  "unresolved_pvd_miss": 0,
+                  "raw_coverage": 0.0,
+                  "honest_coverage": 0.0
+                },
+                "token_accuracy": 1.0,
+                "sentence_exact_match_rate": 1.0,
+                "cer": 0.0,
+                "wer": 0.0,
+                "reference_tokens": 977,
+                "reference_chars": 6193
+              },
+              "real_english_heavy": {
+                "rows": 11,
+                "expected_rows": 11,
+                "expected_available": true,
+                "false_normalization_rate": 0.0,
+                "reference_english_tokens": 87,
+                "missing_english_tokens": 0,
+                "coverage": {
+                  "total_latin": 87,
+                  "english_guarded": 87,
+                  "pvd_resolved": 0,
+                  "context_resolved": 0,
+                  "unresolved_total": 0,
+                  "unresolved_below_threshold": 0,
+                  "unresolved_pvd_miss": 0,
+                  "raw_coverage": 0.0,
+                  "honest_coverage": 0.0
+                },
+                "token_accuracy": 1.0,
+                "sentence_exact_match_rate": 1.0,
+                "cer": 0.0,
+                "wer": 0.0,
+                "reference_tokens": 91,
+                "reference_chars": 395
               }
             }
           },
           "all_rows": {
             "overall": {
-              "rows": 113,
-              "expected_rows": 51,
+              "rows": 104,
+              "expected_rows": 104,
               "expected_available": true,
               "false_normalization_rate": 0.0,
-              "reference_english_tokens": 231,
+              "reference_english_tokens": 216,
               "missing_english_tokens": 0,
               "coverage": {
-                "total_latin": 802,
-                "english_guarded": 232,
-                "pvd_resolved": 201,
+                "total_latin": 662,
+                "english_guarded": 220,
+                "pvd_resolved": 155,
                 "context_resolved": 12,
-                "unresolved_total": 357,
-                "unresolved_below_threshold": 51,
-                "unresolved_pvd_miss": 306,
-                "raw_coverage": 0.250623,
-                "honest_coverage": 0.352632
+                "unresolved_total": 275,
+                "unresolved_below_threshold": 43,
+                "unresolved_pvd_miss": 232,
+                "raw_coverage": 0.234139,
+                "honest_coverage": 0.350679
               },
-              "token_accuracy": 1.0,
-              "sentence_exact_match_rate": 1.0,
-              "cer": 0.0,
-              "wer": 0.0,
-              "reference_tokens": 1068,
-              "reference_chars": 6588,
+              "token_accuracy": 0.899854,
+              "sentence_exact_match_rate": 0.644231,
+              "cer": 0.078669,
+              "wer": 0.102577,
+              "reference_tokens": 2057,
+              "reference_chars": 11453,
               "top_unresolved_latin": [
                 {
                   "token": "plz",
@@ -4790,15 +6382,77 @@
                   "count": 3
                 },
                 {
-                  "token": "allah",
-                  "count": 3
-                },
-                {
-                  "token": "aur",
-                  "count": 3
-                },
-                {
                   "token": "kp",
+                  "count": 2
+                },
+                {
+                  "token": "radhe",
+                  "count": 2
+                },
+                {
+                  "token": "alish",
+                  "count": 2
+                }
+              ],
+              "top_error_tokens": [
+                {
+                  "expected_token": "त",
+                  "actual_token": "ta",
+                  "count": 6
+                },
+                {
+                  "expected_token": "गीत",
+                  "actual_token": "geet",
+                  "count": 5
+                },
+                {
+                  "expected_token": "जय",
+                  "actual_token": "Jay",
+                  "count": 4
+                },
+                {
+                  "expected_token": "ठीक",
+                  "actual_token": "thik",
+                  "count": 4
+                },
+                {
+                  "expected_token": "पनि",
+                  "actual_token": "pani",
+                  "count": 4
+                },
+                {
+                  "expected_token": "लाई",
+                  "actual_token": "lai",
+                  "count": 4
+                },
+                {
+                  "expected_token": "ले",
+                  "actual_token": "le",
+                  "count": 4
+                },
+                {
+                  "expected_token": "Nepal",
+                  "actual_token": "नेपाल",
+                  "count": 3
+                },
+                {
+                  "expected_token": "ठीकै",
+                  "actual_token": "thikai",
+                  "count": 3
+                },
+                {
+                  "expected_token": "दाइ",
+                  "actual_token": "दिए",
+                  "count": 3
+                },
+                {
+                  "expected_token": "nepal",
+                  "actual_token": "नेपाल",
+                  "count": 2
+                },
+                {
+                  "expected_token": "कलाउटे",
+                  "actual_token": "kalaute",
                   "count": 2
                 }
               ]
@@ -4855,23 +6509,29 @@
                 "reference_chars": 395
               },
               "real_latin": {
-                "rows": 42,
-                "expected_rows": 0,
-                "expected_available": false,
+                "rows": 33,
+                "expected_rows": 33,
+                "expected_available": true,
                 "false_normalization_rate": 0.0,
-                "reference_english_tokens": 124,
+                "reference_english_tokens": 109,
                 "missing_english_tokens": 0,
                 "coverage": {
-                  "total_latin": 652,
-                  "english_guarded": 125,
-                  "pvd_resolved": 198,
+                  "total_latin": 512,
+                  "english_guarded": 113,
+                  "pvd_resolved": 152,
                   "context_resolved": 12,
-                  "unresolved_total": 317,
-                  "unresolved_below_threshold": 45,
-                  "unresolved_pvd_miss": 272,
-                  "raw_coverage": 0.303681,
-                  "honest_coverage": 0.375712
+                  "unresolved_total": 235,
+                  "unresolved_below_threshold": 37,
+                  "unresolved_pvd_miss": 198,
+                  "raw_coverage": 0.296875,
+                  "honest_coverage": 0.380952
                 },
+                "token_accuracy": 0.631481,
+                "sentence_exact_match_rate": 0.030303,
+                "cer": 0.340732,
+                "wer": 0.377778,
+                "reference_tokens": 540,
+                "reference_chars": 2568,
                 "top_unresolved_latin": [
                   {
                     "token": "plz",
@@ -4906,27 +6566,89 @@
                     "count": 3
                   },
                   {
-                    "token": "allah",
-                    "count": 3
-                  },
-                  {
-                    "token": "aur",
-                    "count": 3
-                  },
-                  {
                     "token": "jay",
                     "count": 3
                   },
                   {
                     "token": "chai",
                     "count": 2
+                  },
+                  {
+                    "token": "thau",
+                    "count": 2
+                  },
+                  {
+                    "token": "j",
+                    "count": 2
+                  }
+                ],
+                "top_error_tokens": [
+                  {
+                    "expected_token": "त",
+                    "actual_token": "ta",
+                    "count": 6
+                  },
+                  {
+                    "expected_token": "गीत",
+                    "actual_token": "geet",
+                    "count": 5
+                  },
+                  {
+                    "expected_token": "ठीक",
+                    "actual_token": "thik",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "पनि",
+                    "actual_token": "pani",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "लाई",
+                    "actual_token": "lai",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "ले",
+                    "actual_token": "le",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "Nepal",
+                    "actual_token": "नेपाल",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "ठीकै",
+                    "actual_token": "thikai",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "दाइ",
+                    "actual_token": "दिए",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "nepal",
+                    "actual_token": "नेपाल",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "कलाउटे",
+                    "actual_token": "kalaute",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "चाहिँ",
+                    "actual_token": "chai",
+                    "count": 2
                   }
                 ]
               },
               "real_mixed": {
                 "rows": 20,
-                "expected_rows": 0,
-                "expected_available": false,
+                "expected_rows": 20,
+                "expected_available": true,
                 "false_normalization_rate": 0.0,
                 "reference_english_tokens": 20,
                 "missing_english_tokens": 0,
@@ -4941,6 +6663,12 @@
                   "raw_coverage": 0.047619,
                   "honest_coverage": 0.069767
                 },
+                "token_accuracy": 0.98441,
+                "sentence_exact_match_rate": 0.75,
+                "cer": 0.011319,
+                "wer": 0.01559,
+                "reference_tokens": 449,
+                "reference_chars": 2297,
                 "top_unresolved_latin": [
                   {
                     "token": "radhe",
@@ -4990,6 +6718,38 @@
                     "token": "uploaded",
                     "count": 1
                   }
+                ],
+                "top_error_tokens": [
+                  {
+                    "expected_token": "जय",
+                    "actual_token": "Jay",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "k",
+                    "actual_token": "का",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "केपी",
+                    "actual_token": "kp",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "टुक्रा",
+                    "actual_token": "Tukraa",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "मा",
+                    "actual_token": "ma",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "सरकार",
+                    "actual_token": "sarkar",
+                    "count": 1
+                  }
                 ]
               }
             }
@@ -4997,101 +6757,30 @@
         },
         "corpus_pvd_default": {
           "description": "real-corpus PVD (32,212 entries), threshold 0.70, context scoring off",
-          "expected_subset": {
-            "rows": 51,
-            "expected_rows": 51,
+          "labeled_real_subset": {
+            "rows": 53,
+            "expected_rows": 53,
             "expected_available": true,
             "false_normalization_rate": 0.0,
-            "reference_english_tokens": 87,
+            "reference_english_tokens": 129,
             "missing_english_tokens": 0,
             "coverage": {
-              "total_latin": 87,
-              "english_guarded": 87,
-              "pvd_resolved": 0,
+              "total_latin": 575,
+              "english_guarded": 133,
+              "pvd_resolved": 211,
               "context_resolved": 0,
-              "unresolved_total": 0,
-              "unresolved_below_threshold": 0,
-              "unresolved_pvd_miss": 0,
-              "raw_coverage": 0.0,
-              "honest_coverage": 0.0
+              "unresolved_total": 231,
+              "unresolved_below_threshold": 184,
+              "unresolved_pvd_miss": 47,
+              "raw_coverage": 0.366957,
+              "honest_coverage": 0.477376
             },
-            "token_accuracy": 1.0,
-            "sentence_exact_match_rate": 1.0,
-            "cer": 0.0,
-            "wer": 0.0,
-            "reference_tokens": 1068,
-            "reference_chars": 6588,
-            "by_category": {
-              "real_devanagari": {
-                "rows": 40,
-                "expected_rows": 40,
-                "expected_available": true,
-                "false_normalization_rate": 0.0,
-                "reference_english_tokens": 0,
-                "missing_english_tokens": 0,
-                "coverage": {
-                  "total_latin": 0,
-                  "english_guarded": 0,
-                  "pvd_resolved": 0,
-                  "context_resolved": 0,
-                  "unresolved_total": 0,
-                  "unresolved_below_threshold": 0,
-                  "unresolved_pvd_miss": 0,
-                  "raw_coverage": 0.0,
-                  "honest_coverage": 0.0
-                },
-                "token_accuracy": 1.0,
-                "sentence_exact_match_rate": 1.0,
-                "cer": 0.0,
-                "wer": 0.0,
-                "reference_tokens": 977,
-                "reference_chars": 6193
-              },
-              "real_english_heavy": {
-                "rows": 11,
-                "expected_rows": 11,
-                "expected_available": true,
-                "false_normalization_rate": 0.0,
-                "reference_english_tokens": 87,
-                "missing_english_tokens": 0,
-                "coverage": {
-                  "total_latin": 87,
-                  "english_guarded": 87,
-                  "pvd_resolved": 0,
-                  "context_resolved": 0,
-                  "unresolved_total": 0,
-                  "unresolved_below_threshold": 0,
-                  "unresolved_pvd_miss": 0,
-                  "raw_coverage": 0.0,
-                  "honest_coverage": 0.0
-                },
-                "token_accuracy": 1.0,
-                "sentence_exact_match_rate": 1.0,
-                "cer": 0.0,
-                "wer": 0.0,
-                "reference_tokens": 91,
-                "reference_chars": 395
-              }
-            }
-          },
-          "readiness_subset": {
-            "rows": 62,
-            "expected_rows": 0,
-            "expected_available": false,
-            "false_normalization_rate": 0.0,
-            "reference_english_tokens": 144,
-            "missing_english_tokens": 0,
-            "coverage": {
-              "total_latin": 715,
-              "english_guarded": 145,
-              "pvd_resolved": 273,
-              "context_resolved": 0,
-              "unresolved_total": 297,
-              "unresolved_below_threshold": 238,
-              "unresolved_pvd_miss": 59,
-              "raw_coverage": 0.381818,
-              "honest_coverage": 0.478947
-            },
+            "token_accuracy": 0.804853,
+            "sentence_exact_match_rate": 0.207547,
+            "cer": 0.16999,
+            "wer": 0.200202,
+            "reference_tokens": 989,
+            "reference_chars": 4865,
             "top_unresolved_latin": [
               {
                 "token": "plz",
@@ -5123,562 +6812,6 @@
               },
               {
                 "token": "thikai",
-                "count": 3
-              },
-              {
-                "token": "bhai",
-                "count": 3
-              },
-              {
-                "token": "balen",
-                "count": 2
-              },
-              {
-                "token": "vten",
-                "count": 2
-              },
-              {
-                "token": "thau",
-                "count": 2
-              }
-            ],
-            "by_category": {
-              "real_latin": {
-                "rows": 42,
-                "expected_rows": 0,
-                "expected_available": false,
-                "false_normalization_rate": 0.0,
-                "reference_english_tokens": 124,
-                "missing_english_tokens": 0,
-                "coverage": {
-                  "total_latin": 652,
-                  "english_guarded": 125,
-                  "pvd_resolved": 256,
-                  "context_resolved": 0,
-                  "unresolved_total": 271,
-                  "unresolved_below_threshold": 220,
-                  "unresolved_pvd_miss": 51,
-                  "raw_coverage": 0.392638,
-                  "honest_coverage": 0.485769
-                },
-                "top_unresolved_latin": [
-                  {
-                    "token": "plz",
-                    "count": 26
-                  },
-                  {
-                    "token": "ma",
-                    "count": 7
-                  },
-                  {
-                    "token": "geet",
-                    "count": 6
-                  },
-                  {
-                    "token": "ta",
-                    "count": 6
-                  },
-                  {
-                    "token": "lai",
-                    "count": 4
-                  },
-                  {
-                    "token": "le",
-                    "count": 4
-                  },
-                  {
-                    "token": "thik",
-                    "count": 4
-                  },
-                  {
-                    "token": "thikai",
-                    "count": 3
-                  },
-                  {
-                    "token": "bhai",
-                    "count": 3
-                  },
-                  {
-                    "token": "thau",
-                    "count": 2
-                  },
-                  {
-                    "token": "mitho",
-                    "count": 2
-                  },
-                  {
-                    "token": "huni",
-                    "count": 2
-                  }
-                ]
-              },
-              "real_mixed": {
-                "rows": 20,
-                "expected_rows": 0,
-                "expected_available": false,
-                "false_normalization_rate": 0.0,
-                "reference_english_tokens": 20,
-                "missing_english_tokens": 0,
-                "coverage": {
-                  "total_latin": 63,
-                  "english_guarded": 20,
-                  "pvd_resolved": 17,
-                  "context_resolved": 0,
-                  "unresolved_total": 26,
-                  "unresolved_below_threshold": 18,
-                  "unresolved_pvd_miss": 8,
-                  "raw_coverage": 0.269841,
-                  "honest_coverage": 0.395349
-                },
-                "top_unresolved_latin": [
-                  {
-                    "token": "balen",
-                    "count": 2
-                  },
-                  {
-                    "token": "vten",
-                    "count": 2
-                  },
-                  {
-                    "token": "s",
-                    "count": 1
-                  },
-                  {
-                    "token": "t",
-                    "count": 1
-                  },
-                  {
-                    "token": "bhachan",
-                    "count": 1
-                  },
-                  {
-                    "token": "trf",
-                    "count": 1
-                  },
-                  {
-                    "token": "parnk",
-                    "count": 1
-                  },
-                  {
-                    "token": "lol",
-                    "count": 1
-                  },
-                  {
-                    "token": "songs",
-                    "count": 1
-                  },
-                  {
-                    "token": "uploaded",
-                    "count": 1
-                  },
-                  {
-                    "token": "playlist",
-                    "count": 1
-                  },
-                  {
-                    "token": "ma",
-                    "count": 1
-                  }
-                ]
-              }
-            }
-          },
-          "all_rows": {
-            "overall": {
-              "rows": 113,
-              "expected_rows": 51,
-              "expected_available": true,
-              "false_normalization_rate": 0.0,
-              "reference_english_tokens": 231,
-              "missing_english_tokens": 0,
-              "coverage": {
-                "total_latin": 802,
-                "english_guarded": 232,
-                "pvd_resolved": 273,
-                "context_resolved": 0,
-                "unresolved_total": 297,
-                "unresolved_below_threshold": 238,
-                "unresolved_pvd_miss": 59,
-                "raw_coverage": 0.340399,
-                "honest_coverage": 0.478947
-              },
-              "token_accuracy": 1.0,
-              "sentence_exact_match_rate": 1.0,
-              "cer": 0.0,
-              "wer": 0.0,
-              "reference_tokens": 1068,
-              "reference_chars": 6588,
-              "top_unresolved_latin": [
-                {
-                  "token": "plz",
-                  "count": 26
-                },
-                {
-                  "token": "ma",
-                  "count": 8
-                },
-                {
-                  "token": "geet",
-                  "count": 6
-                },
-                {
-                  "token": "ta",
-                  "count": 6
-                },
-                {
-                  "token": "le",
-                  "count": 5
-                },
-                {
-                  "token": "lai",
-                  "count": 4
-                },
-                {
-                  "token": "thik",
-                  "count": 4
-                },
-                {
-                  "token": "thikai",
-                  "count": 3
-                },
-                {
-                  "token": "bhai",
-                  "count": 3
-                },
-                {
-                  "token": "balen",
-                  "count": 2
-                },
-                {
-                  "token": "vten",
-                  "count": 2
-                },
-                {
-                  "token": "thau",
-                  "count": 2
-                }
-              ]
-            },
-            "by_category": {
-              "real_devanagari": {
-                "rows": 40,
-                "expected_rows": 40,
-                "expected_available": true,
-                "false_normalization_rate": 0.0,
-                "reference_english_tokens": 0,
-                "missing_english_tokens": 0,
-                "coverage": {
-                  "total_latin": 0,
-                  "english_guarded": 0,
-                  "pvd_resolved": 0,
-                  "context_resolved": 0,
-                  "unresolved_total": 0,
-                  "unresolved_below_threshold": 0,
-                  "unresolved_pvd_miss": 0,
-                  "raw_coverage": 0.0,
-                  "honest_coverage": 0.0
-                },
-                "token_accuracy": 1.0,
-                "sentence_exact_match_rate": 1.0,
-                "cer": 0.0,
-                "wer": 0.0,
-                "reference_tokens": 977,
-                "reference_chars": 6193
-              },
-              "real_english_heavy": {
-                "rows": 11,
-                "expected_rows": 11,
-                "expected_available": true,
-                "false_normalization_rate": 0.0,
-                "reference_english_tokens": 87,
-                "missing_english_tokens": 0,
-                "coverage": {
-                  "total_latin": 87,
-                  "english_guarded": 87,
-                  "pvd_resolved": 0,
-                  "context_resolved": 0,
-                  "unresolved_total": 0,
-                  "unresolved_below_threshold": 0,
-                  "unresolved_pvd_miss": 0,
-                  "raw_coverage": 0.0,
-                  "honest_coverage": 0.0
-                },
-                "token_accuracy": 1.0,
-                "sentence_exact_match_rate": 1.0,
-                "cer": 0.0,
-                "wer": 0.0,
-                "reference_tokens": 91,
-                "reference_chars": 395
-              },
-              "real_latin": {
-                "rows": 42,
-                "expected_rows": 0,
-                "expected_available": false,
-                "false_normalization_rate": 0.0,
-                "reference_english_tokens": 124,
-                "missing_english_tokens": 0,
-                "coverage": {
-                  "total_latin": 652,
-                  "english_guarded": 125,
-                  "pvd_resolved": 256,
-                  "context_resolved": 0,
-                  "unresolved_total": 271,
-                  "unresolved_below_threshold": 220,
-                  "unresolved_pvd_miss": 51,
-                  "raw_coverage": 0.392638,
-                  "honest_coverage": 0.485769
-                },
-                "top_unresolved_latin": [
-                  {
-                    "token": "plz",
-                    "count": 26
-                  },
-                  {
-                    "token": "ma",
-                    "count": 7
-                  },
-                  {
-                    "token": "geet",
-                    "count": 6
-                  },
-                  {
-                    "token": "ta",
-                    "count": 6
-                  },
-                  {
-                    "token": "lai",
-                    "count": 4
-                  },
-                  {
-                    "token": "le",
-                    "count": 4
-                  },
-                  {
-                    "token": "thik",
-                    "count": 4
-                  },
-                  {
-                    "token": "thikai",
-                    "count": 3
-                  },
-                  {
-                    "token": "bhai",
-                    "count": 3
-                  },
-                  {
-                    "token": "thau",
-                    "count": 2
-                  },
-                  {
-                    "token": "mitho",
-                    "count": 2
-                  },
-                  {
-                    "token": "huni",
-                    "count": 2
-                  }
-                ]
-              },
-              "real_mixed": {
-                "rows": 20,
-                "expected_rows": 0,
-                "expected_available": false,
-                "false_normalization_rate": 0.0,
-                "reference_english_tokens": 20,
-                "missing_english_tokens": 0,
-                "coverage": {
-                  "total_latin": 63,
-                  "english_guarded": 20,
-                  "pvd_resolved": 17,
-                  "context_resolved": 0,
-                  "unresolved_total": 26,
-                  "unresolved_below_threshold": 18,
-                  "unresolved_pvd_miss": 8,
-                  "raw_coverage": 0.269841,
-                  "honest_coverage": 0.395349
-                },
-                "top_unresolved_latin": [
-                  {
-                    "token": "balen",
-                    "count": 2
-                  },
-                  {
-                    "token": "vten",
-                    "count": 2
-                  },
-                  {
-                    "token": "s",
-                    "count": 1
-                  },
-                  {
-                    "token": "t",
-                    "count": 1
-                  },
-                  {
-                    "token": "bhachan",
-                    "count": 1
-                  },
-                  {
-                    "token": "trf",
-                    "count": 1
-                  },
-                  {
-                    "token": "parnk",
-                    "count": 1
-                  },
-                  {
-                    "token": "lol",
-                    "count": 1
-                  },
-                  {
-                    "token": "songs",
-                    "count": 1
-                  },
-                  {
-                    "token": "uploaded",
-                    "count": 1
-                  },
-                  {
-                    "token": "playlist",
-                    "count": 1
-                  },
-                  {
-                    "token": "ma",
-                    "count": 1
-                  }
-                ]
-              }
-            }
-          }
-        },
-        "corpus_pvd_corpus_context": {
-          "description": "real-corpus PVD + opt-in real-corpus bigram/surface context scorer",
-          "expected_subset": {
-            "rows": 51,
-            "expected_rows": 51,
-            "expected_available": true,
-            "false_normalization_rate": 0.0,
-            "reference_english_tokens": 87,
-            "missing_english_tokens": 0,
-            "coverage": {
-              "total_latin": 87,
-              "english_guarded": 87,
-              "pvd_resolved": 0,
-              "context_resolved": 0,
-              "unresolved_total": 0,
-              "unresolved_below_threshold": 0,
-              "unresolved_pvd_miss": 0,
-              "raw_coverage": 0.0,
-              "honest_coverage": 0.0
-            },
-            "token_accuracy": 1.0,
-            "sentence_exact_match_rate": 1.0,
-            "cer": 0.0,
-            "wer": 0.0,
-            "reference_tokens": 1068,
-            "reference_chars": 6588,
-            "by_category": {
-              "real_devanagari": {
-                "rows": 40,
-                "expected_rows": 40,
-                "expected_available": true,
-                "false_normalization_rate": 0.0,
-                "reference_english_tokens": 0,
-                "missing_english_tokens": 0,
-                "coverage": {
-                  "total_latin": 0,
-                  "english_guarded": 0,
-                  "pvd_resolved": 0,
-                  "context_resolved": 0,
-                  "unresolved_total": 0,
-                  "unresolved_below_threshold": 0,
-                  "unresolved_pvd_miss": 0,
-                  "raw_coverage": 0.0,
-                  "honest_coverage": 0.0
-                },
-                "token_accuracy": 1.0,
-                "sentence_exact_match_rate": 1.0,
-                "cer": 0.0,
-                "wer": 0.0,
-                "reference_tokens": 977,
-                "reference_chars": 6193
-              },
-              "real_english_heavy": {
-                "rows": 11,
-                "expected_rows": 11,
-                "expected_available": true,
-                "false_normalization_rate": 0.0,
-                "reference_english_tokens": 87,
-                "missing_english_tokens": 0,
-                "coverage": {
-                  "total_latin": 87,
-                  "english_guarded": 87,
-                  "pvd_resolved": 0,
-                  "context_resolved": 0,
-                  "unresolved_total": 0,
-                  "unresolved_below_threshold": 0,
-                  "unresolved_pvd_miss": 0,
-                  "raw_coverage": 0.0,
-                  "honest_coverage": 0.0
-                },
-                "token_accuracy": 1.0,
-                "sentence_exact_match_rate": 1.0,
-                "cer": 0.0,
-                "wer": 0.0,
-                "reference_tokens": 91,
-                "reference_chars": 395
-              }
-            }
-          },
-          "readiness_subset": {
-            "rows": 62,
-            "expected_rows": 0,
-            "expected_available": false,
-            "false_normalization_rate": 0.0,
-            "reference_english_tokens": 144,
-            "missing_english_tokens": 0,
-            "coverage": {
-              "total_latin": 715,
-              "english_guarded": 145,
-              "pvd_resolved": 271,
-              "context_resolved": 10,
-              "unresolved_total": 289,
-              "unresolved_below_threshold": 230,
-              "unresolved_pvd_miss": 59,
-              "raw_coverage": 0.379021,
-              "honest_coverage": 0.475439
-            },
-            "top_unresolved_latin": [
-              {
-                "token": "plz",
-                "count": 26
-              },
-              {
-                "token": "geet",
-                "count": 6
-              },
-              {
-                "token": "ta",
-                "count": 6
-              },
-              {
-                "token": "le",
-                "count": 5
-              },
-              {
-                "token": "lai",
-                "count": 4
-              },
-              {
-                "token": "thik",
-                "count": 4
-              },
-              {
-                "token": "thikai",
-                "count": 3
-              },
-              {
-                "token": "bhai",
                 "count": 3
               },
               {
@@ -5698,29 +6831,101 @@
                 "count": 2
               }
             ],
+            "top_error_tokens": [
+              {
+                "expected_token": "त",
+                "actual_token": "ta",
+                "count": 6
+              },
+              {
+                "expected_token": "मा",
+                "actual_token": "ma",
+                "count": 6
+              },
+              {
+                "expected_token": "गीत",
+                "actual_token": "geet",
+                "count": 5
+              },
+              {
+                "expected_token": "चाहिँ",
+                "actual_token": "छै",
+                "count": 4
+              },
+              {
+                "expected_token": "ठीक",
+                "actual_token": "thik",
+                "count": 4
+              },
+              {
+                "expected_token": "लाई",
+                "actual_token": "lai",
+                "count": 4
+              },
+              {
+                "expected_token": "Nepal",
+                "actual_token": "नेपाल",
+                "count": 3
+              },
+              {
+                "expected_token": "ठीकै",
+                "actual_token": "thikai",
+                "count": 3
+              },
+              {
+                "expected_token": "ले",
+                "actual_token": "le",
+                "count": 3
+              },
+              {
+                "expected_token": "BiBek",
+                "actual_token": "भएका",
+                "count": 2
+              },
+              {
+                "expected_token": "Radhe",
+                "actual_token": "राधे",
+                "count": 2
+              },
+              {
+                "expected_token": "alish",
+                "actual_token": "अलिश",
+                "count": 2
+              }
+            ],
             "by_category": {
               "real_latin": {
-                "rows": 42,
-                "expected_rows": 0,
-                "expected_available": false,
+                "rows": 33,
+                "expected_rows": 33,
+                "expected_available": true,
                 "false_normalization_rate": 0.0,
-                "reference_english_tokens": 124,
+                "reference_english_tokens": 109,
                 "missing_english_tokens": 0,
                 "coverage": {
-                  "total_latin": 652,
-                  "english_guarded": 125,
-                  "pvd_resolved": 254,
-                  "context_resolved": 10,
-                  "unresolved_total": 263,
-                  "unresolved_below_threshold": 212,
-                  "unresolved_pvd_miss": 51,
-                  "raw_coverage": 0.389571,
-                  "honest_coverage": 0.481973
+                  "total_latin": 512,
+                  "english_guarded": 113,
+                  "pvd_resolved": 194,
+                  "context_resolved": 0,
+                  "unresolved_total": 205,
+                  "unresolved_below_threshold": 166,
+                  "unresolved_pvd_miss": 39,
+                  "raw_coverage": 0.378906,
+                  "honest_coverage": 0.486216
                 },
+                "token_accuracy": 0.672222,
+                "sentence_exact_match_rate": 0.060606,
+                "cer": 0.290498,
+                "wer": 0.337037,
+                "reference_tokens": 540,
+                "reference_chars": 2568,
                 "top_unresolved_latin": [
                   {
                     "token": "plz",
                     "count": 26
+                  },
+                  {
+                    "token": "ma",
+                    "count": 7
                   },
                   {
                     "token": "geet",
@@ -5747,10 +6952,6 @@
                     "count": 3
                   },
                   {
-                    "token": "bhai",
-                    "count": 3
-                  },
-                  {
                     "token": "thau",
                     "count": 2
                   },
@@ -5763,15 +6964,77 @@
                     "count": 2
                   },
                   {
-                    "token": "subhan",
+                    "token": "bata",
+                    "count": 2
+                  }
+                ],
+                "top_error_tokens": [
+                  {
+                    "expected_token": "त",
+                    "actual_token": "ta",
+                    "count": 6
+                  },
+                  {
+                    "expected_token": "गीत",
+                    "actual_token": "geet",
+                    "count": 5
+                  },
+                  {
+                    "expected_token": "मा",
+                    "actual_token": "ma",
+                    "count": 5
+                  },
+                  {
+                    "expected_token": "चाहिँ",
+                    "actual_token": "छै",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "ठीक",
+                    "actual_token": "thik",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "लाई",
+                    "actual_token": "lai",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "Nepal",
+                    "actual_token": "नेपाल",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "ठीकै",
+                    "actual_token": "thikai",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "ले",
+                    "actual_token": "le",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "BiBek",
+                    "actual_token": "भएका",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "nepal",
+                    "actual_token": "नेपाल",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "अरू",
+                    "actual_token": "अरु",
                     "count": 2
                   }
                 ]
               },
               "real_mixed": {
                 "rows": 20,
-                "expected_rows": 0,
-                "expected_available": false,
+                "expected_rows": 20,
+                "expected_available": true,
                 "false_normalization_rate": 0.0,
                 "reference_english_tokens": 20,
                 "missing_english_tokens": 0,
@@ -5786,6 +7049,12 @@
                   "raw_coverage": 0.269841,
                   "honest_coverage": 0.395349
                 },
+                "token_accuracy": 0.964365,
+                "sentence_exact_match_rate": 0.45,
+                "cer": 0.035263,
+                "wer": 0.035635,
+                "reference_tokens": 449,
+                "reference_chars": 2297,
                 "top_unresolved_latin": [
                   {
                     "token": "balen",
@@ -5835,39 +7104,182 @@
                     "token": "ma",
                     "count": 1
                   }
+                ],
+                "top_error_tokens": [
+                  {
+                    "expected_token": "Radhe",
+                    "actual_token": "राधे",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "Kitchen",
+                    "actual_token": "काट्छन्",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "Z",
+                    "actual_token": "जा",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "alish",
+                    "actual_token": "अलिश",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "artist",
+                    "actual_token": "आर्टिस्ट",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "facebook",
+                    "actual_token": "फेसबुक",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "k",
+                    "actual_token": "का",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "kharayo",
+                    "actual_token": "खरायो",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "skip",
+                    "actual_token": "स्किप",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "tesaiii",
+                    "actual_token": "टासी",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "tiktok",
+                    "actual_token": "टिकटक",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "केपी",
+                    "actual_token": "कप",
+                    "count": 1
+                  }
                 ]
+              }
+            }
+          },
+          "noop_subset": {
+            "rows": 51,
+            "expected_rows": 51,
+            "expected_available": true,
+            "false_normalization_rate": 0.0,
+            "reference_english_tokens": 87,
+            "missing_english_tokens": 0,
+            "coverage": {
+              "total_latin": 87,
+              "english_guarded": 87,
+              "pvd_resolved": 0,
+              "context_resolved": 0,
+              "unresolved_total": 0,
+              "unresolved_below_threshold": 0,
+              "unresolved_pvd_miss": 0,
+              "raw_coverage": 0.0,
+              "honest_coverage": 0.0
+            },
+            "token_accuracy": 1.0,
+            "sentence_exact_match_rate": 1.0,
+            "cer": 0.0,
+            "wer": 0.0,
+            "reference_tokens": 1068,
+            "reference_chars": 6588,
+            "by_category": {
+              "real_devanagari": {
+                "rows": 40,
+                "expected_rows": 40,
+                "expected_available": true,
+                "false_normalization_rate": 0.0,
+                "reference_english_tokens": 0,
+                "missing_english_tokens": 0,
+                "coverage": {
+                  "total_latin": 0,
+                  "english_guarded": 0,
+                  "pvd_resolved": 0,
+                  "context_resolved": 0,
+                  "unresolved_total": 0,
+                  "unresolved_below_threshold": 0,
+                  "unresolved_pvd_miss": 0,
+                  "raw_coverage": 0.0,
+                  "honest_coverage": 0.0
+                },
+                "token_accuracy": 1.0,
+                "sentence_exact_match_rate": 1.0,
+                "cer": 0.0,
+                "wer": 0.0,
+                "reference_tokens": 977,
+                "reference_chars": 6193
+              },
+              "real_english_heavy": {
+                "rows": 11,
+                "expected_rows": 11,
+                "expected_available": true,
+                "false_normalization_rate": 0.0,
+                "reference_english_tokens": 87,
+                "missing_english_tokens": 0,
+                "coverage": {
+                  "total_latin": 87,
+                  "english_guarded": 87,
+                  "pvd_resolved": 0,
+                  "context_resolved": 0,
+                  "unresolved_total": 0,
+                  "unresolved_below_threshold": 0,
+                  "unresolved_pvd_miss": 0,
+                  "raw_coverage": 0.0,
+                  "honest_coverage": 0.0
+                },
+                "token_accuracy": 1.0,
+                "sentence_exact_match_rate": 1.0,
+                "cer": 0.0,
+                "wer": 0.0,
+                "reference_tokens": 91,
+                "reference_chars": 395
               }
             }
           },
           "all_rows": {
             "overall": {
-              "rows": 113,
-              "expected_rows": 51,
+              "rows": 104,
+              "expected_rows": 104,
               "expected_available": true,
               "false_normalization_rate": 0.0,
-              "reference_english_tokens": 231,
+              "reference_english_tokens": 216,
               "missing_english_tokens": 0,
               "coverage": {
-                "total_latin": 802,
-                "english_guarded": 232,
-                "pvd_resolved": 271,
-                "context_resolved": 10,
-                "unresolved_total": 289,
-                "unresolved_below_threshold": 230,
-                "unresolved_pvd_miss": 59,
-                "raw_coverage": 0.337905,
-                "honest_coverage": 0.475439
+                "total_latin": 662,
+                "english_guarded": 220,
+                "pvd_resolved": 211,
+                "context_resolved": 0,
+                "unresolved_total": 231,
+                "unresolved_below_threshold": 184,
+                "unresolved_pvd_miss": 47,
+                "raw_coverage": 0.318731,
+                "honest_coverage": 0.477376
               },
-              "token_accuracy": 1.0,
-              "sentence_exact_match_rate": 1.0,
-              "cer": 0.0,
-              "wer": 0.0,
-              "reference_tokens": 1068,
-              "reference_chars": 6588,
+              "token_accuracy": 0.906174,
+              "sentence_exact_match_rate": 0.596154,
+              "cer": 0.072208,
+              "wer": 0.096257,
+              "reference_tokens": 2057,
+              "reference_chars": 11453,
               "top_unresolved_latin": [
                 {
                   "token": "plz",
                   "count": 26
+                },
+                {
+                  "token": "ma",
+                  "count": 8
                 },
                 {
                   "token": "geet",
@@ -5894,10 +7306,6 @@
                   "count": 3
                 },
                 {
-                  "token": "bhai",
-                  "count": 3
-                },
-                {
                   "token": "balen",
                   "count": 2
                 },
@@ -5911,6 +7319,68 @@
                 },
                 {
                   "token": "mitho",
+                  "count": 2
+                }
+              ],
+              "top_error_tokens": [
+                {
+                  "expected_token": "त",
+                  "actual_token": "ta",
+                  "count": 6
+                },
+                {
+                  "expected_token": "मा",
+                  "actual_token": "ma",
+                  "count": 6
+                },
+                {
+                  "expected_token": "गीत",
+                  "actual_token": "geet",
+                  "count": 5
+                },
+                {
+                  "expected_token": "चाहिँ",
+                  "actual_token": "छै",
+                  "count": 4
+                },
+                {
+                  "expected_token": "ठीक",
+                  "actual_token": "thik",
+                  "count": 4
+                },
+                {
+                  "expected_token": "लाई",
+                  "actual_token": "lai",
+                  "count": 4
+                },
+                {
+                  "expected_token": "Nepal",
+                  "actual_token": "नेपाल",
+                  "count": 3
+                },
+                {
+                  "expected_token": "ठीकै",
+                  "actual_token": "thikai",
+                  "count": 3
+                },
+                {
+                  "expected_token": "ले",
+                  "actual_token": "le",
+                  "count": 3
+                },
+                {
+                  "expected_token": "BiBek",
+                  "actual_token": "भएका",
+                  "count": 2
+                },
+                {
+                  "expected_token": "Radhe",
+                  "actual_token": "राधे",
+                  "count": 2
+                },
+                {
+                  "expected_token": "alish",
+                  "actual_token": "अलिश",
                   "count": 2
                 }
               ]
@@ -5967,27 +7437,37 @@
                 "reference_chars": 395
               },
               "real_latin": {
-                "rows": 42,
-                "expected_rows": 0,
-                "expected_available": false,
+                "rows": 33,
+                "expected_rows": 33,
+                "expected_available": true,
                 "false_normalization_rate": 0.0,
-                "reference_english_tokens": 124,
+                "reference_english_tokens": 109,
                 "missing_english_tokens": 0,
                 "coverage": {
-                  "total_latin": 652,
-                  "english_guarded": 125,
-                  "pvd_resolved": 254,
-                  "context_resolved": 10,
-                  "unresolved_total": 263,
-                  "unresolved_below_threshold": 212,
-                  "unresolved_pvd_miss": 51,
-                  "raw_coverage": 0.389571,
-                  "honest_coverage": 0.481973
+                  "total_latin": 512,
+                  "english_guarded": 113,
+                  "pvd_resolved": 194,
+                  "context_resolved": 0,
+                  "unresolved_total": 205,
+                  "unresolved_below_threshold": 166,
+                  "unresolved_pvd_miss": 39,
+                  "raw_coverage": 0.378906,
+                  "honest_coverage": 0.486216
                 },
+                "token_accuracy": 0.672222,
+                "sentence_exact_match_rate": 0.060606,
+                "cer": 0.290498,
+                "wer": 0.337037,
+                "reference_tokens": 540,
+                "reference_chars": 2568,
                 "top_unresolved_latin": [
                   {
                     "token": "plz",
                     "count": 26
+                  },
+                  {
+                    "token": "ma",
+                    "count": 7
                   },
                   {
                     "token": "geet",
@@ -6014,10 +7494,6 @@
                     "count": 3
                   },
                   {
-                    "token": "bhai",
-                    "count": 3
-                  },
-                  {
                     "token": "thau",
                     "count": 2
                   },
@@ -6030,15 +7506,77 @@
                     "count": 2
                   },
                   {
-                    "token": "subhan",
+                    "token": "bata",
+                    "count": 2
+                  }
+                ],
+                "top_error_tokens": [
+                  {
+                    "expected_token": "त",
+                    "actual_token": "ta",
+                    "count": 6
+                  },
+                  {
+                    "expected_token": "गीत",
+                    "actual_token": "geet",
+                    "count": 5
+                  },
+                  {
+                    "expected_token": "मा",
+                    "actual_token": "ma",
+                    "count": 5
+                  },
+                  {
+                    "expected_token": "चाहिँ",
+                    "actual_token": "छै",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "ठीक",
+                    "actual_token": "thik",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "लाई",
+                    "actual_token": "lai",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "Nepal",
+                    "actual_token": "नेपाल",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "ठीकै",
+                    "actual_token": "thikai",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "ले",
+                    "actual_token": "le",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "BiBek",
+                    "actual_token": "भएका",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "nepal",
+                    "actual_token": "नेपाल",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "अरू",
+                    "actual_token": "अरु",
                     "count": 2
                   }
                 ]
               },
               "real_mixed": {
                 "rows": 20,
-                "expected_rows": 0,
-                "expected_available": false,
+                "expected_rows": 20,
+                "expected_available": true,
                 "false_normalization_rate": 0.0,
                 "reference_english_tokens": 20,
                 "missing_english_tokens": 0,
@@ -6053,6 +7591,12 @@
                   "raw_coverage": 0.269841,
                   "honest_coverage": 0.395349
                 },
+                "token_accuracy": 0.964365,
+                "sentence_exact_match_rate": 0.45,
+                "cer": 0.035263,
+                "wer": 0.035635,
+                "reference_tokens": 449,
+                "reference_chars": 2297,
                 "top_unresolved_latin": [
                   {
                     "token": "balen",
@@ -6102,6 +7646,1026 @@
                     "token": "ma",
                     "count": 1
                   }
+                ],
+                "top_error_tokens": [
+                  {
+                    "expected_token": "Radhe",
+                    "actual_token": "राधे",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "Kitchen",
+                    "actual_token": "काट्छन्",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "Z",
+                    "actual_token": "जा",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "alish",
+                    "actual_token": "अलिश",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "artist",
+                    "actual_token": "आर्टिस्ट",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "facebook",
+                    "actual_token": "फेसबुक",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "k",
+                    "actual_token": "का",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "kharayo",
+                    "actual_token": "खरायो",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "skip",
+                    "actual_token": "स्किप",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "tesaiii",
+                    "actual_token": "टासी",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "tiktok",
+                    "actual_token": "टिकटक",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "केपी",
+                    "actual_token": "कप",
+                    "count": 1
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "corpus_pvd_corpus_context": {
+          "description": "real-corpus PVD + opt-in real-corpus bigram/surface context scorer",
+          "labeled_real_subset": {
+            "rows": 53,
+            "expected_rows": 53,
+            "expected_available": true,
+            "false_normalization_rate": 0.0,
+            "reference_english_tokens": 129,
+            "missing_english_tokens": 0,
+            "coverage": {
+              "total_latin": 575,
+              "english_guarded": 133,
+              "pvd_resolved": 209,
+              "context_resolved": 10,
+              "unresolved_total": 223,
+              "unresolved_below_threshold": 176,
+              "unresolved_pvd_miss": 47,
+              "raw_coverage": 0.363478,
+              "honest_coverage": 0.472851
+            },
+            "token_accuracy": 0.812942,
+            "sentence_exact_match_rate": 0.207547,
+            "cer": 0.166084,
+            "wer": 0.192113,
+            "reference_tokens": 989,
+            "reference_chars": 4865,
+            "top_unresolved_latin": [
+              {
+                "token": "plz",
+                "count": 26
+              },
+              {
+                "token": "geet",
+                "count": 6
+              },
+              {
+                "token": "ta",
+                "count": 6
+              },
+              {
+                "token": "le",
+                "count": 5
+              },
+              {
+                "token": "lai",
+                "count": 4
+              },
+              {
+                "token": "thik",
+                "count": 4
+              },
+              {
+                "token": "thikai",
+                "count": 3
+              },
+              {
+                "token": "balen",
+                "count": 2
+              },
+              {
+                "token": "vten",
+                "count": 2
+              },
+              {
+                "token": "thau",
+                "count": 2
+              },
+              {
+                "token": "mitho",
+                "count": 2
+              },
+              {
+                "token": "huni",
+                "count": 2
+              }
+            ],
+            "top_error_tokens": [
+              {
+                "expected_token": "त",
+                "actual_token": "ta",
+                "count": 6
+              },
+              {
+                "expected_token": "गीत",
+                "actual_token": "geet",
+                "count": 5
+              },
+              {
+                "expected_token": "चाहिँ",
+                "actual_token": "छै",
+                "count": 4
+              },
+              {
+                "expected_token": "ठीक",
+                "actual_token": "thik",
+                "count": 4
+              },
+              {
+                "expected_token": "लाई",
+                "actual_token": "lai",
+                "count": 4
+              },
+              {
+                "expected_token": "Nepal",
+                "actual_token": "नेपाल",
+                "count": 3
+              },
+              {
+                "expected_token": "ठीकै",
+                "actual_token": "thikai",
+                "count": 3
+              },
+              {
+                "expected_token": "ले",
+                "actual_token": "le",
+                "count": 3
+              },
+              {
+                "expected_token": "BiBek",
+                "actual_token": "भएका",
+                "count": 2
+              },
+              {
+                "expected_token": "Radhe",
+                "actual_token": "राधे",
+                "count": 2
+              },
+              {
+                "expected_token": "alish",
+                "actual_token": "अलिश",
+                "count": 2
+              },
+              {
+                "expected_token": "nepal",
+                "actual_token": "नेपाल",
+                "count": 2
+              }
+            ],
+            "by_category": {
+              "real_latin": {
+                "rows": 33,
+                "expected_rows": 33,
+                "expected_available": true,
+                "false_normalization_rate": 0.0,
+                "reference_english_tokens": 109,
+                "missing_english_tokens": 0,
+                "coverage": {
+                  "total_latin": 512,
+                  "english_guarded": 113,
+                  "pvd_resolved": 192,
+                  "context_resolved": 10,
+                  "unresolved_total": 197,
+                  "unresolved_below_threshold": 158,
+                  "unresolved_pvd_miss": 39,
+                  "raw_coverage": 0.375,
+                  "honest_coverage": 0.481203
+                },
+                "token_accuracy": 0.687037,
+                "sentence_exact_match_rate": 0.060606,
+                "cer": 0.2831,
+                "wer": 0.322222,
+                "reference_tokens": 540,
+                "reference_chars": 2568,
+                "top_unresolved_latin": [
+                  {
+                    "token": "plz",
+                    "count": 26
+                  },
+                  {
+                    "token": "geet",
+                    "count": 6
+                  },
+                  {
+                    "token": "ta",
+                    "count": 6
+                  },
+                  {
+                    "token": "lai",
+                    "count": 4
+                  },
+                  {
+                    "token": "le",
+                    "count": 4
+                  },
+                  {
+                    "token": "thik",
+                    "count": 4
+                  },
+                  {
+                    "token": "thikai",
+                    "count": 3
+                  },
+                  {
+                    "token": "thau",
+                    "count": 2
+                  },
+                  {
+                    "token": "mitho",
+                    "count": 2
+                  },
+                  {
+                    "token": "huni",
+                    "count": 2
+                  },
+                  {
+                    "token": "bata",
+                    "count": 2
+                  },
+                  {
+                    "token": "bhaya",
+                    "count": 2
+                  }
+                ],
+                "top_error_tokens": [
+                  {
+                    "expected_token": "त",
+                    "actual_token": "ta",
+                    "count": 6
+                  },
+                  {
+                    "expected_token": "गीत",
+                    "actual_token": "geet",
+                    "count": 5
+                  },
+                  {
+                    "expected_token": "चाहिँ",
+                    "actual_token": "छै",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "ठीक",
+                    "actual_token": "thik",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "लाई",
+                    "actual_token": "lai",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "Nepal",
+                    "actual_token": "नेपाल",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "ठीकै",
+                    "actual_token": "thikai",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "ले",
+                    "actual_token": "le",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "BiBek",
+                    "actual_token": "भएका",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "nepal",
+                    "actual_token": "नेपाल",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "अरू",
+                    "actual_token": "अरु",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "कलाउटे",
+                    "actual_token": "kalaute",
+                    "count": 2
+                  }
+                ]
+              },
+              "real_mixed": {
+                "rows": 20,
+                "expected_rows": 20,
+                "expected_available": true,
+                "false_normalization_rate": 0.0,
+                "reference_english_tokens": 20,
+                "missing_english_tokens": 0,
+                "coverage": {
+                  "total_latin": 63,
+                  "english_guarded": 20,
+                  "pvd_resolved": 17,
+                  "context_resolved": 0,
+                  "unresolved_total": 26,
+                  "unresolved_below_threshold": 18,
+                  "unresolved_pvd_miss": 8,
+                  "raw_coverage": 0.269841,
+                  "honest_coverage": 0.395349
+                },
+                "token_accuracy": 0.964365,
+                "sentence_exact_match_rate": 0.45,
+                "cer": 0.035263,
+                "wer": 0.035635,
+                "reference_tokens": 449,
+                "reference_chars": 2297,
+                "top_unresolved_latin": [
+                  {
+                    "token": "balen",
+                    "count": 2
+                  },
+                  {
+                    "token": "vten",
+                    "count": 2
+                  },
+                  {
+                    "token": "s",
+                    "count": 1
+                  },
+                  {
+                    "token": "t",
+                    "count": 1
+                  },
+                  {
+                    "token": "bhachan",
+                    "count": 1
+                  },
+                  {
+                    "token": "trf",
+                    "count": 1
+                  },
+                  {
+                    "token": "parnk",
+                    "count": 1
+                  },
+                  {
+                    "token": "lol",
+                    "count": 1
+                  },
+                  {
+                    "token": "songs",
+                    "count": 1
+                  },
+                  {
+                    "token": "uploaded",
+                    "count": 1
+                  },
+                  {
+                    "token": "playlist",
+                    "count": 1
+                  },
+                  {
+                    "token": "ma",
+                    "count": 1
+                  }
+                ],
+                "top_error_tokens": [
+                  {
+                    "expected_token": "Radhe",
+                    "actual_token": "राधे",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "Kitchen",
+                    "actual_token": "काट्छन्",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "Z",
+                    "actual_token": "जा",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "alish",
+                    "actual_token": "अलिश",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "artist",
+                    "actual_token": "आर्टिस्ट",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "facebook",
+                    "actual_token": "फेसबुक",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "k",
+                    "actual_token": "का",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "kharayo",
+                    "actual_token": "खरायो",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "skip",
+                    "actual_token": "स्किप",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "tesaiii",
+                    "actual_token": "टासी",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "tiktok",
+                    "actual_token": "टिकटक",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "केपी",
+                    "actual_token": "कप",
+                    "count": 1
+                  }
+                ]
+              }
+            }
+          },
+          "noop_subset": {
+            "rows": 51,
+            "expected_rows": 51,
+            "expected_available": true,
+            "false_normalization_rate": 0.0,
+            "reference_english_tokens": 87,
+            "missing_english_tokens": 0,
+            "coverage": {
+              "total_latin": 87,
+              "english_guarded": 87,
+              "pvd_resolved": 0,
+              "context_resolved": 0,
+              "unresolved_total": 0,
+              "unresolved_below_threshold": 0,
+              "unresolved_pvd_miss": 0,
+              "raw_coverage": 0.0,
+              "honest_coverage": 0.0
+            },
+            "token_accuracy": 1.0,
+            "sentence_exact_match_rate": 1.0,
+            "cer": 0.0,
+            "wer": 0.0,
+            "reference_tokens": 1068,
+            "reference_chars": 6588,
+            "by_category": {
+              "real_devanagari": {
+                "rows": 40,
+                "expected_rows": 40,
+                "expected_available": true,
+                "false_normalization_rate": 0.0,
+                "reference_english_tokens": 0,
+                "missing_english_tokens": 0,
+                "coverage": {
+                  "total_latin": 0,
+                  "english_guarded": 0,
+                  "pvd_resolved": 0,
+                  "context_resolved": 0,
+                  "unresolved_total": 0,
+                  "unresolved_below_threshold": 0,
+                  "unresolved_pvd_miss": 0,
+                  "raw_coverage": 0.0,
+                  "honest_coverage": 0.0
+                },
+                "token_accuracy": 1.0,
+                "sentence_exact_match_rate": 1.0,
+                "cer": 0.0,
+                "wer": 0.0,
+                "reference_tokens": 977,
+                "reference_chars": 6193
+              },
+              "real_english_heavy": {
+                "rows": 11,
+                "expected_rows": 11,
+                "expected_available": true,
+                "false_normalization_rate": 0.0,
+                "reference_english_tokens": 87,
+                "missing_english_tokens": 0,
+                "coverage": {
+                  "total_latin": 87,
+                  "english_guarded": 87,
+                  "pvd_resolved": 0,
+                  "context_resolved": 0,
+                  "unresolved_total": 0,
+                  "unresolved_below_threshold": 0,
+                  "unresolved_pvd_miss": 0,
+                  "raw_coverage": 0.0,
+                  "honest_coverage": 0.0
+                },
+                "token_accuracy": 1.0,
+                "sentence_exact_match_rate": 1.0,
+                "cer": 0.0,
+                "wer": 0.0,
+                "reference_tokens": 91,
+                "reference_chars": 395
+              }
+            }
+          },
+          "all_rows": {
+            "overall": {
+              "rows": 104,
+              "expected_rows": 104,
+              "expected_available": true,
+              "false_normalization_rate": 0.0,
+              "reference_english_tokens": 216,
+              "missing_english_tokens": 0,
+              "coverage": {
+                "total_latin": 662,
+                "english_guarded": 220,
+                "pvd_resolved": 209,
+                "context_resolved": 10,
+                "unresolved_total": 223,
+                "unresolved_below_threshold": 176,
+                "unresolved_pvd_miss": 47,
+                "raw_coverage": 0.31571,
+                "honest_coverage": 0.472851
+              },
+              "token_accuracy": 0.910063,
+              "sentence_exact_match_rate": 0.596154,
+              "cer": 0.070549,
+              "wer": 0.092368,
+              "reference_tokens": 2057,
+              "reference_chars": 11453,
+              "top_unresolved_latin": [
+                {
+                  "token": "plz",
+                  "count": 26
+                },
+                {
+                  "token": "geet",
+                  "count": 6
+                },
+                {
+                  "token": "ta",
+                  "count": 6
+                },
+                {
+                  "token": "le",
+                  "count": 5
+                },
+                {
+                  "token": "lai",
+                  "count": 4
+                },
+                {
+                  "token": "thik",
+                  "count": 4
+                },
+                {
+                  "token": "thikai",
+                  "count": 3
+                },
+                {
+                  "token": "balen",
+                  "count": 2
+                },
+                {
+                  "token": "vten",
+                  "count": 2
+                },
+                {
+                  "token": "thau",
+                  "count": 2
+                },
+                {
+                  "token": "mitho",
+                  "count": 2
+                },
+                {
+                  "token": "huni",
+                  "count": 2
+                }
+              ],
+              "top_error_tokens": [
+                {
+                  "expected_token": "त",
+                  "actual_token": "ta",
+                  "count": 6
+                },
+                {
+                  "expected_token": "गीत",
+                  "actual_token": "geet",
+                  "count": 5
+                },
+                {
+                  "expected_token": "चाहिँ",
+                  "actual_token": "छै",
+                  "count": 4
+                },
+                {
+                  "expected_token": "ठीक",
+                  "actual_token": "thik",
+                  "count": 4
+                },
+                {
+                  "expected_token": "लाई",
+                  "actual_token": "lai",
+                  "count": 4
+                },
+                {
+                  "expected_token": "Nepal",
+                  "actual_token": "नेपाल",
+                  "count": 3
+                },
+                {
+                  "expected_token": "ठीकै",
+                  "actual_token": "thikai",
+                  "count": 3
+                },
+                {
+                  "expected_token": "ले",
+                  "actual_token": "le",
+                  "count": 3
+                },
+                {
+                  "expected_token": "BiBek",
+                  "actual_token": "भएका",
+                  "count": 2
+                },
+                {
+                  "expected_token": "Radhe",
+                  "actual_token": "राधे",
+                  "count": 2
+                },
+                {
+                  "expected_token": "alish",
+                  "actual_token": "अलिश",
+                  "count": 2
+                },
+                {
+                  "expected_token": "nepal",
+                  "actual_token": "नेपाल",
+                  "count": 2
+                }
+              ]
+            },
+            "by_category": {
+              "real_devanagari": {
+                "rows": 40,
+                "expected_rows": 40,
+                "expected_available": true,
+                "false_normalization_rate": 0.0,
+                "reference_english_tokens": 0,
+                "missing_english_tokens": 0,
+                "coverage": {
+                  "total_latin": 0,
+                  "english_guarded": 0,
+                  "pvd_resolved": 0,
+                  "context_resolved": 0,
+                  "unresolved_total": 0,
+                  "unresolved_below_threshold": 0,
+                  "unresolved_pvd_miss": 0,
+                  "raw_coverage": 0.0,
+                  "honest_coverage": 0.0
+                },
+                "token_accuracy": 1.0,
+                "sentence_exact_match_rate": 1.0,
+                "cer": 0.0,
+                "wer": 0.0,
+                "reference_tokens": 977,
+                "reference_chars": 6193
+              },
+              "real_english_heavy": {
+                "rows": 11,
+                "expected_rows": 11,
+                "expected_available": true,
+                "false_normalization_rate": 0.0,
+                "reference_english_tokens": 87,
+                "missing_english_tokens": 0,
+                "coverage": {
+                  "total_latin": 87,
+                  "english_guarded": 87,
+                  "pvd_resolved": 0,
+                  "context_resolved": 0,
+                  "unresolved_total": 0,
+                  "unresolved_below_threshold": 0,
+                  "unresolved_pvd_miss": 0,
+                  "raw_coverage": 0.0,
+                  "honest_coverage": 0.0
+                },
+                "token_accuracy": 1.0,
+                "sentence_exact_match_rate": 1.0,
+                "cer": 0.0,
+                "wer": 0.0,
+                "reference_tokens": 91,
+                "reference_chars": 395
+              },
+              "real_latin": {
+                "rows": 33,
+                "expected_rows": 33,
+                "expected_available": true,
+                "false_normalization_rate": 0.0,
+                "reference_english_tokens": 109,
+                "missing_english_tokens": 0,
+                "coverage": {
+                  "total_latin": 512,
+                  "english_guarded": 113,
+                  "pvd_resolved": 192,
+                  "context_resolved": 10,
+                  "unresolved_total": 197,
+                  "unresolved_below_threshold": 158,
+                  "unresolved_pvd_miss": 39,
+                  "raw_coverage": 0.375,
+                  "honest_coverage": 0.481203
+                },
+                "token_accuracy": 0.687037,
+                "sentence_exact_match_rate": 0.060606,
+                "cer": 0.2831,
+                "wer": 0.322222,
+                "reference_tokens": 540,
+                "reference_chars": 2568,
+                "top_unresolved_latin": [
+                  {
+                    "token": "plz",
+                    "count": 26
+                  },
+                  {
+                    "token": "geet",
+                    "count": 6
+                  },
+                  {
+                    "token": "ta",
+                    "count": 6
+                  },
+                  {
+                    "token": "lai",
+                    "count": 4
+                  },
+                  {
+                    "token": "le",
+                    "count": 4
+                  },
+                  {
+                    "token": "thik",
+                    "count": 4
+                  },
+                  {
+                    "token": "thikai",
+                    "count": 3
+                  },
+                  {
+                    "token": "thau",
+                    "count": 2
+                  },
+                  {
+                    "token": "mitho",
+                    "count": 2
+                  },
+                  {
+                    "token": "huni",
+                    "count": 2
+                  },
+                  {
+                    "token": "bata",
+                    "count": 2
+                  },
+                  {
+                    "token": "bhaya",
+                    "count": 2
+                  }
+                ],
+                "top_error_tokens": [
+                  {
+                    "expected_token": "त",
+                    "actual_token": "ta",
+                    "count": 6
+                  },
+                  {
+                    "expected_token": "गीत",
+                    "actual_token": "geet",
+                    "count": 5
+                  },
+                  {
+                    "expected_token": "चाहिँ",
+                    "actual_token": "छै",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "ठीक",
+                    "actual_token": "thik",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "लाई",
+                    "actual_token": "lai",
+                    "count": 4
+                  },
+                  {
+                    "expected_token": "Nepal",
+                    "actual_token": "नेपाल",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "ठीकै",
+                    "actual_token": "thikai",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "ले",
+                    "actual_token": "le",
+                    "count": 3
+                  },
+                  {
+                    "expected_token": "BiBek",
+                    "actual_token": "भएका",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "nepal",
+                    "actual_token": "नेपाल",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "अरू",
+                    "actual_token": "अरु",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "कलाउटे",
+                    "actual_token": "kalaute",
+                    "count": 2
+                  }
+                ]
+              },
+              "real_mixed": {
+                "rows": 20,
+                "expected_rows": 20,
+                "expected_available": true,
+                "false_normalization_rate": 0.0,
+                "reference_english_tokens": 20,
+                "missing_english_tokens": 0,
+                "coverage": {
+                  "total_latin": 63,
+                  "english_guarded": 20,
+                  "pvd_resolved": 17,
+                  "context_resolved": 0,
+                  "unresolved_total": 26,
+                  "unresolved_below_threshold": 18,
+                  "unresolved_pvd_miss": 8,
+                  "raw_coverage": 0.269841,
+                  "honest_coverage": 0.395349
+                },
+                "token_accuracy": 0.964365,
+                "sentence_exact_match_rate": 0.45,
+                "cer": 0.035263,
+                "wer": 0.035635,
+                "reference_tokens": 449,
+                "reference_chars": 2297,
+                "top_unresolved_latin": [
+                  {
+                    "token": "balen",
+                    "count": 2
+                  },
+                  {
+                    "token": "vten",
+                    "count": 2
+                  },
+                  {
+                    "token": "s",
+                    "count": 1
+                  },
+                  {
+                    "token": "t",
+                    "count": 1
+                  },
+                  {
+                    "token": "bhachan",
+                    "count": 1
+                  },
+                  {
+                    "token": "trf",
+                    "count": 1
+                  },
+                  {
+                    "token": "parnk",
+                    "count": 1
+                  },
+                  {
+                    "token": "lol",
+                    "count": 1
+                  },
+                  {
+                    "token": "songs",
+                    "count": 1
+                  },
+                  {
+                    "token": "uploaded",
+                    "count": 1
+                  },
+                  {
+                    "token": "playlist",
+                    "count": 1
+                  },
+                  {
+                    "token": "ma",
+                    "count": 1
+                  }
+                ],
+                "top_error_tokens": [
+                  {
+                    "expected_token": "Radhe",
+                    "actual_token": "राधे",
+                    "count": 2
+                  },
+                  {
+                    "expected_token": "Kitchen",
+                    "actual_token": "काट्छन्",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "Z",
+                    "actual_token": "जा",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "alish",
+                    "actual_token": "अलिश",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "artist",
+                    "actual_token": "आर्टिस्ट",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "facebook",
+                    "actual_token": "फेसबुक",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "k",
+                    "actual_token": "का",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "kharayo",
+                    "actual_token": "खरायो",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "skip",
+                    "actual_token": "स्किप",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "tesaiii",
+                    "actual_token": "टासी",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "tiktok",
+                    "actual_token": "टिकटक",
+                    "count": 1
+                  },
+                  {
+                    "expected_token": "केपी",
+                    "actual_token": "कप",
+                    "count": 1
+                  }
                 ]
               }
             }
@@ -6109,10 +8673,11 @@
         }
       },
       "seed_remains_default": true,
-      "expected_subset_is_noop": true,
-      "expected_subset_role": "no-op preservation only (expected == input for clean Devanagari and pure English-heavy rows); not Romanized disambiguation accuracy",
-      "headline_metric": "readiness_subset.honest_coverage and false_normalization_rate on real_latin/real_mixed rows (expected=null, no accuracy claim)",
-      "expected_subset_note": "For real_devanagari and real_english_heavy rows the frozen expected text equals the input, so expected-subset accuracy 1.0 measures clean text being left intact and English being preserved, NOT Romanized disambiguation accuracy. Romanized/mixed rows have expected=null and are scored only for coverage, English FNR and idempotence.",
+      "headline_subset": "labeled_real_subset",
+      "headline_description": "Accuracy metrics (Token Accuracy, Sentence EM, CER, WER, FNR, coverage, unresolved, top error tokens) on the labeled real held-out Latin/mixed subset only; the no-op clean/English rows are excluded.",
+      "noop_subset_is_noop": true,
+      "noop_subset_role": "no-op preservation only (expected == input for clean Devanagari and pure English-heavy rows); excluded from headline accuracy",
+      "noop_subset_note": "For real_devanagari and real_english_heavy rows the frozen expected text equals the input, so their accuracy 1.0 measures clean text being left intact and English being preserved, NOT Romanized disambiguation accuracy. They are reported separately as noop_subset.",
       "decision_note": "The real-corpus PVD and corpus context scorer are evaluated additively and remain opt-in. The shipped default stays the synthetic seed PVD with context scoring off (see LIMITATIONS.md and DECISIONS.md D26-D28)."
     },
     "committed_assets": {
@@ -6133,8 +8698,8 @@
       },
       "heldout_real_fixture": {
         "path": "tests/fixtures/heldout_real_v3.jsonl",
-        "sha256": "ff43b568afea07edc162bc48b56a250f8d672f7db67b8029c4777dc1117e2970",
-        "bytes": 61360
+        "sha256": "ee2161243404a1ed9f1f2f69e34efe6b26f8aed96c4c15c21b501872de5fa925",
+        "bytes": 69383
       }
     }
   },
@@ -7346,7 +9911,7 @@
   },
   "speech": {
     "report_path": "benchmarks/speech_v3.json",
-    "sha256": "a4af7ad40ee4911ff3a54af5253f13fbdd0ca26c86106f709fb2d510393d6384",
+    "sha256": "8f4467b3150d4c2fe73e02a148618793b26709e2604d57efdfb8eff139040a05",
     "report": {
       "report_version": "1.0",
       "generated_by": "scripts/eval_speech_v3.py",
@@ -7375,8 +9940,8 @@
         },
         "heldout_real": {
           "path": "tests/fixtures/heldout_real_v3.jsonl",
-          "rows": 113,
-          "sha256": "ff43b568afea07edc162bc48b56a250f8d672f7db67b8029c4777dc1117e2970",
+          "rows": 104,
+          "sha256": "ee2161243404a1ed9f1f2f69e34efe6b26f8aed96c4c15c21b501872de5fa925",
           "never_used_to_build_pvd": true
         },
         "slr143": {
@@ -7654,16 +10219,16 @@
         },
         "real_code_mixed_holdout": {
           "performed": true,
-          "rows": 62,
-          "total_latin": 715,
-          "english_guarded": 145,
-          "pvd_resolved": 201,
+          "rows": 53,
+          "total_latin": 575,
+          "english_guarded": 133,
+          "pvd_resolved": 155,
           "context_resolved": 0,
-          "unresolved_total": 369,
-          "unresolved_below_threshold": 63,
-          "unresolved_pvd_miss": 306,
-          "raw_coverage": 0.281119,
-          "honest_coverage": 0.352632,
+          "unresolved_total": 287,
+          "unresolved_below_threshold": 55,
+          "unresolved_pvd_miss": 232,
+          "raw_coverage": 0.269565,
+          "honest_coverage": 0.350679,
           "rows_with_symbol_chars_before": 0,
           "rows_with_symbol_chars_after": 0,
           "idempotence_rate": 1.0,
@@ -7709,16 +10274,16 @@
               "count": 3
             },
             {
-              "token": "allah",
-              "count": 3
+              "token": "kp",
+              "count": 2
             },
             {
-              "token": "aur",
-              "count": 3
+              "token": "radhe",
+              "count": 2
             }
           ],
           "false_normalization": {
-            "reference_english_tokens": 144,
+            "reference_english_tokens": 132,
             "missing_english_tokens": 0,
             "false_normalization_rate": 0.0,
             "missing_examples": []
@@ -8410,7 +10975,7 @@
         "synthetic_noise_rows": 100,
         "synthetic_noise_normalized_cer": 0.0,
         "pre_tts_gold_fnr": 0.0,
-        "pre_tts_real_latin_honest_coverage": 0.352632,
+        "pre_tts_real_latin_honest_coverage": 0.350679,
         "feature_probes_passed": "8/8",
         "post_asr_pairs": 40,
         "pre_tts_pairs": 44,
@@ -9870,57 +12435,57 @@
       "metric": "latency.ms_per_100_chars.mean",
       "v1": 0.287861,
       "v2": 0.248657,
-      "v3": 0.175035,
-      "delta_v2_v3": -0.073622,
-      "delta_v1_v3": -0.112826
+      "v3": 0.235451,
+      "delta_v2_v3": -0.013206,
+      "delta_v1_v3": -0.05241
     },
     {
       "metric": "latency.ms_per_100_chars.p50",
       "v1": 0.266848,
       "v2": 0.233694,
-      "v3": 0.17,
-      "delta_v2_v3": -0.063694,
-      "delta_v1_v3": -0.096848
+      "v3": 0.217777,
+      "delta_v2_v3": -0.015917,
+      "delta_v1_v3": -0.049071
     },
     {
       "metric": "latency.ms_per_100_chars.p95",
       "v1": 0.4007,
       "v2": 0.360708,
-      "v3": 0.21677,
-      "delta_v2_v3": -0.143938,
-      "delta_v1_v3": -0.18393
+      "v3": 0.328748,
+      "delta_v2_v3": -0.03196,
+      "delta_v1_v3": -0.071952
     },
     {
       "metric": "latency.ms_per_100_chars.p99",
       "v1": 0.491893,
       "v2": 0.467491,
-      "v3": 0.253537,
-      "delta_v2_v3": -0.213954,
-      "delta_v1_v3": -0.238356
+      "v3": 0.379746,
+      "delta_v2_v3": -0.087745,
+      "delta_v1_v3": -0.112147
     },
     {
       "metric": "latency.ms_per_sentence.p50",
       "v1": 0.3059,
       "v2": 0.26735,
-      "v3": 0.1945,
-      "delta_v2_v3": -0.07285,
-      "delta_v1_v3": -0.1114
+      "v3": 0.2508,
+      "delta_v2_v3": -0.01655,
+      "delta_v1_v3": -0.0551
     },
     {
       "metric": "latency.ms_per_sentence.p95",
       "v1": 0.45971,
       "v2": 0.412105,
-      "v3": 0.250705,
-      "delta_v2_v3": -0.1614,
-      "delta_v1_v3": -0.209005
+      "v3": 0.377605,
+      "delta_v2_v3": -0.0345,
+      "delta_v1_v3": -0.082105
     },
     {
       "metric": "latency.ms_per_sentence.p99",
       "v1": 0.564804,
       "v2": 0.532004,
-      "v3": 0.290509,
-      "delta_v2_v3": -0.241495,
-      "delta_v1_v3": -0.274295
+      "v3": 0.438701,
+      "delta_v2_v3": -0.093303,
+      "delta_v1_v3": -0.126103
     },
     {
       "metric": "wordlist.reference_words",
@@ -10001,38 +12566,38 @@
       },
       "latency.ms_per_100_chars.mean": {
         "v2": 0.248657,
-        "v3": 0.175035,
-        "delta": -0.073622
+        "v3": 0.235451,
+        "delta": -0.013206
       },
       "latency.ms_per_100_chars.p50": {
         "v2": 0.233694,
-        "v3": 0.17,
-        "delta": -0.063694
+        "v3": 0.217777,
+        "delta": -0.015917
       },
       "latency.ms_per_100_chars.p95": {
         "v2": 0.360708,
-        "v3": 0.21677,
-        "delta": -0.143938
+        "v3": 0.328748,
+        "delta": -0.03196
       },
       "latency.ms_per_100_chars.p99": {
         "v2": 0.467491,
-        "v3": 0.253537,
-        "delta": -0.213954
+        "v3": 0.379746,
+        "delta": -0.087745
       },
       "latency.ms_per_sentence.p50": {
         "v2": 0.26735,
-        "v3": 0.1945,
-        "delta": -0.07285
+        "v3": 0.2508,
+        "delta": -0.01655
       },
       "latency.ms_per_sentence.p95": {
         "v2": 0.412105,
-        "v3": 0.250705,
-        "delta": -0.1614
+        "v3": 0.377605,
+        "delta": -0.0345
       },
       "latency.ms_per_sentence.p99": {
         "v2": 0.532004,
-        "v3": 0.290509,
-        "delta": -0.241495
+        "v3": 0.438701,
+        "delta": -0.093303
       },
       "wordlist.reference_words": {
         "v2": 1265,
