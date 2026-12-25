@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nepglish_norm · Playground</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Ctext x='32' y='43' font-size='34' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E0%A4%A8%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f4f5f9;
+    --card: #ffffff;
+    --ink: #1b2030;
+    --muted: #667085;
+    --line: #e2e6ef;
+    --line-strong: #cfd5e3;
+    --accent: #4f46e5;
+    --accent-soft: #eef0ff;
+    --green: #047857;
+    --green-bg: #e8f7f0;
+    --green-line: #a7e3cb;
+    --purple: #6d28d9;
+    --purple-bg: #f2ecff;
+    --purple-line: #d3c1fb;
+    --blue: #1d4ed8;
+    --blue-bg: #eaf1ff;
+    --blue-line: #b8d0fb;
+    --amber: #b45309;
+    --amber-bg: #fff4e3;
+    --amber-line: #f5cd91;
+    --red: #b91c1c;
+    --red-bg: #feeeee;
+    --red-line: #f3b5b5;
+    --teal: #0f766e;
+    --teal-bg: #e6f6f4;
+    --teal-line: #a4dcd5;
+    --gray: #475467;
+    --gray-bg: #f2f4f7;
+    --gray-line: #d5dae3;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 4px 14px rgba(16, 24, 40, .04);
+    --radius: 14px;
+    --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", "Mangal", sans-serif;
+    --deva: "Noto Sans Devanagari", "Mangal", "Nirmala UI", var(--sans);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .hidden { display: none !important; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  code { font-family: var(--mono); font-size: .92em; background: var(--gray-bg); border-radius: 5px; padding: 1px 5px; }
+
+  /* Header */
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+    background: rgba(255, 255, 255, .94); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+    padding: 12px 24px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 240px; }
+  .logo {
+    width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff;
+    font-family: var(--deva); font-size: 22px; font-weight: 700;
+    box-shadow: 0 4px 10px rgba(79, 70, 229, .28);
+  }
+  .brand h1 { margin: 0; font-size: 17px; letter-spacing: -.01em; display: flex; align-items: center; gap: 8px; }
+  .brand p { margin: 1px 0 0; font-size: 12px; color: var(--muted); }
+  .ver {
+    font-size: 11px; font-weight: 600; color: var(--accent); background: var(--accent-soft);
+    border: 1px solid #d9defc; padding: 1px 7px; border-radius: 999px; letter-spacing: .01em;
+  }
+  .tabs { display: flex; gap: 6px; background: var(--gray-bg); padding: 4px; border-radius: 11px; margin-left: auto; }
+  .tab {
+    border: 0; background: transparent; padding: 6px 14px; border-radius: 8px;
+    font-weight: 600; font-size: 13px; color: var(--muted);
+  }
+  .tab:hover { color: var(--ink); }
+  .tab.active { background: #fff; color: var(--accent); box-shadow: 0 1px 3px rgba(16, 24, 40, .1); }
+  .server-pill {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; background: #fff;
+  }
+  .server-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; }
+
+  main { max-width: 1480px; margin: 0 auto; padding: 22px 24px 60px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Cards & layout */
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 16px;
+  }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .card-head h2, .card-head h3 { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: -.01em; }
+  .card-head h3 { font-size: 13px; }
+  .play-grid { display: grid; grid-template-columns: minmax(0, 1.04fr) minmax(0, .96fr); gap: 18px; align-items: start; }
+  .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+  /* Buttons */
+  .btn {
+    border: 1px solid var(--line-strong); background: #fff; color: var(--ink);
+    border-radius: 9px; padding: 7px 12px; font-weight: 600; font-size: 13px;
+    transition: background .15s, border-color .15s, transform .05s;
+  }
+  .btn:hover:not(:disabled) { background: var(--gray-bg); }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover:not(:disabled) { background: #4338ca; }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+  .btn.ghost:hover:not(:disabled) { background: var(--gray-bg); color: var(--ink); }
+  .btn.small { padding: 4px 9px; font-size: 12px; border-radius: 7px; }
+
+  /* Presets */
+  .presets { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
+  .preset-btn {
+    border: 1px solid var(--line-strong); background: #fff; border-radius: 999px;
+    padding: 5px 11px; font-size: 12px; font-weight: 600; color: var(--gray);
+  }
+  .preset-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .preset-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+  /* Input */
+  #inputText {
+    width: 100%; min-height: 150px; resize: vertical; border: 1px solid var(--line-strong);
+    border-radius: 11px; padding: 12px 13px; font-family: var(--deva); font-size: 17px; line-height: 1.65;
+    background: #fcfcfe; outline: none; transition: border-color .15s, box-shadow .15s;
+  }
+  #inputText:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79, 70, 229, .12); background: #fff; }
+  .input-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; gap: 10px; }
+  .hint { font-size: 12px; color: var(--muted); }
+
+  /* Controls */
+  .control-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+  .control { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .control.wide { grid-column: 1 / -1; }
+  .control > label, .control-label { font-size: 12px; font-weight: 700; color: var(--gray); text-transform: uppercase; letter-spacing: .04em; }
+  select {
+    width: 100%; border: 1px solid var(--line-strong); border-radius: 9px; padding: 7px 9px; background: #fff;
+    font-size: 13px; outline: none;
+  }
+  select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79, 70, 229, .12); }
+  .range-row { display: flex; align-items: center; gap: 10px; }
+  #threshold { flex: 1; accent-color: var(--accent); }
+  #thresholdValue { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--accent); min-width: 38px; text-align: right; }
+  .range-scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: -2px; }
+  .toggles { display: flex; gap: 16px; flex-wrap: wrap; }
+  .switch { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; user-select: none; flex: 1 1 210px; }
+  .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .switch .slider {
+    width: 34px; height: 20px; border-radius: 999px; background: #cbd2df; position: relative;
+    flex: 0 0 auto; margin-top: 1px; transition: background .15s;
+  }
+  .switch .slider::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .15s;
+  }
+  .switch input:checked + .slider { background: var(--accent); }
+  .switch input:checked + .slider::after { transform: translateX(14px); }
+  .switch input:focus-visible + .slider { box-shadow: 0 0 0 3px rgba(79, 70, 229, .18); }
+  .switch-label { font-size: 13px; font-weight: 600; line-height: 1.35; }
+  .switch-label small { display: block; font-weight: 400; color: var(--muted); font-size: 11.5px; }
+
+  /* Output */
+  .output-card { border-top: 3px solid var(--accent); }
+  .output-text {
+    min-height: 76px; border-radius: 11px; background: #fbfbfe; border: 1px solid var(--line);
+    padding: 14px 15px; font-family: var(--deva); font-size: 20px; line-height: 1.6;
+    white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  .output-text.empty { color: var(--muted); font-size: 15px; }
+  .run-context { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 600; border: 1px solid var(--line); background: var(--gray-bg); color: var(--gray);
+  }
+  .chip b { font-weight: 800; }
+  .chip.chip-resolved { background: var(--green-bg); border-color: var(--green-line); color: var(--green); }
+  .chip.chip-context { background: var(--purple-bg); border-color: var(--purple-line); color: var(--purple); }
+  .chip.chip-english { background: var(--blue-bg); border-color: var(--blue-line); color: var(--blue); }
+  .chip.chip-below { background: var(--amber-bg); border-color: var(--amber-line); color: var(--amber); }
+  .chip.chip-miss { background: var(--red-bg); border-color: var(--red-line); color: var(--red); }
+  .chip.chip-teal { background: var(--teal-bg); border-color: var(--teal-line); color: var(--teal); }
+  .banner {
+    margin-top: 10px; border: 1px solid var(--line); background: #fafbff; border-radius: 10px;
+    padding: 9px 11px; font-size: 12.5px; line-height: 1.55;
+  }
+  .banner.error { border-color: var(--red-line); background: var(--red-bg); color: var(--red); }
+  .banner.warn { border-color: var(--amber-line); background: var(--amber-bg); color: #7c3e07; }
+  .pp-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .pp-label { font-weight: 700; color: var(--gray); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+  .pp-chip { display: inline-flex; align-items: center; gap: 4px; border-radius: 7px; padding: 2px 7px; font-weight: 600; font-size: 12px; }
+  .pp-preeti { background: var(--teal-bg); color: var(--teal); border: 1px solid var(--teal-line); }
+  .pp-speech { background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-line); }
+  .pp-event { background: var(--gray-bg); border: 1px solid var(--line); border-radius: 7px; padding: 2px 6px; font-size: 11.5px; }
+  .pp-core { margin-top: 6px; font-size: 12.5px; color: var(--gray); }
+
+  /* Token inspector */
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 10px; font-size: 11.5px; color: var(--gray); }
+  .legend-item { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+  .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; border: 1px solid transparent; }
+  .sw-resolved { background: var(--green-bg); border-color: var(--green-line); }
+  .sw-context { background: var(--purple-bg); border-color: var(--purple-line); }
+  .sw-english { background: var(--blue-bg); border-color: var(--blue-line); }
+  .sw-below { background: var(--amber-bg); border-color: var(--amber-line); }
+  .sw-miss { background: var(--red-bg); border-color: var(--red-line); }
+  .sw-teal { background: var(--teal-bg); border-color: var(--teal-line); }
+  .sw-preserved { background: var(--gray-bg); border-color: var(--gray-line); }
+  .token-strip {
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px;
+    border: 1px dashed var(--line-strong); border-radius: 10px; background: #fcfcfe;
+    min-height: 50px; max-height: 250px; overflow: auto;
+  }
+  .token {
+    display: inline-flex; align-items: center; gap: 3px; border-radius: 8px; padding: 4px 8px;
+    border: 1px solid var(--line); background: var(--gray-bg); font-family: var(--deva);
+    font-size: 14px; line-height: 1.35; outline: none; transition: transform .05s, box-shadow .12s, border-color .12s;
+    max-width: 100%; overflow-wrap: anywhere; text-align: left;
+  }
+  .token:hover, .token.active { box-shadow: 0 0 0 2px rgba(79, 70, 229, .25); }
+  .token.pinned { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(79, 70, 229, .3); }
+  .token:focus-visible { box-shadow: 0 0 0 3px rgba(79, 70, 229, .35); }
+  .token.tok-resolved { background: var(--green-bg); border-color: var(--green-line); color: #065f46; }
+  .token.tok-context { background: var(--purple-bg); border-color: var(--purple-line); color: #5b21b6; }
+  .token.tok-english { background: var(--blue-bg); border-color: var(--blue-line); color: #1e40af; }
+  .token.tok-below { background: var(--amber-bg); border-color: var(--amber-line); color: #92400e; }
+  .token.tok-miss { background: var(--red-bg); border-color: var(--red-line); color: #991b1b; }
+  .token.tok-preeti, .token.tok-unicode { background: var(--teal-bg); border-color: var(--teal-line); color: #115e59; }
+  .token.tok-preserved { background: var(--gray-bg); border-color: var(--gray-line); color: var(--gray); }
+  .tok-in { opacity: .62; text-decoration: line-through; text-decoration-thickness: 1px; }
+  .tok-arrow { opacity: .55; font-family: var(--mono); font-size: 11px; }
+  .tok-out { font-weight: 600; }
+  .strip-empty { font-size: 12.5px; color: var(--muted); padding: 4px; }
+
+  .token-detail {
+    margin-top: 12px; border: 1px solid var(--line); border-radius: 11px; padding: 12px 13px;
+    background: #fbfbfe; min-height: 96px;
+  }
+  .detail-empty { color: var(--muted); font-size: 13px; padding: 12px 4px; }
+  .detail-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 7px; }
+  .badge {
+    display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 9px;
+    font-size: 11.5px; font-weight: 700; border: 1px solid var(--line);
+  }
+  .badge-resolved { background: var(--green-bg); border-color: var(--green-line); color: var(--green); }
+  .badge-context { background: var(--purple-bg); border-color: var(--purple-line); color: var(--purple); }
+  .badge-english { background: var(--blue-bg); border-color: var(--blue-line); color: var(--blue); }
+  .badge-below { background: var(--amber-bg); border-color: var(--amber-line); color: var(--amber); }
+  .badge-miss { background: var(--red-bg); border-color: var(--red-line); color: var(--red); }
+  .badge-preeti, .badge-unicode { background: var(--teal-bg); border-color: var(--teal-line); color: var(--teal); }
+  .badge-preserved { background: var(--gray-bg); border-color: var(--gray-line); color: var(--gray); }
+  .detail-flow { font-family: var(--deva); font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+  .detail-flow .detail-arrow { color: var(--muted); font-family: var(--mono); font-size: 12px; margin: 0 4px; }
+  .detail-reason { font-size: 13px; color: #344054; margin: 0 0 10px; }
+  .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 7px 12px; margin-bottom: 10px; }
+  .detail-kv { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; min-width: 0; }
+  .detail-kv .k { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .detail-kv .v { display: block; font-size: 12.5px; font-weight: 600; overflow-wrap: anywhere; }
+  .candidates { margin-top: 4px; }
+  .mini-head { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 5px; }
+  .cand-row { display: grid; grid-template-columns: minmax(72px, auto) 1fr 52px auto; align-items: center; gap: 8px; margin: 3px 0; }
+  .cand-word { font-family: var(--deva); font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+  .cand-track { height: 8px; border-radius: 999px; background: var(--gray-bg); overflow: hidden; border: 1px solid var(--line); }
+  .cand-fill { height: 100%; border-radius: 999px; background: #98a2b3; }
+  .cand-fill.chosen { background: #10b981; }
+  .cand-fill.low { background: #f59e0b; }
+  .cand-weight { font-family: var(--mono); font-size: 11.5px; color: var(--gray); text-align: right; }
+  .cand-tag { font-size: 10.5px; font-weight: 700; color: var(--green); background: var(--green-bg); border: 1px solid var(--green-line); border-radius: 999px; padding: 1px 6px; white-space: nowrap; }
+  .cand-tag.tag-top { color: var(--amber); background: var(--amber-bg); border-color: var(--amber-line); }
+  .candidate-empty { font-size: 12.5px; background: #fff; border: 1px dashed var(--line); border-radius: 8px; padding: 8px 10px; }
+
+  /* Real53 reviewer */
+  .reviewer-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+  .reviewer-head h2 { margin: 0 0 3px; font-size: 16px; }
+  .reviewer-head p { margin: 0; font-size: 12.5px; }
+  .review-nav { display: flex; align-items: center; gap: 10px; }
+  #rowCounter { font-family: var(--mono); font-size: 13px; font-weight: 700; min-width: 92px; text-align: center; }
+  .review-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 15px; align-items: start; margin-top: 12px; }
+  .row-list-card { padding: 12px; position: sticky; top: 78px; max-height: calc(100vh - 100px); display: flex; flex-direction: column; }
+  .row-list { display: flex; flex-direction: column; gap: 3px; overflow: auto; padding-right: 2px; }
+  .row-item {
+    display: flex; align-items: center; gap: 6px; text-align: left; width: 100%;
+    border: 1px solid transparent; background: transparent; border-radius: 7px; padding: 5px 6px;
+    font-size: 11.5px; color: var(--gray);
+  }
+  .row-item:hover { background: var(--gray-bg); }
+  .row-item.active { background: var(--accent-soft); border-color: #d9defc; color: var(--accent); font-weight: 600; }
+  .row-num { font-family: var(--mono); font-size: 10.5px; opacity: .75; flex: 0 0 18px; }
+  .row-text { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--deva); }
+  .row-dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; flex: 0 0 auto; opacity: .55; }
+  .row-dot.has-diff { background: #f59e0b; opacity: 1; }
+  .review-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .row-id-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 9px 12px; }
+  #rowIdLabel { font-family: var(--mono); font-size: 12px; font-weight: 700; }
+  .meta-badge { font-size: 11px; border-radius: 999px; padding: 2px 8px; border: 1px solid var(--line); background: var(--gray-bg); color: var(--gray); font-weight: 600; }
+  .dirty-badge { margin-left: auto; font-size: 11.5px; font-weight: 700; color: var(--amber); background: var(--amber-bg); border: 1px solid var(--amber-line); border-radius: 999px; padding: 2px 9px; }
+  .dirty-badge.clean { color: var(--green); background: var(--green-bg); border-color: var(--green-line); }
+  .side-by-side { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+  .panel { display: flex; flex-direction: column; min-width: 0; }
+  .panel h3 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--gray); }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .panel-head h3 { margin: 0; }
+  .panel-head small { font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--muted); font-size: 11px; }
+  .text-box {
+    width: 100%; flex: 1; min-height: 150px; border: 1px solid var(--line); border-radius: 9px;
+    background: #fbfbfe; padding: 10px 11px; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere;
+    font-family: var(--deva); font-size: 15px; line-height: 1.6; overflow: auto; resize: vertical;
+  }
+  .expected-input { border-color: #c7d2fe; background: #fff; outline: none; }
+  .expected-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79, 70, 229, .12); }
+  .save-status { font-size: 11.5px; color: var(--green); font-weight: 600; }
+  .diff-card { padding: 12px 14px; }
+  .diff-view { display: flex; flex-wrap: wrap; gap: 5px; font-family: var(--deva); font-size: 14px; line-height: 1.65; }
+  .diff-word { border-radius: 5px; padding: 1px 5px; }
+  .diff-del { background: var(--red-bg); color: #991b1b; text-decoration: line-through; text-decoration-color: rgba(185, 28, 28, .5); }
+  .diff-ins { background: var(--green-bg); color: #065f46; }
+  .diff-eq { color: var(--ink); }
+  .review-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+  .row-list-empty, .review-empty { color: var(--muted); font-size: 13px; padding: 16px; }
+
+  /* Toast */
+  .toast {
+    position: fixed; right: 20px; bottom: 20px; z-index: 50; background: #101828; color: #fff;
+    padding: 9px 14px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    box-shadow: 0 10px 30px rgba(16, 24, 40, .25); opacity: 0; transform: translateY(8px);
+    pointer-events: none; transition: opacity .18s, transform .18s; max-width: min(420px, calc(100vw - 40px));
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.error { background: #b42318; }
+
+  @media (max-width: 1120px) {
+    .play-grid { grid-template-columns: 1fr; }
+    .review-layout { grid-template-columns: 1fr; }
+    .row-list-card { position: static; max-height: 190px; }
+  }
+  @media (max-width: 860px) {
+    .side-by-side { grid-template-columns: 1fr; }
+    .tabs { margin-left: 0; }
+    main { padding: 16px 14px 50px; }
+    .topbar { padding: 10px 14px; }
+    .control-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">ने</div>
+    <div>
+      <h1>nepglish_norm <span class="ver" id="versionBadge">v0.4.0</span></h1>
+      <p>Local playground · token-level inspector</p>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab active" type="button" role="tab" aria-selected="true" data-tab="playground">Playground</button>
+    <button class="tab" type="button" role="tab" aria-selected="false" data-tab="reviewer">Real53 Reviewer</button>
+  </nav>
+  <div class="server-pill" id="serverStatus"><span class="dot"></span>localhost</div>
+</header>
+
+<main>
+  <!-- ===================== PLAYGROUND ===================== -->
+  <section id="tab-playground" class="tab-panel active">
+    <div class="play-grid">
+      <div class="col">
+        <section class="card">
+          <div class="card-head">
+            <h2>Input</h2>
+            <span class="muted small" id="charCount">0 chars</span>
+          </div>
+          <div class="presets" id="presets"></div>
+          <textarea id="inputText" spellcheck="false" placeholder="Type or paste NepGlish text..."></textarea>
+          <div class="input-foot">
+            <span class="hint">Live output · Ctrl+Enter to run now</span>
+            <button class="btn ghost small" type="button" id="clearInput">Clear</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>Pipeline controls</h2>
+            <button class="btn ghost small" type="button" id="resetControls">Reset defaults</button>
+          </div>
+          <div class="control-grid">
+            <div class="control">
+              <label for="modeSelect">Mode</label>
+              <select id="modeSelect">
+                <option value="standard">Standard</option>
+                <option value="pre_tts">--speech-mode pre_tts</option>
+                <option value="post_asr">--speech-mode post_asr</option>
+              </select>
+            </div>
+            <div class="control">
+              <label for="engineSelect">PVD / lexicon</label>
+              <select id="engineSelect">
+                <option value="v4_default">v4 default (surface_lexicon on)</option>
+                <option value="v4_no_surface">v4 without surface_lexicon</option>
+                <option value="seed_legacy">seed legacy</option>
+                <option value="corpus_v3_legacy">corpus v3 legacy</option>
+              </select>
+            </div>
+            <div class="control wide">
+              <label for="threshold">Confidence threshold <output id="thresholdValue" for="threshold">0.70</output></label>
+              <div class="range-row">
+                <input type="range" id="threshold" min="0.50" max="0.90" step="0.01" value="0.70">
+              </div>
+              <div class="range-scale"><span>0.50 (more coverage)</span><span>0.90 (stricter)</span></div>
+            </div>
+            <div class="control wide">
+              <span class="control-label">Context tie-breakers</span>
+              <div class="toggles">
+                <label class="switch" title="Opt-in real-corpus bigram/surface scorer (default off)">
+                  <input type="checkbox" id="corpusContext">
+                  <span class="slider"></span>
+                  <span class="switch-label">corpus_context <small>real-corpus bigram/surface scorer (default off)</small></span>
+                </label>
+                <label class="switch" title="Opt-in hand-curated context cues (default off)">
+                  <input type="checkbox" id="curatedContext">
+                  <span class="slider"></span>
+                  <span class="switch-label">Curated context <small>hand-built surface/bigram cues (default off)</small></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="col">
+        <section class="card output-card">
+          <div class="card-head">
+            <h2>Normalized output</h2>
+            <div>
+              <span class="muted small" id="liveStatus">ready</span>
+              <button class="btn small" type="button" id="copyOutput" style="margin-left:6px">Copy</button>
+            </div>
+          </div>
+          <div id="outputText" class="output-text empty">Output appears here…</div>
+          <div id="runContext" class="run-context"></div>
+          <div id="summaryChips" class="chips"></div>
+          <div id="preprocessBanner" class="banner hidden"></div>
+          <div id="errorBanner" class="banner error hidden"></div>
+        </section>
+
+        <section class="card inspector-card">
+          <div class="card-head">
+            <h2>Token inspector</h2>
+            <span class="muted small">hover or click a token</span>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><i class="swatch sw-resolved"></i>Resolved (surface/PVD)</span>
+            <span class="legend-item"><i class="swatch sw-context"></i>Context-disambiguated</span>
+            <span class="legend-item"><i class="swatch sw-english"></i>Preserved English</span>
+            <span class="legend-item"><i class="swatch sw-below"></i>Unresolved below threshold</span>
+            <span class="legend-item"><i class="swatch sw-miss"></i>Unresolved PVD miss</span>
+            <span class="legend-item"><i class="swatch sw-teal"></i>Preeti / Unicode repair</span>
+            <span class="legend-item"><i class="swatch sw-preserved"></i>Preserved</span>
+          </div>
+          <div id="tokenStrip" class="token-strip"><span class="strip-empty">Tokens appear here after normalization.</span></div>
+          <div id="tokenDetail" class="token-detail"><div class="detail-empty">Hover or click a token to inspect its phonetic code, candidates, weights, and decision reason.</div></div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== REAL53 REVIEWER ===================== -->
+  <section id="tab-reviewer" class="tab-panel">
+    <div class="reviewer-head card">
+      <div>
+        <h2>Real53 Reviewer</h2>
+        <p class="muted">Step through the 53 labeled real Latin/mixed rows and verify or edit the draft expected labels. Saving writes back to the fixture cleanly.</p>
+      </div>
+      <div class="review-nav">
+        <button class="btn" type="button" id="prevRow">← Prev</button>
+        <span id="rowCounter">– / –</span>
+        <button class="btn" type="button" id="nextRow">Next →</button>
+      </div>
+    </div>
+    <div id="reviewWarning" class="banner warn hidden"></div>
+    <div id="reviewError" class="banner error hidden"></div>
+    <div id="reviewEmpty" class="card review-empty hidden">No Real53 rows loaded.</div>
+    <div class="review-layout">
+      <aside class="card row-list-card">
+        <div class="card-head">
+          <h3>Rows</h3>
+          <span class="muted small" id="rowListMeta"></span>
+        </div>
+        <div id="rowList" class="row-list"></div>
+      </aside>
+      <div class="review-main">
+        <div class="row-id-bar card">
+          <span id="rowIdLabel">—</span>
+          <span class="meta-badge" id="rowCategoryBadge"></span>
+          <span class="meta-badge" id="rowSourceBadge"></span>
+          <span class="dirty-badge clean" id="dirtyBadge">Saved on disk</span>
+        </div>
+        <div class="side-by-side">
+          <section class="card panel">
+            <h3>Input</h3>
+            <pre id="reviewInput" class="text-box"></pre>
+          </section>
+          <section class="card panel">
+            <h3>v4 default output</h3>
+            <pre id="reviewModel" class="text-box"></pre>
+          </section>
+          <section class="card panel">
+            <div class="panel-head">
+              <h3>Draft expected <small>editable</small></h3>
+              <span id="saveStatus" class="save-status"></span>
+            </div>
+            <textarea id="reviewExpected" class="text-box expected-input" spellcheck="false" placeholder="Expected normalization…"></textarea>
+          </section>
+        </div>
+        <section class="card diff-card">
+          <div class="card-head">
+            <h3>Diff: v4 default output → draft expected</h3>
+            <span class="muted small" id="diffLegend"></span>
+          </div>
+          <div id="reviewDiff" class="diff-view"></div>
+        </section>
+        <div class="review-actions">
+          <button class="btn ghost" type="button" id="reloadReview">Reload from disk</button>
+          <button class="btn" type="button" id="saveLabel">Save label</button>
+          <button class="btn primary" type="button" id="saveAndNext">Save &amp; Next →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const $ = (selector) => document.querySelector(selector);
+  const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+
+  const state = {
+    options: null,
+    requestSeq: 0,
+    inspectData: null,
+    activeToken: null,
+    pinnedToken: null,
+    inspectTimer: null,
+    review: null,
+    reviewLoaded: false,
+    currentRow: 0,
+    dirty: false,
+    saving: false,
+    toastTimer: null,
+  };
+
+  // ---------- Small utilities ----------
+  function esc(value) {
+    return String(value === null || value === undefined ? "" : value).replace(/[&<>"']/g, (ch) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[ch]));
+  }
+
+  function visible(value) {
+    if (value === null || value === undefined) return "";
+    return String(value)
+      .replace(/\u200c/g, "⟨ZWNJ⟩")
+      .replace(/\u200d/g, "⟨ZWJ⟩")
+      .replace(/\ufeff/g, "⟨BOM⟩")
+      .replace(/\u200b/g, "⟨ZWSP⟩")
+      .replace(/\t/g, "→")
+      .replace(/\r/g, "␍")
+      .replace(/\n/g, "⏎");
+  }
+
+  function shorten(value, maxLength) {
+    const text = String(value);
+    if (text.length <= maxLength) return text;
+    return text.slice(0, Math.max(0, maxLength - 1)) + "…";
+  }
+
+  function toast(message, kind) {
+    const el = $("#toast");
+    el.textContent = message;
+    el.className = "toast show" + (kind === "error" ? " error" : "");
+    clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(() => { el.className = "toast"; }, 2600);
+  }
+
+  async function api(path, options) {
+    const response = await fetch(path, options);
+    let data = null;
+    try { data = await response.json(); } catch (_err) { data = null; }
+    if (!response.ok) {
+      let message = "HTTP " + response.status;
+      if (data && data.detail !== undefined) {
+        if (typeof data.detail === "string") message = data.detail;
+        else if (Array.isArray(data.detail)) {
+          message = data.detail.map((item) => item.msg || JSON.stringify(item)).join("; ");
+        } else {
+          message = JSON.stringify(data.detail);
+        }
+      }
+      throw new Error(message);
+    }
+    return data;
+  }
+
+  // ---------- Playground state / controls ----------
+  function updateCharCount() {
+    const text = $("#inputText").value;
+    $("#charCount").textContent = text.length + " chars";
+  }
+
+  function updateThresholdLabel() {
+    $("#thresholdValue").textContent = Number($("#threshold").value).toFixed(2);
+  }
+
+  function collectInspectRequest() {
+    return {
+      text: $("#inputText").value,
+      mode: $("#modeSelect").value,
+      pvd_choice: $("#engineSelect").value,
+      confidence_threshold: Number($("#threshold").value),
+      context_disambiguate: $("#curatedContext").checked,
+      corpus_context: $("#corpusContext").checked,
+    };
+  }
+
+  function scheduleInspect(delay) {
+    clearTimeout(state.inspectTimer);
+    state.inspectTimer = setTimeout(runInspect, delay === undefined ? 180 : delay);
+  }
+
+  function showError(message) {
+    const el = $("#errorBanner");
+    el.textContent = message;
+    el.classList.remove("hidden");
+  }
+
+  function hideError() {
+    $("#errorBanner").classList.add("hidden");
+  }
+
+  function setLiveStatus(text) {
+    $("#liveStatus").textContent = text;
+  }
+
+  async function runInspect() {
+    const request = collectInspectRequest();
+    const seq = ++state.requestSeq;
+    setLiveStatus("running…");
+    try {
+      const data = await api("/api/inspect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(request),
+      });
+      if (seq !== state.requestSeq) return;
+      state.inspectData = data;
+      if (!data.tokens.length) {
+        state.activeToken = null;
+        state.pinnedToken = null;
+      } else if (state.activeToken === null || state.activeToken >= data.tokens.length) {
+        state.activeToken = 0;
+        state.pinnedToken = null;
+      }
+      renderInspect(data);
+      hideError();
+      setLiveStatus("ok");
+    } catch (err) {
+      if (seq !== state.requestSeq) return;
+      setLiveStatus("error");
+      showError(err.message || String(err));
+    }
+  }
+
+  function applyPreset(preset, shouldRun) {
+    $("#inputText").value = preset.text;
+    if (preset.mode) $("#modeSelect").value = preset.mode;
+    updateCharCount();
+    $$(".preset-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.presetId === preset.id);
+    });
+    if (shouldRun !== false) runInspect();
+  }
+
+  function applyOptions(data) {
+    state.options = data;
+    $("#versionBadge").textContent = "v" + data.package_version;
+    const modeSelect = $("#modeSelect");
+    modeSelect.innerHTML = data.modes.map((mode) =>
+      `<option value="${esc(mode.id)}">${esc(mode.label)}</option>`
+    ).join("");
+    const engineSelect = $("#engineSelect");
+    engineSelect.innerHTML = data.engines.map((engine) =>
+      `<option value="${esc(engine.id)}" title="${esc(engine.description)}">${esc(engine.label)}</option>`
+    ).join("");
+    const defaults = data.defaults;
+    modeSelect.value = defaults.mode;
+    engineSelect.value = defaults.pvd_choice;
+    $("#threshold").value = Number(defaults.confidence_threshold).toFixed(2);
+    updateThresholdLabel();
+    $("#curatedContext").checked = Boolean(defaults.context_disambiguate);
+    $("#corpusContext").checked = Boolean(defaults.corpus_context);
+
+    const presetsEl = $("#presets");
+    presetsEl.innerHTML = "";
+    data.presets.forEach((preset) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "preset-btn";
+      btn.dataset.presetId = preset.id;
+      btn.textContent = preset.label;
+      btn.title = preset.text;
+      btn.addEventListener("click", () => applyPreset(preset, true));
+      presetsEl.appendChild(btn);
+    });
+    const mixed = data.presets.find((preset) => preset.id === "mixed_chat") || data.presets[0];
+    if (mixed) {
+      $("#inputText").value = mixed.text;
+      if (mixed.mode) modeSelect.value = mixed.mode;
+      updateCharCount();
+      $$(".preset-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.presetId === mixed.id);
+      });
+    }
+    runInspect();
+  }
+
+  async function loadOptions() {
+    try {
+      const data = await api("/api/options");
+      applyOptions(data);
+    } catch (err) {
+      showError("Failed to load UI options: " + (err.message || String(err)));
+      setLiveStatus("error");
+    }
+  }
+
+  function tokenClass(token) {
+    switch (token.rule) {
+      case "surface_lexicon":
+      case "pvd":
+        return "resolved";
+      case "context":
+      case "corpus_context":
+        return "context";
+      case "english_wordlist":
+      case "numeric_suffix":
+        return "english";
+      case "below_threshold":
+        return "below";
+      case "pvd_miss":
+        return "miss";
+      case "preeti":
+        return "preeti";
+      case "unicode_repair":
+        return "unicode";
+      default:
+        return "preserved";
+    }
+  }
+
+  function summaryChip(kind, label, title) {
+    return `<span class="chip ${kind ? "chip-" + kind : ""}" title="${esc(title || "")}">${esc(label)}</span>`;
+  }
+
+  function renderInspect(data) {
+    const outputEl = $("#outputText");
+    if (data.output) {
+      outputEl.textContent = data.output;
+      outputEl.classList.remove("empty");
+    } else {
+      outputEl.textContent = "—";
+      outputEl.classList.add("empty");
+    }
+    $("#copyOutput").disabled = !data.output;
+
+    const engine = data.engine;
+    $("#runContext").textContent =
+      `${engine.label} · mode ${data.mode} · threshold ${Number(engine.confidence_threshold).toFixed(2)}` +
+      ` · corpus_context ${engine.corpus_context ? "on" : "off"} · curated context ${engine.context_disambiguate ? "on" : "off"}`;
+
+    const counts = data.counts;
+    const resolved = counts.resolved_surface + counts.resolved_pvd;
+    const unresolved = counts.unresolved_below + counts.unresolved_miss;
+    const chips = [
+      summaryChip("", `${data.tokens.length} tokens`, `stats.tokens=${data.stats.tokens}`),
+      summaryChip(resolved ? "resolved" : "", `${resolved} resolved`, `surface lexicon ${counts.resolved_surface} · PVD ${counts.resolved_pvd}`),
+      summaryChip(counts.context ? "context" : "", `${counts.context} context`, "Resolved by an opt-in context tie-breaker"),
+      summaryChip(counts.english ? "english" : "", `${counts.english} English`, "Preserved by the English guard"),
+      summaryChip(unresolved ? (counts.unresolved_miss ? "miss" : "below") : "", `${unresolved} unresolved`, `below threshold ${counts.unresolved_below} · PVD miss ${counts.unresolved_miss}`),
+      summaryChip("", `${counts.preserved} preserved`, "Devanagari / digit / punctuation / other tokens"),
+    ];
+    if (counts.preeti) chips.push(summaryChip("teal", `${counts.preeti} Preeti`, "Devanagari produced by Preeti conversion"));
+    if (counts.unicode_repair) chips.push(summaryChip("teal", `${counts.unicode_repair} repaired`, "Tokens changed by Unicode repair"));
+    if (engine.surface_lexicon) chips.push(summaryChip("", "surface on", engine.pvd_file));
+    else chips.push(summaryChip("", "surface off", engine.pvd_file));
+    $("#summaryChips").innerHTML = chips.join("");
+
+    renderPreprocess(data);
+    renderTokens(data);
+    renderTokenDetail(state.activeToken);
+  }
+
+  function renderPreprocess(data) {
+    const banner = $("#preprocessBanner");
+    const parts = [];
+    if (data.preeti.detected) {
+      parts.push(
+        `<div class="pp-row"><span class="pp-chip pp-preeti">Preeti → Unicode (shuddha)</span>` +
+        `<span class="muted small">${esc(shorten(visible(data.preeti.input), 70))} → ${esc(shorten(visible(data.preeti.converted), 90))}</span></div>`
+      );
+    }
+    if (data.preprocessing.length) {
+      const events = data.preprocessing.map((event) =>
+        `<span class="pp-event" title="offset ${esc(event.offset)}"><code>${esc(event.rule)}</code> ` +
+        `${esc(shorten(visible(event.original), 44))} → ${esc(shorten(visible(event.repaired), 44))}</span>`
+      ).join("");
+      parts.push(`<div class="pp-row"><span class="pp-label">Unicode repair</span>${events}</div>`);
+    }
+    if (data.mode !== "standard") {
+      parts.push(
+        `<div class="pp-row"><span class="pp-chip pp-speech">Speech post-processing: ${esc(data.mode)}` +
+        `${data.speech_transformed ? " · final output differs from core token output" : ""}</span></div>`
+      );
+      if (data.speech_transformed) {
+        parts.push(`<div class="pp-core">Core token output before speech rewrite: <code>${esc(data.core_output)}</code></div>`);
+      }
+    }
+    if (!parts.length) {
+      banner.classList.add("hidden");
+      banner.innerHTML = "";
+      return;
+    }
+    banner.innerHTML = parts.join("");
+    banner.classList.remove("hidden");
+  }
+
+  function tokenDisplay(token) {
+    if (token.changed) {
+      return `<span class="tok-in">${esc(visible(token.input))}</span>` +
+        `<span class="tok-arrow">→</span>` +
+        `<span class="tok-out">${esc(visible(token.output))}</span>`;
+    }
+    return `<span class="tok-out">${esc(visible(token.output))}</span>`;
+  }
+
+  function renderTokens(data) {
+    const strip = $("#tokenStrip");
+    if (!data.tokens.length) {
+      strip.innerHTML = `<span class="strip-empty">No tokens — input has only whitespace.</span>`;
+      return;
+    }
+    strip.innerHTML = data.tokens.map((token, index) => {
+      const cls = tokenClass(token);
+      const title = `${token.input} → ${token.output} · ${token.status}`;
+      const pinned = state.pinnedToken === index ? " pinned" : "";
+      const active = state.activeToken === index ? " active" : "";
+      return `<button type="button" class="token tok-${cls}${pinned}${active}" data-index="${index}" title="${esc(title)}" aria-label="${esc(title)}">${tokenDisplay(token)}</button>`;
+    }).join("");
+  }
+
+  function syncTokenClasses() {
+    $$("#tokenStrip .token").forEach((btn) => {
+      const idx = Number(btn.dataset.index);
+      btn.classList.toggle("active", idx === state.activeToken);
+      btn.classList.toggle("pinned", idx === state.pinnedToken);
+    });
+  }
+
+  function selectToken(index, pin) {
+    if (!state.inspectData || !state.inspectData.tokens[index]) return;
+    state.activeToken = index;
+    if (pin) {
+      state.pinnedToken = state.pinnedToken === index ? null : index;
+    }
+    syncTokenClasses();
+    renderTokenDetail(index);
+  }
+
+  function confidenceDisplay(token) {
+    if (!token.candidates.length && token.rule !== "english_wordlist" && token.rule !== "numeric_suffix") {
+      return "—";
+    }
+    if (token.rule === "english_wordlist" || token.rule === "numeric_suffix") return "—";
+    return Number(token.confidence).toFixed(3);
+  }
+
+  function renderTokenDetail(index) {
+    const detail = $("#tokenDetail");
+    const data = state.inspectData;
+    if (!data || index === null || index === undefined || !data.tokens[index]) {
+      detail.innerHTML = `<div class="detail-empty">Hover or click a token to inspect its phonetic code, candidates, weights, and decision reason.</div>`;
+      return;
+    }
+    const token = data.tokens[index];
+    const cls = tokenClass(token);
+    const code = token.phonetic_code ? `<code>${esc(token.phonetic_code)}</code>` : "—";
+    const sourceLabel = token.candidate_source
+      ? (token.candidate_source === "surface_lexicon" ? "surface lexicon" : "PVD")
+      : (token.script === "latin" ? "not evaluated (English guard)" : "—");
+
+    const meta = [
+      ["Phonetic code", code],
+      ["Confidence", esc(confidenceDisplay(token))],
+      ["Threshold", esc(Number(token.threshold).toFixed(2))],
+      ["Decision rule", `<code>${esc(token.rule)}</code>`],
+      ["Candidate source", esc(sourceLabel)],
+      ["Script", esc(token.script)],
+      ["Preeti", token.preeti ? "yes" : "no"],
+      ["Unicode repaired", token.unicode_repaired ? "yes" : "no"],
+    ].map(([key, value]) =>
+      `<div class="detail-kv"><span class="k">${esc(key)}</span><span class="v">${value}</span></div>`
+    ).join("");
+
+    let candidatesHtml = "";
+    if (token.candidates.length) {
+      const rows = token.candidates.map((candidate, idx) => {
+        const weight = Number(candidate.weight);
+        const pct = Math.max(2, Math.min(100, Math.round(weight * 100)));
+        const isChosen = token.chosen !== null && token.chosen === candidate.word;
+        const isLow = weight < Number(token.threshold);
+        let tag = "";
+        if (isChosen) tag = `<span class="cand-tag">chosen</span>`;
+        else if (idx === 0) tag = `<span class="cand-tag tag-top">top · below threshold</span>`;
+        return `<div class="cand-row">` +
+          `<span class="cand-word">${esc(candidate.word)}</span>` +
+          `<div class="cand-track"><div class="cand-fill ${isChosen ? "chosen" : ""} ${isLow ? "low" : ""}" style="width:${pct}%"></div></div>` +
+          `<span class="cand-weight">${weight.toFixed(3)}</span>` +
+          `<span>${tag}</span>` +
+          `</div>`;
+      }).join("");
+      candidatesHtml = `<div class="candidates"><div class="mini-head"><span>Candidates</span><span>weight (threshold ${esc(Number(token.threshold).toFixed(2))})</span></div>${rows}</div>`;
+    } else {
+      const emptyText = token.script === "latin"
+        ? "English guard runs before lookup — no PVD/surface candidates were evaluated for this kept English token."
+        : "No candidate list — non-Latin tokens are preserved by the core pipeline (see decision reason).";
+      candidatesHtml = `<div class="candidate-empty">${esc(emptyText)}</div>`;
+    }
+
+    const flow = token.changed
+      ? `<span>${esc(visible(token.input))}</span><span class="detail-arrow">→</span><span>${esc(visible(token.output))}</span>`
+      : `<span>${esc(visible(token.output))}</span>`;
+
+    detail.innerHTML =
+      `<div class="detail-head">` +
+        `<span class="badge badge-${cls}">${esc(token.status)}</span>` +
+        `<span class="detail-flow">${flow}</span>` +
+        `<span class="muted small">token #${index + 1} · ${esc(token.rule)}</span>` +
+      `</div>` +
+      `<p class="detail-reason">${esc(token.reason)}</p>` +
+      `<div class="detail-grid">${meta}</div>` +
+      candidatesHtml;
+  }
+
+  // ---------- Real53 reviewer ----------
+  function renderReviewMeta() {
+    const warning = $("#reviewWarning");
+    const review = state.review;
+    if (!review) return;
+    const filename = String(review.fixture_path || "").split(/[\\/]/).pop() || "fixture";
+    const status = review.label_status ? review.label_status.replace(/_/g, " ") : "unknown label status";
+    const sha = review.fixture_sha256 ? String(review.fixture_sha256).slice(0, 12) + "…" : "—";
+    const total = review.total;
+    const meta = `Draft labels pending human verification · ${total} rows · ${filename} · sha ${sha}`;
+    warning.textContent = meta;
+    warning.title = review.label_provenance || `Label status: ${status}. Saving a label rewrites the fixture atomically and refreshes sibling metadata fixture_sha256/fixture_bytes when present.`;
+    warning.classList.remove("hidden");
+    $("#rowListMeta").textContent = total + " rows";
+  }
+
+  function renderRowList() {
+    const list = $("#rowList");
+    const review = state.review;
+    if (!review) return;
+    list.innerHTML = "";
+    review.rows.forEach((row, index) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "row-item" + (index === state.currentRow ? " active" : "");
+      btn.title = `${row.row_id} · ${row.category}`;
+      const trimmed = row.input.trim();
+      const preview = trimmed ? shorten(trimmed, 24) : "(empty)";
+      const hasDiff = row.expected !== row.model_output;
+      btn.innerHTML =
+        `<span class="row-num">${String(index + 1).padStart(2, "0")}</span>` +
+        `<span class="row-text">${esc(preview)}</span>` +
+        `<span class="row-dot${hasDiff ? " has-diff" : ""}" title="${hasDiff ? "Draft differs from v4 default output" : "Draft matches v4 default output"}"></span>`;
+      btn.addEventListener("click", () => {
+        if (index === state.currentRow) return;
+        if (state.dirty && !window.confirm("Discard unsaved changes to this label?")) return;
+        loadReviewRow(index);
+      });
+      list.appendChild(btn);
+    });
+  }
+
+  function updateReviewButtons() {
+    const review = state.review;
+    const hasRows = Boolean(review && review.rows.length);
+    const row = hasRows ? review.rows[state.currentRow] : null;
+    $("#prevRow").disabled = !hasRows || state.currentRow <= 0;
+    $("#nextRow").disabled = !hasRows || state.currentRow >= review.rows.length - 1;
+    const saveDisabled = !row || state.saving || !state.dirty;
+    $("#saveLabel").disabled = saveDisabled;
+    $("#saveAndNext").disabled = saveDisabled;
+    $("#reloadReview").disabled = state.saving;
+  }
+
+  function updateReviewDirty() {
+    const badge = $("#dirtyBadge");
+    if (state.dirty) {
+      badge.textContent = "Unsaved changes";
+      badge.classList.remove("clean");
+    } else {
+      badge.textContent = "Saved on disk";
+      badge.classList.add("clean");
+    }
+  }
+
+  function setSaveStatus(text) {
+    $("#saveStatus").textContent = text;
+  }
+
+  function computeDiff(aText, bText) {
+    const a = String(aText).split(/\s+/).filter(Boolean);
+    const b = String(bText).split(/\s+/).filter(Boolean);
+    const n = a.length;
+    const m = b.length;
+    if (n * m > 40000) {
+      const ops = [];
+      a.forEach((word) => ops.push({ type: "del", text: word }));
+      b.forEach((word) => ops.push({ type: "ins", text: word }));
+      return ops;
+    }
+    const dp = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+    for (let i = n - 1; i >= 0; i -= 1) {
+      for (let j = m - 1; j >= 0; j -= 1) {
+        dp[i][j] = a[i] === b[j]
+          ? dp[i + 1][j + 1] + 1
+          : Math.max(dp[i + 1][j], dp[i][j + 1]);
+      }
+    }
+    const ops = [];
+    let i = 0;
+    let j = 0;
+    while (i < n && j < m) {
+      if (a[i] === b[j]) {
+        ops.push({ type: "eq", text: a[i] });
+        i += 1;
+        j += 1;
+      } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+        ops.push({ type: "del", text: a[i] });
+        i += 1;
+      } else {
+        ops.push({ type: "ins", text: b[j] });
+        j += 1;
+      }
+    }
+    while (i < n) { ops.push({ type: "del", text: a[i] }); i += 1; }
+    while (j < m) { ops.push({ type: "ins", text: b[j] }); j += 1; }
+    return ops;
+  }
+
+  function renderDiff() {
+    const review = state.review;
+    const diffEl = $("#reviewDiff");
+    const legend = $("#diffLegend");
+    if (!review || !review.rows.length) {
+      diffEl.innerHTML = "";
+      legend.textContent = "";
+      return;
+    }
+    const row = review.rows[state.currentRow];
+    const expected = $("#reviewExpected").value;
+    const ops = computeDiff(row.model_output, expected);
+    const hasChanges = ops.some((op) => op.type !== "eq");
+    if (!hasChanges) {
+      diffEl.innerHTML = `<span class="diff-eq muted">No differences — draft expected matches v4 default output.</span>`;
+      legend.textContent = "0 changes";
+      return;
+    }
+    const removed = ops.filter((op) => op.type === "del").length;
+    const added = ops.filter((op) => op.type === "ins").length;
+    legend.textContent = `−${removed} removed · +${added} added`;
+    diffEl.innerHTML = ops.map((op) => {
+      if (op.type === "del") return `<span class="diff-word diff-del" title="Only in v4 default output">−${esc(op.text)}</span>`;
+      if (op.type === "ins") return `<span class="diff-word diff-ins" title="Only in draft expected">+${esc(op.text)}</span>`;
+      return `<span class="diff-word diff-eq">${esc(op.text)}</span>`;
+    }).join("");
+  }
+
+  function loadReviewRow(index) {
+    const review = state.review;
+    if (!review || !review.rows.length) return;
+    const clamped = Math.max(0, Math.min(index, review.rows.length - 1));
+    state.currentRow = clamped;
+    state.dirty = false;
+    const row = review.rows[clamped];
+    $("#rowIdLabel").textContent = `#${clamped + 1} · ${row.row_id}`;
+    $("#rowCategoryBadge").textContent = row.category || "—";
+    const sourceParts = [];
+    if (row.source) sourceParts.push(row.source);
+    if (row.license) sourceParts.push(row.license);
+    $("#rowSourceBadge").textContent = sourceParts.join(" · ") || "source —";
+    $("#rowSourceBadge").style.display = sourceParts.length ? "" : "none";
+    $("#reviewInput").textContent = row.input;
+    $("#reviewModel").textContent = row.model_output;
+    $("#reviewExpected").value = row.expected;
+    $("#rowCounter").textContent = `${clamped + 1} / ${review.rows.length}`;
+    setSaveStatus("");
+    updateReviewDirty();
+    updateReviewButtons();
+    renderDiff();
+    renderRowList();
+  }
+
+  function renderReviewEmpty(message) {
+    const empty = $("#reviewEmpty");
+    if (message) {
+      empty.textContent = message;
+      empty.classList.remove("hidden");
+    } else {
+      empty.classList.add("hidden");
+    }
+    updateReviewButtons();
+  }
+
+  async function loadReview(preserveRowId) {
+    const errorEl = $("#reviewError");
+    errorEl.classList.add("hidden");
+    try {
+      const data = await api("/api/real53");
+      state.review = data;
+      state.reviewLoaded = true;
+      if (!data.rows.length) {
+        renderReviewEmpty("The fixture has no labeled Real53 rows.");
+        return;
+      }
+      renderReviewEmpty("");
+      let target = state.currentRow;
+      if (preserveRowId) {
+        const found = data.rows.findIndex((row) => row.row_id === preserveRowId);
+        if (found >= 0) target = found;
+      }
+      state.currentRow = Math.max(0, Math.min(target, data.rows.length - 1));
+      renderReviewMeta();
+      loadReviewRow(state.currentRow);
+    } catch (err) {
+      errorEl.textContent = "Failed to load Real53: " + (err.message || String(err));
+      errorEl.classList.remove("hidden");
+      renderReviewEmpty("Could not load Real53 rows.");
+      toast("Failed to load Real53", "error");
+    }
+  }
+
+  async function saveCurrent(advance) {
+    const review = state.review;
+    if (!review || !review.rows.length || state.saving) return;
+    const row = review.rows[state.currentRow];
+    const expected = $("#reviewExpected").value;
+    if (!expected.trim()) {
+      toast("Expected label cannot be empty", "error");
+      setSaveStatus("Empty label");
+      return;
+    }
+    state.saving = true;
+    updateReviewButtons();
+    setSaveStatus("Saving…");
+    try {
+      const result = await api("/api/real53/" + encodeURIComponent(row.row_id), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ expected: expected }),
+      });
+      row.expected = result.row.expected;
+      row.model_output = result.row.model_output;
+      review.fixture_sha256 = result.fixture_sha256;
+      review.fixture_bytes = result.fixture_bytes;
+      review.metadata_updated = result.metadata_updated;
+      state.dirty = false;
+      renderReviewMeta();
+      updateReviewDirty();
+      setSaveStatus(result.metadata_updated ? "Saved ✓ metadata refreshed" : "Saved ✓");
+      toast("Saved label for " + row.row_id);
+      if (advance && state.currentRow < review.rows.length - 1) {
+        loadReviewRow(state.currentRow + 1);
+      } else {
+        renderDiff();
+        renderRowList();
+      }
+    } catch (err) {
+      setSaveStatus("Save failed");
+      toast("Save failed: " + (err.message || String(err)), "error");
+    } finally {
+      state.saving = false;
+      updateReviewButtons();
+    }
+  }
+
+  // ---------- Wiring ----------
+  function switchTab(tab) {
+    $$(".tab").forEach((btn) => {
+      const active = btn.dataset.tab === tab;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    $$(".tab-panel").forEach((panel) => {
+      panel.classList.toggle("active", panel.id === "tab-" + tab);
+    });
+    if (tab === "reviewer" && !state.reviewLoaded) loadReview();
+  }
+
+  function bindEvents() {
+    $$(".tab").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    $("#inputText").addEventListener("input", () => {
+      updateCharCount();
+      scheduleInspect();
+    });
+    $("#inputText").addEventListener("keydown", (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+        event.preventDefault();
+        clearTimeout(state.inspectTimer);
+        runInspect();
+      }
+    });
+    ["#modeSelect", "#engineSelect"].forEach((selector) => {
+      $(selector).addEventListener("change", () => scheduleInspect(0));
+    });
+    $("#threshold").addEventListener("input", () => {
+      updateThresholdLabel();
+      scheduleInspect(60);
+    });
+    $("#corpusContext").addEventListener("change", () => scheduleInspect(0));
+    $("#curatedContext").addEventListener("change", () => scheduleInspect(0));
+
+    $("#clearInput").addEventListener("click", () => {
+      $("#inputText").value = "";
+      updateCharCount();
+      $$(".preset-btn").forEach((btn) => btn.classList.remove("active"));
+      clearTimeout(state.inspectTimer);
+      runInspect();
+    });
+    $("#resetControls").addEventListener("click", () => {
+      const defaults = state.options ? state.options.defaults : null;
+      $("#modeSelect").value = defaults ? defaults.mode : "standard";
+      $("#engineSelect").value = defaults ? defaults.pvd_choice : "v4_default";
+      $("#threshold").value = defaults ? Number(defaults.confidence_threshold).toFixed(2) : "0.70";
+      $("#curatedContext").checked = false;
+      $("#corpusContext").checked = false;
+      updateThresholdLabel();
+      clearTimeout(state.inspectTimer);
+      runInspect();
+    });
+
+    $("#copyOutput").addEventListener("click", async () => {
+      const text = state.inspectData ? state.inspectData.output : "";
+      if (!text) return;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const temp = document.createElement("textarea");
+          temp.value = text;
+          document.body.appendChild(temp);
+          temp.select();
+          document.execCommand("copy");
+          document.body.removeChild(temp);
+        }
+        toast("Copied output");
+      } catch (_err) {
+        toast("Copy failed — select and copy manually", "error");
+      }
+    });
+
+    const strip = $("#tokenStrip");
+    strip.addEventListener("mouseover", (event) => {
+      const btn = event.target.closest(".token");
+      if (!btn) return;
+      const idx = Number(btn.dataset.index);
+      if (idx !== state.activeToken) selectToken(idx, false);
+    });
+    strip.addEventListener("click", (event) => {
+      const btn = event.target.closest(".token");
+      if (!btn) return;
+      selectToken(Number(btn.dataset.index), true);
+    });
+    strip.addEventListener("focusin", (event) => {
+      const btn = event.target.closest(".token");
+      if (!btn) return;
+      const idx = Number(btn.dataset.index);
+      if (idx !== state.activeToken) selectToken(idx, false);
+    });
+
+    // Reviewer controls
+    $("#prevRow").addEventListener("click", () => {
+      if (state.currentRow <= 0) return;
+      if (state.dirty && !window.confirm("Discard unsaved changes to this label?")) return;
+      loadReviewRow(state.currentRow - 1);
+    });
+    $("#nextRow").addEventListener("click", () => {
+      if (!state.review || state.currentRow >= state.review.rows.length - 1) return;
+      if (state.dirty && !window.confirm("Discard unsaved changes to this label?")) return;
+      loadReviewRow(state.currentRow + 1);
+    });
+    $("#saveLabel").addEventListener("click", () => saveCurrent(false));
+    $("#saveAndNext").addEventListener("click", () => saveCurrent(true));
+    $("#reloadReview").addEventListener("click", () => {
+      if (state.dirty && !window.confirm("Discard unsaved changes and reload from disk?")) return;
+      const currentRow = state.review && state.review.rows[state.currentRow];
+      loadReview(currentRow ? currentRow.row_id : null);
+    });
+    $("#reviewExpected").addEventListener("input", () => {
+      const review = state.review;
+      if (!review || !review.rows.length) return;
+      state.dirty = $("#reviewExpected").value !== review.rows[state.currentRow].expected;
+      setSaveStatus("");
+      updateReviewDirty();
+      updateReviewButtons();
+      renderDiff();
+    });
+    $("#reviewExpected").addEventListener("keydown", (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+        event.preventDefault();
+        if (state.dirty) saveCurrent(true);
+      }
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    bindEvents();
+    updateCharCount();
+    updateThresholdLabel();
+    updateReviewButtons();
+    loadOptions();
+  });
+})();
+</script>
+</body>
+</html>

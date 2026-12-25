@@ -210,6 +210,33 @@ observed false positives + 1,211 v4 observed English tokens; 1,176 auto-rule +
 ## 11. Explicit non-goals
 
 No translation, grammar correction, general Nepali spell-checking, ASR/TTS/
-audio model inference, runtime LLM/network calls, database, or UI/dashboard.
-The speech bridge is text pre/post-processing only. The package runs offline
+audio model inference, runtime LLM/network calls, database, or dashboard in
+the core package. The speech bridge is text pre/post-processing only. The
+optional local FastAPI playground (`scripts/ui_demo.py`, D36) is a separate
+single-user test tool, not part of the core runtime. The package runs offline
 after pinned dependencies (`shuddha==0.1.1`) are installed.
+
+## 12. Local web UI limits
+
+- The FastAPI playground (`python scripts/ui_demo.py`) is a localhost
+  single-user testing tool, not a production web service: no authentication,
+  CSRF protection, rate limiting, or multi-user concurrency controls. Bind to
+  `127.0.0.1` (default) and do not expose it publicly.
+- The Real53 Reviewer writes edited `expected` labels directly to the
+  configured fixture (`tests/fixtures/heldout_real_v3.jsonl` by default),
+  preserving other lines and refreshing sibling metadata hash/bytes. Editing
+  labels does not change their `assistant_drafted_pending_human_verification`
+  provenance status, and will invalidate hard-coded v4 benchmark metrics until
+  the fixture is re-benchmarked. Use `--fixture <copy>` for safe experiments.
+- No audio/microphone capture or speech recognition is included; the speech
+  controls only exercise the text pre-TTS/post-ASR pipeline.
+- Inspector token attribution mirrors the core decision path rather than
+  changing it. Unicode repair can merge/split tokens (mojibake); affected
+  tokens are attributed via token-sequence matching, and the exact repair
+  events are always listed separately. In speech modes, token chips describe
+  core token decisions while the final output panel shows the speech-rewritten
+  text (`core_output` is shown when they differ).
+- HTML/CSS/JS live in a single package-data file (`ui_demo.html`) and are not
+  measured by Python coverage; backend coverage is 99–100% for the new modules.
+- FastAPI/uvicorn are optional `[ui]` dependencies; core library/CLI runtime
+  still requires only `shuddha==0.1.1`.

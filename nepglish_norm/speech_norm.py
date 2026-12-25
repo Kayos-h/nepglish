@@ -81,6 +81,7 @@ def pre_tts_normalize(
     confidence_threshold: float = CONFIDENCE_THRESHOLD,
     context_disambiguate: bool = False,
     corpus_context: bool = False,
+    use_surface_lexicon: bool | None = None,
 ) -> NormalizationResult:
     """Normalize mixed NepGlish text into clean, speakable TTS input.
 
@@ -96,6 +97,7 @@ def pre_tts_normalize(
         confidence_threshold: PVD replacement threshold.
         context_disambiguate: Enable curated cue tie-breaker.
         corpus_context: Enable real-corpus bigram/surface scorer.
+        use_surface_lexicon: Optional override forwarded to :func:`normalize`.
 
     Returns:
         A :class:`NormalizationResult` whose ``text`` is speakable TTS input;
@@ -107,6 +109,7 @@ def pre_tts_normalize(
         confidence_threshold=confidence_threshold,
         context_disambiguate=context_disambiguate,
         corpus_context=corpus_context,
+        use_surface_lexicon=use_surface_lexicon,
     )
     working = base.text.translate(_DEVA_TO_ASCII_DIGITS)
     working = _TIME_RE.sub(_replace_time, working)
@@ -129,6 +132,7 @@ def post_asr_normalize(
     confidence_threshold: float = CONFIDENCE_THRESHOLD,
     context_disambiguate: bool = False,
     corpus_context: bool = False,
+    use_surface_lexicon: bool | None = None,
 ) -> NormalizationResult:
     """Clean a raw ASR transcript and normalize its text.
 
@@ -143,6 +147,7 @@ def post_asr_normalize(
         confidence_threshold: PVD replacement threshold.
         context_disambiguate: Enable curated cue tie-breaker.
         corpus_context: Enable real-corpus bigram/surface scorer.
+        use_surface_lexicon: Optional override forwarded to :func:`normalize`.
 
     Returns:
         A :class:`NormalizationResult` with cleaned ``text``; normalization
@@ -154,6 +159,7 @@ def post_asr_normalize(
         confidence_threshold=confidence_threshold,
         context_disambiguate=context_disambiguate,
         corpus_context=corpus_context,
+        use_surface_lexicon=use_surface_lexicon,
     )
     working = base.text.translate(_FULLWIDTH_PUNCT)
     working = _collapse_spaces(working)
@@ -174,6 +180,7 @@ def normalize_for_speech(
     confidence_threshold: float = CONFIDENCE_THRESHOLD,
     context_disambiguate: bool = False,
     corpus_context: bool = False,
+    use_surface_lexicon: bool | None = None,
 ) -> NormalizationResult:
     """Dispatch to :func:`pre_tts_normalize` or :func:`post_asr_normalize`."""
     if mode == "pre_tts":
@@ -183,6 +190,7 @@ def normalize_for_speech(
             confidence_threshold=confidence_threshold,
             context_disambiguate=context_disambiguate,
             corpus_context=corpus_context,
+            use_surface_lexicon=use_surface_lexicon,
         )
     if mode == "post_asr":
         return post_asr_normalize(
@@ -191,5 +199,6 @@ def normalize_for_speech(
             confidence_threshold=confidence_threshold,
             context_disambiguate=context_disambiguate,
             corpus_context=corpus_context,
+            use_surface_lexicon=use_surface_lexicon,
         )
     raise ValueError(f"unsupported speech mode: {mode!r}")

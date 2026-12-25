@@ -1203,3 +1203,74 @@ are referenced from code comments and docstrings.
   spelling preferences (`कलौटे`) and does not cover proper names or casual
   chat shorthand. Expanded English guard auto-batch is frequency/rule-based,
   not individually reviewed. `seed_pvd.json` remains synthetic.
+
+### D36 — Local FastAPI playground UI, token inspector, and Real53 reviewer
+
+- **Scope boundary:** the UI is an additive local test tool. No core
+  normalization decisions in `normalize.py`, `tokenizer.py`,
+  `phonetic_code.py`, `preeti_convert.py`, `unicode_repair.py`,
+  `surface_lexicon.py`, or `bigram_context.py` changed, and no benchmark
+  report/fixture asset was regenerated. `speech_norm.py` only received an
+  optional `use_surface_lexicon` keyword forwarded to `normalize` so the UI's
+  4-way PVD/lexicon selector works in speech modes too (existing callers keep
+  the same default behavior).
+- **Stack:** FastAPI 0.136.3 + uvicorn 0.49.0 (`[ui]` extra) serve a single
+  self-contained `nepglish_norm/data/ui_demo.html` page (vanilla HTML/CSS/JS,
+  no CDN, no Node/npm build). One command: `python scripts/ui_demo.py`
+  (defaults `--host 127.0.0.1 --port 8000 --fixture tests/fixtures/heldout_real_v3.jsonl`).
+  Entry point is `scripts/ui_demo.py`; app factory
+  `nepglish_norm.ui_app:create_app`. No runtime network/LLM/database calls; no
+  audio/microphone capture in this iteration (text playground + reviewer).
+- **Introspection without logic forks (`nepglish_norm/inspector.py`):**
+  `inspect_text()` resolves the selected engine (v4 default / v4 no-surface /
+  seed legacy / corpus-v3 legacy), runs the same public `normalize` or
+  `normalize_for_speech` for final output, and rebuilds per-token provenance by
+  calling the same private `_decide_latin` and `_split_chunks` helpers as the
+  core. It precomputes surface candidates only to label whether a resolved
+  token came from the surface lexicon or PVD (the core `Replacement.rule` stays
+  `"pvd"`), and checks numeric-suffix/English guard ordering for display.
+  Unicode-repair token attribution matches token sequences with
+  `difflib.SequenceMatcher` (handles mojibake that merges/splits tokens);
+  Preeti marks Devanagari tokens `preeti`. Speech modes keep `core_output` vs
+  final `output` and notes because speech rewrites (times/₹/digits/emoji/
+  whitespace) happen after token decisions. Tests assert inspector output
+  equals the public API across engines/modes/context/threshold.
+- **Token categories (color legend):** resolved surface lexicon, resolved PVD,
+  context-disambiguated (curated / corpus), preserved English (wordlist /
+  numeric unit suffix), unresolved below threshold, unresolved PVD miss,
+  Preeti / Unicode repair, preserved Devanagari/digit/punctuation/other. Hover
+  or click shows phonetic code, candidates + weights (with threshold-relative
+  coloring and chosen tag), confidence, threshold, decision rule, candidate
+  source, Preeti/Unicode flags, and human-readable reason.
+- **Real53 reviewer (`nepglish_norm/real53_review.py`):** loads only
+  `real_latin`/`real_mixed` rows (53), computing `normalize(input).text` (v4
+  default, standard, threshold 0.70, context off) for the side-by-side
+  Input / v4 default output / Draft expected view; word-level LCS diff in the
+  browser. Save (`PUT /api/real53/{row_id}`) updates only that row's
+  `expected` field, preserves every other line verbatim, writes atomically via
+  same-dir temp + `os.replace`, and refreshes sibling metadata
+  `fixture_sha256`/`fixture_bytes` when present. Label-status provenance
+  (`assistant_drafted_pending_human_verification`) is not auto-changed; a user
+  editing labels should still review all 53 rows before treating labels as
+  human-verified. Errors map to 422 (empty/whitespace label), 404 (unknown
+  row), 400 (non-Real53 row / malformed fixture), 503 (missing fixture).
+- **Controls/API:** `POST /api/inspect` accepts `text`, `mode`
+  (`standard|pre_tts|post_asr`), `pvd_choice` (4 values),
+  `confidence_threshold` (0.50–0.90), `context_disambiguate`,
+  `corpus_context`; `GET /api/options` returns presets/modes/engines/defaults;
+  `GET /api/health`; `GET /api/real53`. Presets: Mixed chat, English-heavy,
+  Preeti, Broken Unicode/ZWJ, Speech `10:30`/`₹250`/emoji (auto-selects
+  pre_tts). Context toggles default off per D34.
+- **Verification:** `tests/test_inspector.py` (13 tests), `tests/test_ui_app.py`
+  (9 tests), `tests/test_real53_review.py` (10 tests) plus browser E2E
+  interaction checks (Playwright against Chrome: presets, context toggles,
+  engine/threshold switching, token detail hover/click, voice/speech preset,
+  reviewer navigation/diff, and live save on a temp fixture copy). Gates:
+  630 passed, 96% total coverage (`inspector` 99%, `real53_review` 98%,
+  `ui_app` 100%), mypy strict clean 32 files, ruff clean.
+- **Risks/limits:** UI is single-user localhost only (no auth/CSRF; do not
+  expose publicly); reviewer writes directly to the configured fixture (use
+  `--fixture` copy for experiments); no audio/mic transcription; HTML/JS is
+  not covered by pytest coverage instrumentation, only backend Python is;
+  fixture edits invalidate hard-coded v4 benchmark fixture metrics until
+  labels are re-benchmarked.

@@ -91,6 +91,54 @@ Exit codes: `0` success, `1` runtime error, `2` usage error. `--verbose` adds a
 traceback. Passing an explicit `pvd=` disables the surface lexicon unless
 `use_surface_lexicon=True` is given (keeps custom-PVD tests deterministic).
 
+### 2.1 Local Web UI (FastAPI + HTML/JS)
+
+A lightweight local playground for interactively testing v0.4.0 is included;
+it does **not** change core normalization logic or any benchmark report:
+
+```bash
+pip install -e ".[ui]"     # FastAPI 0.136.3 + uvicorn 0.49.0 (already installed in dev env)
+python scripts/ui_demo.py  # serves http://127.0.0.1:8000
+# options: --port 8010 --host 127.0.0.1 --fixture path/to/heldout_real_v3.jsonl
+```
+
+The page is a self-contained HTML/CSS/JS file (`nepglish_norm/data/ui_demo.html`,
+no CDN, no Node/npm build step; the server binds localhost by default).
+
+- **Playground:** input box with quick presets (Mixed chat, English-heavy,
+  Preeti, Broken Unicode / ZWJ, Speech `10:30` / `₹250` / emoji), live output
+  with Copy, and controls matching the real API: mode Standard /
+  `--speech-mode pre_tts` / `--speech-mode post_asr`; PVD/lexicon selector
+  (`v4 default` with surface_lexicon, `v4 without surface_lexicon`,
+  `seed legacy`, `corpus v3 legacy`); confidence threshold slider 0.50–0.90
+  (default 0.70); opt-in `corpus_context` and curated context toggles (both
+  off by default).
+- **Token inspector:** color-coded per-token chips show what happened to every
+  token — Resolved (surface lexicon / PVD), Context-disambiguated (curated /
+  corpus), Preserved English, Unresolved (below threshold vs PVD miss),
+  Preeti / Unicode repair, and plain preserved tokens. Hover or click a token
+  to see its phonetic code, top candidates with weights, confidence vs
+  threshold, candidate source, decision rule/reason, Preeti/Unicode flags, and
+  the preprocessing events (repair rules, Preeti conversion, speech rewrite).
+- **Real53 Reviewer tab:** step through the 53 labeled real Latin/mixed rows
+  with side-by-side Input, v4 default output, and editable Draft expected,
+  plus a word-level diff (`−` removed / `+` added). Saving writes one
+  `expected` label back to `tests/fixtures/heldout_real_v3.jsonl` atomically
+  (other lines preserved verbatim) and refreshes sibling metadata
+  `fixture_sha256`/`fixture_bytes`; it does not alter label-status provenance.
+  Use `--fixture` to point at a copy for safe experimentation.
+- **Backend/API:** `nepglish_norm/ui_app.py` (FastAPI app factory
+  `create_app`), `nepglish_norm/inspector.py` (read-only decision introspection
+  that reuses the exact core decision path), `nepglish_norm/real53_review.py`
+  (load/atomic save helpers), `scripts/ui_demo.py` (runner). Routes:
+  `GET /`, `GET /api/health`, `GET /api/options`, `POST /api/inspect`,
+  `GET /api/real53`, `PUT /api/real53/{row_id}`.
+- **Scope:** local single-user tool (no auth, no external network calls, no
+  core logic changes; `speech_norm` only forwards an optional
+  `use_surface_lexicon` keyword to `normalize`). Tests:
+  `tests/test_inspector.py`, `tests/test_real53_review.py`,
+  `tests/test_ui_app.py`.
+
 ## 3. Pipeline
 
 ```
@@ -303,14 +351,15 @@ Audio round-trip remains skipped with `performed=false` (no local whisper /
 faster-whisper / piper / espeak-ng installed). SLR143 is CC BY-NC-SA 4.0
 evaluation-only; raw files stay gitignored.
 
-### 6.5 Quality gates (v4)
+### 6.5 Quality gates (v4 + UI)
 
-- `python -m pytest` — **598 passed, 0 failed, 0 skipped/xfailed**.
-- Coverage: **95% statement+branch total**; `surface_lexicon` 100%,
-  `bigram_context` 97%, `cli` 95%, `normalize` 92%, `phonetic_code` 100%,
-  `preeti_convert` 100%, `speech_norm` 100%, `tokenizer` 94%,
-  `unicode_repair` 95%, `variant_dictionary` 92%, `__init__`/`__main__` 100%.
-- `python -m mypy nepglish_norm scripts` — strict clean, 28 source files.
+- `python -m pytest` — **630 passed, 0 failed, 0 skipped/xfailed**.
+- Coverage: **96% statement+branch total**; `inspector` 99%, `real53_review`
+  98%, `ui_app` 100%, `surface_lexicon` 100%, `bigram_context` 97%, `cli` 95%,
+  `normalize` 92%, `phonetic_code` 100%, `preeti_convert` 100%,
+  `speech_norm` 100%, `tokenizer` 94%, `unicode_repair` 95%,
+  `variant_dictionary` 92%, `__init__`/`__main__` 100%.
+- `python -m mypy nepglish_norm scripts` — strict clean, 32 source files.
 - `python -m ruff check .` — clean (E, F, W, I, B, UP; line length 100).
 - Clean git tree; v1/v2/v3 reports untouched, v4 report/fixtures/provenance
   committed.
@@ -368,4 +417,5 @@ Full list with examples: [LIMITATIONS.md](LIMITATIONS.md).
   `benchmarks/v3_report.json`, `benchmarks/v4_report.json`,
   `benchmarks/speech_v3.json`, `benchmarks/speech_v4.json`.
 - **Dev/test tooling pinned:** `pytest==9.0.3`, `pytest-benchmark==5.3.1`,
-  `pytest-cov==7.1.0`, `mypy==2.5.0`, `ruff==0.17.8`; NepaliKit omitted (D4).
+  `pytest-cov==7.1.0`, `mypy==2.5.0`, `ruff==0.17.8`, `httpx==0.28.1` (dev);
+  `fastapi==0.136.3`, `uvicorn==0.49.0` (`ui` extra); NepaliKit omitted (D4).

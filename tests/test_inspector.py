@@ -1,0 +1,382 @@
+"""Tests for nepglish_norm.inspector (UI playground introspection layer)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from nepglish_norm import (
+    inspector,
+    normalize,
+    normalize_for_speech,
+    post_asr_normalize,
+    pre_tts_normalize,
+)
+from nepglish_norm.inspector import (
+    ENGINE_LABELS,
+    PRESETS,
+    build_options,
+    inspect_text,
+    resolve_engine,
+)
+from nepglish_norm.variant_dictionary import DEFAULT_SEED_PATH, VariantDictionary
+
+ROOT = Path(__file__).resolve().parent.parent
+CORPUS_V3 = ROOT / "data" / "pvd_corpus_v3.json"
+MIXED = "bhai k bhane chai? mero account ko balance kati cha. pani ko bottle"
+LEGACY_SAMPLE = "bhai k bhane chai? thik thikai dai geet"
+
+
+def test_build_options_and_presets() -> None:
+    options = build_options()
+    assert options["package_version"] == "0.4.0"
+    assert [mode["id"] for mode in options["modes"]] == ["standard", "pre_tts", "post_asr"]
+    engines = options["engines"]
+    assert [engine["id"] for engine in engines] == [
+        "v4_default",
+        "v4_no_surface",
+        "seed_legacy",
+        "corpus_v3_legacy",
+    ]
+    assert [engine["surface_lexicon"] for engine in engines] == [True, False, False, False]
+    assert options["defaults"] == {
+        "mode": "standard",
+        "pvd_choice": "v4_default",
+        "confidence_threshold": 0.7,
+        "context_disambiguate": False,
+        "corpus_context": False,
+    }
+    assert options["threshold"] == {"min": 0.5, "max": 0.9, "step": 0.01, "default": 0.7}
+    presets = options["presets"]
+    assert presets == PRESETS
+    assert [preset["label"] for preset in presets] == [
+        "Mixed chat",
+        "English-heavy",
+        "Preeti",
+        "Broken Unicode / ZWJ",
+        "Speech 10:30 / ₹250 / emoji",
+    ]
+    assert presets[0]["text"] == MIXED
+    assert presets[4]["mode"] == "pre_tts"
+
+
+def test_default_inspection_matches_normalize_and_describes_tokens() -> None:
+    result = inspect_text(MIXED)
+    assert result["output"] == normalize(MIXED).text
+    assert result["core_output"] == result["output"]
+    assert result["input"] == MIXED
+    assert result["mode"] == "standard"
+    assert result["engine"]["choice"] == "v4_default"
+    assert result["engine"]["surface_lexicon"] is True
+    assert result["engine"]["pvd_file"] == "pvd_v4.json"
+    assert result["engine"]["confidence_threshold"] == 0.7
+    assert result["preeti"]["detected"] is False
+    assert result["preeti"]["input"] is None
+    assert result["preeti"]["converted"] is None
+    assert result["preprocessing"] == []
+    assert result["speech_transformed"] is False
+    assert result["notes"] == []
+    assert result["unresolved"] == ["pani"]
+    assert result["stats"]["tokens"] == len(result["tokens"])
+    counts = result["counts"]
+    assert counts == {
+        "resolved_surface": 9,
+        "resolved_pvd": 0,
+        "context": 0,
+        "english": 3,
+        "unresolved_below": 1,
+        "unresolved_miss": 0,
+        "preeti": 0,
+        "unicode_repair": 0,
+        "preserved": 2,
+    }
+    by_input = {token["input"]: token for token in result["tokens"]}
+    bhai = by_input["bhai"]
+    assert bhai["output"] == "भाइ"
+    assert bhai["rule"] == "surface_lexicon"
+    assert bhai["category"] == "resolved"
+    assert bhai["status"] == "Resolved (surface lexicon)"
+    assert bhai["changed"] is True
+    assert bhai["chosen"] == "भाइ"
+    assert bhai["confidence"] == 1.0
+    assert bhai["phonetic_code"] == "BHAI" or isinstance(bhai["phonetic_code"], str)
+    assert bhai["candidates"] == [{"word": "भाइ", "weight": 1.0}]
+    assert bhai["surface_hit"] is True
+    assert bhai["candidate_source"] == "surface_lexicon"
+    assert bhai["preeti"] is False
+    assert bhai["unicode_repaired"] is False
+    assert bhai["threshold"] == 0.7
+    assert "Exact spelling 'bhai' matched the surface lexicon" in bhai["reason"]
+
+    account = by_input["account"]
+    assert account["output"] == "account"
+    assert account["rule"] == "english_wordlist"
+    assert account["category"] == "english"
+    assert account["status"] == "Preserved English"
+    assert account["candidates"] == []
+    assert account["confidence"] == 0.0
+    assert account["chosen"] is None
+    assert account["surface_hit"] is False
+    assert account["candidate_source"] is None
+    assert "protected by the English guard" in account["reason"]
+
+    pani = by_input["pani"]
+    assert pani["output"] == "pani"
+    assert pani["rule"] == "below_threshold"
+    assert pani["category"] == "unresolved"
+    assert pani["status"] == "Unresolved (below threshold)"
+    assert pani["chosen"] is None
+    assert pani["confidence"] == pytest.approx(0.55)
+    assert len(pani["candidates"]) >= 2
+    assert {cand["word"] for cand in pani["candidates"]} >= {"पनि", "पानी"}
+    assert pani["candidate_source"] == "surface_lexicon"
+    assert "below threshold 0.70" in pani["reason"]
+
+    question = by_input["?"]
+    assert question["rule"] == "punct"
+    assert question["category"] == "preserved"
+    assert question["status"] == "Preserved (punctuation)"
+    assert question["phonetic_code"] is None
+    assert question["candidates"] == []
+    assert question["changed"] is False
+
+
+def test_v4_no_surface_and_legacy_engines_match_public_api() -> None:
+    v4_no_surface = inspect_text(LEGACY_SAMPLE, pvd_choice="v4_no_surface")
+    assert v4_no_surface["output"] == normalize(
+        LEGACY_SAMPLE, use_surface_lexicon=False
+    ).text
+    assert v4_no_surface["engine"]["surface_lexicon"] is False
+    rules = {token["rule"] for token in v4_no_surface["tokens"]}
+    assert "surface_lexicon" not in rules
+    assert "pvd" in rules
+    pvd_token = next(token for token in v4_no_surface["tokens"] if token["rule"] == "pvd")
+    assert pvd_token["surface_hit"] is False
+    assert pvd_token["candidate_source"] == "pvd"
+    assert "phonetic code" in pvd_token["reason"]
+
+    seed = inspect_text(LEGACY_SAMPLE, pvd_choice="seed_legacy")
+    seed_pvd = VariantDictionary.load(DEFAULT_SEED_PATH)
+    assert seed["output"] == normalize(
+        LEGACY_SAMPLE, pvd=seed_pvd, use_surface_lexicon=False
+    ).text
+    assert seed["engine"]["pvd_file"] == "seed_pvd.json"
+    assert seed["counts"]["unresolved_miss"] >= 1
+
+    corpus = inspect_text(LEGACY_SAMPLE, pvd_choice="corpus_v3_legacy")
+    corpus_pvd = VariantDictionary.load(CORPUS_V3)
+    assert corpus["output"] == normalize(
+        LEGACY_SAMPLE, pvd=corpus_pvd, use_surface_lexicon=False
+    ).text
+    assert corpus["engine"]["pvd_file"] == "pvd_corpus_v3.json"
+
+
+def test_resolve_engine_labels_and_errors(monkeypatch: pytest.MonkeyPatch) -> None:
+    for choice, label in ENGINE_LABELS.items():
+        selection = resolve_engine(choice)
+        assert selection.choice == choice
+        assert selection.label == label
+    with pytest.raises(ValueError, match="unsupported pvd_choice"):
+        resolve_engine("nope")
+    monkeypatch.setattr(inspector, "_CORPUS_V3_PATH", Path("definitely-missing-corpus-v3.json"))
+    with pytest.raises(FileNotFoundError, match="corpus v3 legacy PVD not found"):
+        resolve_engine("corpus_v3_legacy")
+
+
+def test_context_toggles_mark_context_resolved_tokens() -> None:
+    default = inspect_text("pani ko bottle")
+    assert default["output"] == "pani को bottle"
+    assert default["counts"]["context"] == 0
+
+    corpus = inspect_text("pani ko bottle", corpus_context=True)
+    assert corpus["output"] == "पानी को bottle"
+    assert corpus["counts"]["context"] == 1
+    token = corpus["tokens"][0]
+    assert token["rule"] == "corpus_context"
+    assert token["category"] == "context"
+    assert token["status"] == "Context-disambiguated (corpus)"
+    assert token["chosen"] == "पानी"
+    assert token["confidence"] == pytest.approx(0.45)
+    assert "corpus_context" in token["reason"]
+
+    curated = inspect_text("pani ko bottle", context_disambiguate=True)
+    assert curated["output"] == "पानी को bottle"
+    assert curated["tokens"][0]["rule"] == "context"
+    assert curated["tokens"][0]["status"] == "Context-disambiguated (curated)"
+    assert "curated context cues" in curated["tokens"][0]["reason"]
+
+    both = inspect_text("pani ko bottle", context_disambiguate=True, corpus_context=True)
+    assert both["output"] == "पानी को bottle"
+    assert both["tokens"][0]["rule"] == "corpus_context"
+
+
+def test_threshold_controls_resolution_and_numeric_suffix() -> None:
+    low = inspect_text("pani ko bottle", confidence_threshold=0.5)
+    assert low["output"] == "पनि को bottle"
+    pani = low["tokens"][0]
+    assert pani["rule"] == "surface_lexicon"
+    assert pani["confidence"] == pytest.approx(0.55)
+    assert low["engine"]["confidence_threshold"] == 0.5
+
+    high = inspect_text("pani ko bottle", confidence_threshold=0.9)
+    assert high["output"] == "pani को bottle"
+    assert high["tokens"][0]["rule"] == "below_threshold"
+
+    suffix = inspect_text("K 137K")
+    assert suffix["output"] == "K 137K"
+    upper_guard, digit, unit = suffix["tokens"]
+    assert upper_guard["rule"] == "english_wordlist"
+    assert digit["rule"] == "digit"
+    assert digit["status"] == "Preserved (digit)"
+    assert unit["input"] == "K"
+    assert unit["rule"] == "numeric_suffix"
+    assert unit["category"] == "english"
+    assert unit["status"] == "Preserved (numeric unit suffix)"
+    assert unit["candidates"] == []
+    assert unit["candidate_source"] is None
+    assert "single-letter unit suffix after the number '137'" in unit["reason"]
+    assert unit["output"] == "K"
+
+
+def test_non_latin_tokens_and_pvd_miss_reason() -> None:
+    mixed = inspect_text("मेरो 123 test@example.com ? 😊")
+    by_script = {token["script"]: token for token in mixed["tokens"]}
+    other_tokens = [token for token in mixed["tokens"] if token["script"] == "other"]
+    assert [token["input"] for token in other_tokens] == ["test@example.com", "😊"]
+    assert by_script["devanagari"]["rule"] == "devanagari"
+    assert by_script["devanagari"]["status"] == "Preserved (Devanagari)"
+    assert by_script["digit"]["rule"] == "digit"
+    assert other_tokens[0]["status"] == "Preserved (URL/email/symbol)"
+    assert by_script["punct"]["rule"] == "punct"
+    assert mixed["output"] == "मेरो 123 test@example.com ? 😊"
+    assert mixed["counts"]["preserved"] == 5
+
+    miss = inspect_text("xyzzyqq")
+    token = miss["tokens"][0]
+    assert token["rule"] == "pvd_miss"
+    assert token["category"] == "unresolved"
+    assert token["status"] == "Unresolved (PVD miss)"
+    assert token["output"] == "xyzzyqq"
+    assert token["candidates"] == []
+    assert token["confidence"] == 0.0
+    assert token["phonetic_code"]
+    assert "no PVD candidates" in token["reason"]
+    assert miss["output"] == "xyzzyqq"
+
+
+def test_preeti_preset_reports_preeti_tokens() -> None:
+    preset = next(item for item in PRESETS if item["id"] == "preeti")
+    assert isinstance(preset["text"], str)
+    result = inspect_text(preset["text"])
+    assert result["output"] == "मेरो खाताको ब्यालेन्स कति छ?"
+    assert result["preeti"] == {
+        "detected": True,
+        "input": "d]/f] vftfsf] Aofn]G; slt 5<",
+        "converted": "मेरो खाताको ब्यालेन्स कति छ?",
+    }
+    assert result["unicode_repaired"] is False
+    assert result["preprocessing"] == []
+    assert result["counts"]["preeti"] == 5
+    assert result["counts"]["preserved"] == 1
+    first = result["tokens"][0]
+    assert first["input"] == "मेरो"
+    assert first["rule"] == "preeti"
+    assert first["category"] == "preeti"
+    assert first["status"] == "Resolved (Preeti conversion)"
+    assert first["preeti"] is True
+    assert first["changed"] is False
+    assert first["candidates"] == []
+    assert "Preeti" in first["reason"]
+
+
+def test_broken_unicode_preset_reports_repair_events_and_tokens() -> None:
+    preset = next(item for item in PRESETS if item["id"] == "broken_unicode")
+    assert isinstance(preset["text"], str)
+    result = inspect_text(preset["text"])
+    assert result["output"] == "गर्यो काम"
+    assert result["unicode_repaired"] is True
+    rules = {event["rule"] for event in result["preprocessing"]}
+    assert rules == {"mojibake_fix", "zwj_remove"}
+    assert all(
+        {"rule", "original", "repaired", "offset"} <= set(event)
+        for event in result["preprocessing"]
+    )
+    assert result["preeti"]["detected"] is False
+    assert result["counts"]["unicode_repair"] == 2
+    assert [token["rule"] for token in result["tokens"]] == [
+        "unicode_repair",
+        "unicode_repair",
+    ]
+    assert all(token["unicode_repaired"] is True for token in result["tokens"])
+    assert all(token["category"] == "unicode_repair" for token in result["tokens"])
+    assert all("Unicode repair changed this token" in token["reason"] for token in result["tokens"])
+
+
+def test_speech_modes_match_speech_api_and_keep_core_output() -> None:
+    text = "aaja 10:30 baje meeting cha, mero balance ₹250 cha 😊"
+    pre = inspect_text(text, mode="pre_tts")
+    assert pre["output"] == pre_tts_normalize(text).text
+    assert pre["output"] == "आज १० बजे ३० मिनेट meeting छ, मेरो balance रुपैयाँ २५० छ"
+    assert pre["core_output"] == normalize(text).text
+    assert pre["speech_transformed"] is True
+    assert len(pre["notes"]) == 2
+    assert any("Final speech output differs" in note for note in pre["notes"])
+    assert pre["mode"] == "pre_tts"
+
+    post = inspect_text("mero naam , ram ho .", mode="post_asr")
+    assert post["output"] == post_asr_normalize("mero naam , ram ho .").text
+    assert post["output"] == "मेरो नाम, राम हो."
+    assert post["core_output"] == normalize("mero naam , ram ho .").text
+    assert post["speech_transformed"] is True
+
+    unchanged = inspect_text("mero naam", mode="pre_tts")
+    assert unchanged["output"] == pre_tts_normalize("mero naam").text
+    assert unchanged["speech_transformed"] is False
+    assert len(unchanged["notes"]) == 1
+
+    no_surface = inspect_text("thik thikai", mode="pre_tts", pvd_choice="v4_no_surface")
+    assert no_surface["output"] == pre_tts_normalize(
+        "thik thikai", use_surface_lexicon=False
+    ).text
+    assert no_surface["engine"]["surface_lexicon"] is False
+    assert post_asr_normalize(
+        "thik thikai", use_surface_lexicon=False
+    ).text == "thik thikai"
+    assert normalize_for_speech(
+        "thik thikai", mode="pre_tts", use_surface_lexicon=False
+    ).text == "thik thikai"
+
+
+def test_whitespace_empty_and_validation_errors() -> None:
+    empty = inspect_text("")
+    assert empty["output"] == ""
+    assert empty["tokens"] == []
+    assert empty["unresolved"] == []
+    assert all(value == 0 for value in empty["counts"].values())
+    assert empty["counts"]["preserved"] == 0
+
+    spaces = inspect_text("   \n\t ")
+    assert spaces["output"] == "   \n\t "
+    assert spaces["tokens"] == []
+
+    with pytest.raises(ValueError, match="unsupported mode"):
+        inspect_text("mero", mode="bogus")
+    with pytest.raises(ValueError, match="confidence_threshold"):
+        inspect_text("mero", confidence_threshold=0.0)
+    with pytest.raises(ValueError, match="confidence_threshold"):
+        inspect_text("mero", confidence_threshold=1.5)
+    with pytest.raises(ValueError, match="unsupported pvd_choice"):
+        inspect_text("mero", pvd_choice="bogus")
+
+
+def test_long_input_uses_chunked_inspection() -> None:
+    long_text = ("mero naam " * 5100).strip()
+    assert len(long_text) > 50_000
+    result = inspect_text(long_text)
+    assert result["output"] == normalize(long_text).text
+    assert len(result["tokens"]) == 10_200
+    assert result["stats"]["tokens"] == 10_200
+    assert result["counts"]["resolved_surface"] == 10_200
+    assert result["tokens"][0]["input"] == "mero"
+    assert result["tokens"][-1]["output"] == "नाम"
