@@ -20,3 +20,8 @@ data/derived/
 
 # Local model weights (large, CC-BY-NC derivative; rebuild with scripts/)
 models/
+.vercel
+.env*
+
+# Hosted deploy artifacts (generated)
+site/app/index.html

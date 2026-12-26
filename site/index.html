@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nepglish — The Nepali you type in a hurry, read back clean. | Hira Laxmi Enterprises</title>
+  <meta name="description" content="Nepglish turns mixed Nepali–English chat text — Romanized, Devanagari or legacy Preeti — into clean Nepali + English, then into plain English. Deterministic engine, token-level inspector, free to try.">
+  <meta name="theme-color" content="#f6f3ea">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="canonical" href="https://nepglish.hlenterprises.com.np/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Nepglish">
+  <meta property="og:title" content="Nepglish — The Nepali you type in a hurry, read back clean.">
+  <meta property="og:description" content="Romanized, Devanagari or Preeti in — clean Nepali + English and plain English out. A Nepali-English text editor by Hira Laxmi Enterprises.">
+  <meta property="og:url" content="https://nepglish.hlenterprises.com.np/">
+  <meta property="og:image" content="https://nepglish.hlenterprises.com.np/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Nepglish — The Nepali you type in a hurry, read back clean.">
+  <meta name="twitter:description" content="Mixed Nepali + English text in. Clean Nepali + English and plain English out.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Serif+Devanagari:wght@600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://hlenterprises.com.np/#organization",
+        "name": "Hira Laxmi Enterprises",
+        "url": "https://hlenterprises.com.np",
+        "email": "hello@hlenterprises.com.np",
+        "telephone": "+977 9765976319"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://nepglish.hlenterprises.com.np/#software",
+        "name": "Nepglish",
+        "alternateName": "Nepglish Editor",
+        "applicationCategory": "BusinessApplication",
+        "applicationSubCategory": "Nepali-English text normalization",
+        "operatingSystem": "Web",
+        "url": "https://nepglish.hlenterprises.com.np/",
+        "description": "A Nepali-English text editor that normalizes Romanized Nepali, Devanagari, and legacy Preeti text, repairs Unicode, recovers typos, and outputs clean Nepali + English plus pure English.",
+        "publisher": { "@id": "https://hlenterprises.com.np/#organization" }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="progress" aria-hidden="true"><span class="progress__bar" data-progress></span></div>
+
+  <header class="site-header" data-header>
+    <div class="wrap site-header__inner">
+      <a class="brand" href="#top" aria-label="Nepglish — back to top">
+        <span class="brand__mark" lang="ne" aria-hidden="true">ने</span>
+        <span class="brand__text"><strong>Nepglish</strong><em>by Hira Laxmi Enterprises</em></span>
+      </a>
+
+      <nav class="nav" id="primary-nav" data-nav aria-label="Primary">
+        <a href="#mess">The mess</a>
+        <a href="#how">How it works</a>
+        <a href="#inside">Inside the engine</a>
+        <a href="#faq">FAQ</a>
+        <a class="btn btn--primary btn--sm nav__cta" href="/app/">Open the editor <span aria-hidden="true">→</span></a>
+      </nav>
+
+      <div class="header__actions">
+        <a class="btn btn--primary btn--sm header__cta" href="/app/">Open the editor <span aria-hidden="true">→</span></a>
+        <button class="menu-btn" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open menu" data-menu-btn>
+          <span class="menu-btn__bars" aria-hidden="true"><i></i><i></i></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="wrap">
+        <div class="hero__grid">
+          <div class="hero__copy" data-reveal>
+            <p class="eyebrow"><span lang="ne" class="deva">नेपाली</span> + English · one editor</p>
+            <h1 id="hero-title">The Nepali you type in a hurry — <em>read back clean.</em></h1>
+            <p class="hero__lede">Chat Nepali and English mixed in one line — Romanized, Devanagari, or old Preeti. Nepglish fixes the spelling and script, then gives you two outputs: tidy Nepali + English, and plain English.</p>
+            <div class="hero__actions">
+              <a class="btn btn--primary btn--lg" href="/app/">Open the editor <span aria-hidden="true">→</span></a>
+              <a class="btn btn--ghost btn--lg" href="#how">See how it works <span aria-hidden="true">↓</span></a>
+            </div>
+            <p class="hero__note">Free to try · no sign-in · nothing to install</p>
+          </div>
+
+          <div class="hero__visual" data-reveal>
+            <div class="switchboard" id="switchboard" aria-live="polite">
+              <div class="sb-head">
+                <span class="sb-title"><span class="sb-dot" aria-hidden="true"></span> nepglish · switchboard</span>
+                <span class="sb-ver">v0.4.0</span>
+              </div>
+              <div class="sb-block sb-in">
+                <div class="sb-label"><span>Input</span><em>Romanized + English</em></div>
+                <p class="sb-text sb-text--in mono" id="demoIn">mero account ko balance kati cha? aaja 10:30 baje meeting cha</p>
+              </div>
+              <div class="sb-connector" aria-hidden="true"><span></span><i>↓</i><span></span></div>
+              <div class="sb-block sb-o1">
+                <div class="sb-label"><span>Output 1</span><em>Nepali + English</em><b>normalized</b></div>
+                <p class="sb-text sb-text--deva" id="demoO1" lang="ne">मेरो account को balance कति छ? आज 10:30 बजे meeting छ</p>
+              </div>
+              <div class="sb-connector" aria-hidden="true"><span></span><i>↓</i><span></span></div>
+              <div class="sb-block sb-o2">
+                <div class="sb-label"><span>Output 2</span><em>Pure English</em><b class="b-alt">translated</b></div>
+                <p class="sb-text sb-text--en" id="demoO2">What is my account balance? There is a meeting at 10:30 today.</p>
+              </div>
+              <div class="sb-tokens" id="demoTokens" aria-label="Token decisions">
+                <span class="tchip t-green">mero → मेरो</span>
+                <span class="tchip t-blue">balance · English</span>
+                <span class="tchip t-green">cha → छ</span>
+                <span class="tchip t-gray">10:30 · kept</span>
+                <span class="tchip t-blue">meeting · English</span>
+              </div>
+              <div class="sb-foot">
+                <span id="demoCaption">Example 1 of 3 · from the live tokens</span>
+                <span class="sb-dots" role="tablist" aria-label="Examples">
+                  <button class="sb-dotbtn is-on" type="button" data-demo="0" aria-label="Example 1"></button>
+                  <button class="sb-dotbtn" type="button" data-demo="1" aria-label="Example 2"></button>
+                  <button class="sb-dotbtn" type="button" data-demo="2" aria-label="Example 3"></button>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero__strip" data-reveal>
+          <span>Romanized Nepali</span>
+          <span>Devanagari repair</span>
+          <span>Preeti → Unicode</span>
+          <span>Token-level inspector</span>
+          <span>Deterministic · no API keys</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 01 THE MESS -->
+    <section class="section" id="mess" aria-labelledby="mess-title">
+      <div class="wrap">
+        <div class="section__head" data-reveal>
+          <p class="sec-label"><span>01</span> The mess</p>
+          <h2 id="mess-title">Three ways Nepali gets messy online.</h2>
+          <p class="sec-lede">No one types perfectly in a chat box. And half the Nepali on the web is not even in Devanagari. Nepglish was built around the three messes that actually show up.</p>
+        </div>
+
+        <div class="mess-grid" data-stagger>
+          <article class="mess-card" data-reveal>
+            <p class="mess-k"><span>01</span> Romanized &amp; rushed</p>
+            <h3>Typed the way it sounds.</h3>
+            <div class="bubble-row"><span class="msg msg--raw mono">mero account ko balance kati cha</span></div>
+            <div class="bubble-row"><span class="msg-arrow" aria-hidden="true">→</span><span class="msg msg--fixed" lang="ne">मेरो account को balance कति छ</span></div>
+            <p>Exact-spelling overrides and a calibrated phonetic dictionary decide when <code>cha</code> is <span lang="ne">छ</span>, when <code>bhai</code> is <span lang="ne">भाइ</span> — and when to leave a word alone.</p>
+          </article>
+          <article class="mess-card" data-reveal>
+            <p class="mess-k"><span>02</span> Legacy Preeti</p>
+            <h3>Fonts that hide the letters.</h3>
+            <div class="bubble-row"><span class="msg msg--raw mono">g]kfn</span></div>
+            <div class="bubble-row"><span class="msg-arrow" aria-hidden="true">→</span><span class="msg msg--fixed" lang="ne">नेपाल</span></div>
+            <div class="bubble-row"><span class="msg msg--raw mono">sf7df8f}F</span></div>
+            <div class="bubble-row"><span class="msg-arrow" aria-hidden="true">→</span><span class="msg msg--fixed" lang="ne">काठमाडौँ</span></div>
+            <p>Old documents and government forms written in Preeti are detected from 24 glyph signatures and converted back to real Unicode Devanagari.</p>
+          </article>
+          <article class="mess-card" data-reveal>
+            <p class="mess-k"><span>03</span> Phone-typed Devanagari</p>
+            <h3>Half Devanagari, half English.</h3>
+            <div class="bubble-row"><span class="msg msg--raw mono" lang="ne">मेरो phone 5000 हो , charge xaina .</span></div>
+            <div class="bubble-row"><span class="msg-arrow" aria-hidden="true">→</span><span class="msg msg--fixed" lang="ne">मेरो phone 5000 हो , charge छैन .</span></div>
+            <p>Mixed-script lines keep their English words exactly as typed — <code>phone</code>, <code>5000</code>, <code>10:30</code>, <code>₹250</code> — while the Nepali part is completed.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 HOW IT WORKS -->
+    <section class="section section--tint" id="how" aria-labelledby="how-title">
+      <div class="wrap">
+        <div class="section__head" data-reveal>
+          <p class="sec-label"><span>02</span> How it works</p>
+          <h2 id="how-title">Four quiet passes. <span class="deva" lang="ne">एकै पटकमा।</span></h2>
+          <p class="sec-lede">Every keystroke runs the same deterministic pipeline — no model guessing at spelling, no cloud API key, no invented words. And every decision is visible in the token inspector.</p>
+        </div>
+
+        <ol class="pipeline" data-stagger>
+          <li data-reveal>
+            <span class="pipeline__n">01</span>
+            <div>
+              <h3>Clean &amp; repair</h3>
+              <p>Broken Unicode (ZWJ, stray combining marks), legacy Preeti text, punctuation and spaced-out chat are normalized before anything else is decided.</p>
+              <span class="pipeline__tag">Unicode repair · Preeti → Unicode</span>
+            </div>
+          </li>
+          <li data-reveal>
+            <span class="pipeline__n">02</span>
+            <div>
+              <h3>Disambiguate the script</h3>
+              <p>Each token is checked against a 22,057-token exact-spelling surface lexicon, then a calibrated 6,642-code phonetic dictionary. Under the confidence threshold, the word stays as typed.</p>
+              <span class="pipeline__tag">Surface lexicon · PVD v4 · threshold 0.70</span>
+            </div>
+          </li>
+          <li data-reveal>
+            <span class="pipeline__n">03</span>
+            <div>
+              <h3>Recover typos</h3>
+              <p>A bounded edit-distance-1 pass fixes obvious slips in English and Romanized Nepali (<code>transcation → transaction</code>) and shows every autocorrection under Output 1. Toggle it off any time.</p>
+              <span class="pipeline__tag">ED-1 typo recovery · opt-out</span>
+            </div>
+          </li>
+          <li data-reveal>
+            <span class="pipeline__n">04</span>
+            <div>
+              <h3>Write two outputs</h3>
+              <p>Output 1 is the clean mixed Nepali + English text. Output 2 translates that to pure English — using the local fine-tuned NLLB model when available, and a deterministic gloss mapper as the honest fallback.</p>
+              <span class="pipeline__tag">Nepali + English · Pure English</span>
+            </div>
+          </li>
+        </ol>
+
+        <div class="inspector" data-reveal>
+          <div class="inspector__copy">
+            <p class="sec-label"><span>↳</span> Token inspector</p>
+            <h3>Never wonder <em>why</em> a word changed.</h3>
+            <p>Hover or click any token in the editor to see its phonetic code, ranked candidates with weights, the decision rule, and whether it came from the surface lexicon, context, typo recovery or Unicode repair. That is the whole product: a normalizer you can audit.</p>
+            <ul class="checklist">
+              <li>Three modes — Standard, <code>pre_tts</code> (speech output), <code>post_asr</code> (dictation)</li>
+              <li>Optional <code>corpus_context</code> scorer for ambiguous words like <span lang="ne">पानी</span></li>
+              <li>Microphone input: browser Web Speech, or local Whisper when installed</li>
+            </ul>
+          </div>
+          <div class="inspector__mock" aria-hidden="true">
+            <div class="tokrow">
+              <span class="tk tk-ok">mero → मेरो</span>
+              <span class="tk tk-en">balance</span>
+              <span class="tk tk-ok">cha → छ</span>
+              <span class="tk tk-gray">10:30</span>
+              <span class="tk tk-en">meeting</span>
+            </div>
+            <div class="detailmock">
+              <div class="detailmock__head"><span class="badge badge-ok">Resolved</span><b lang="ne">mero → मेरो</b><span class="mono">token #1 · surface_lexicon</span></div>
+              <p>Exact spelling <code>mero</code> matched the surface lexicon; top candidate <span lang="ne">मेरो</span> has weight 1.000 ≥ threshold 0.70.</p>
+              <div class="kv-grid">
+                <div><span>Phonetic code</span><b class="mono">MRO</b></div>
+                <div><span>Confidence</span><b class="mono">1.000</b></div>
+                <div><span>Decision rule</span><b>surface_lexicon</b></div>
+                <div><span>Script</span><b>latin → devanagari</b></div>
+              </div>
+              <div class="candmock"><span class="candmock__w" lang="ne">मेरो</span><span class="candmock__bar"><i style="width:100%"></i></span><span class="mono">1.000</span><em>chosen</em></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 INSIDE -->
+    <section class="section section--ink" id="inside" aria-labelledby="inside-title">
+      <div class="wrap">
+        <div class="section__head" data-reveal>
+          <p class="sec-label sec-label--light"><span>03</span> Inside the engine</p>
+          <h2 id="inside-title">Small rules. <em class="em-warm">Measured results.</em></h2>
+          <p class="sec-lede">Version 0.4.0 of the engine is rule-based all the way down, built and benchmarked on real Nepali-English text. These are the numbers on the box.</p>
+        </div>
+
+        <div class="stats" data-stagger>
+          <div class="stat" data-reveal><strong>22,057</strong><span>exact-spelling surface tokens</span></div>
+          <div class="stat" data-reveal><strong>6,642</strong><span>phonetic codes in the calibrated PVD</span></div>
+          <div class="stat" data-reveal><strong>2,524</strong><span>English &amp; brand tokens guarded</span></div>
+          <div class="stat" data-reveal><strong>53</strong><span>real labeled rows in the review set</span></div>
+          <div class="stat" data-reveal><strong>0.88</strong><span>token accuracy on the 53-row held-out set</span></div>
+          <div class="stat" data-reveal><strong>0.0</strong><span>false negatives on the same set</span></div>
+        </div>
+
+        <div class="inside-grid" data-stagger>
+          <article data-reveal>
+            <h3>Runs on your machine</h3>
+            <p>The Python package is offline by design: no runtime LLM, no network call, no database. <code>pip install -e .</code> and it is a library, a CLI, and a local editor.</p>
+          </article>
+          <article data-reveal>
+            <h3>Honest about uncertainty</h3>
+            <p>Below the confidence threshold, a token is left exactly as typed. Unresolved words are reported, never invented — and a low-confidence candidate can never silently win.</p>
+          </article>
+          <article data-reveal>
+            <h3>Speech-ready modes</h3>
+            <p><code>pre_tts</code> cleans text before a Nepali voice reads it; <code>post_asr</code> cleans up dictated text. Times, prices and emoji are preserved.</p>
+          </article>
+          <article data-reveal>
+            <h3>Two paths to English</h3>
+            <p>Output 2 prefers the local fine-tuned NLLB model (pruned Nepali + English vocabulary), and falls back to a deterministic gloss mapper with a clear badge when the model is unavailable.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 WHO -->
+    <section class="section" id="who" aria-labelledby="who-title">
+      <div class="wrap">
+        <div class="section__head" data-reveal>
+          <p class="sec-label"><span>04</span> Who it's for</p>
+          <h2 id="who-title">Built for anyone <em>working in two scripts.</em></h2>
+        </div>
+        <div class="who-grid" data-stagger>
+          <article data-reveal><span class="who__n">Shops</span><h3>Bills, chats, customer notes</h3><p>Turn hurried Romanized messages and supplier notes into clean Nepali you can paste into a ledger or a message.</p></article>
+          <article data-reveal><span class="who__n">Support</span><h3>Mixed-language tickets</h3><p>Read common Nepali-English replies as plain English — and keep the clean Nepali side for the customer.</p></article>
+          <article data-reveal><span class="who__n">Writers</span><h3>Drafts that started in chat</h3><p>Clean up dictated or typed drafts, keep names and numbers exact, and publish in Devanagari or English.</p></article>
+          <article data-reveal><span class="who__n">Developers</span><h3>A library and a CLI</h3><p><code>python -m nepglish_norm normalize "mero phone 5000 ho"</code> — a deterministic pre-processing layer for your own Nepali app.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 FAQ -->
+    <section class="section section--tint" id="faq" aria-labelledby="faq-title">
+      <div class="wrap faq">
+        <div class="faq__aside" data-reveal>
+          <p class="sec-label"><span>05</span> Questions</p>
+          <h2 id="faq-title">Short answers, <em>straight up.</em></h2>
+          <p class="sec-lede">Something else? Email us — a small team in Nepal answers its own mail.</p>
+          <div class="faq__contact">
+            <a href="mailto:hello@hlenterprises.com.np">hello@hlenterprises.com.np</a>
+            <a href="tel:+9779765976319">+977 9765976319</a>
+          </div>
+        </div>
+        <div class="faq__list" data-reveal data-faq>
+          <details class="faq-item" name="faq" open>
+            <summary><h3 class="faq-q">What exactly does Nepglish do?</h3><span class="faq-item__ico" aria-hidden="true"></span></summary>
+            <div class="faq-item__a"><p>It takes a line of mixed Nepali–English text — Romanized Nepali, Devanagari, Preeti, or all three — and produces two clean outputs: normalized Nepali + English, and a pure English translation. It also shows what happened to every token.</p></div>
+          </details>
+          <details class="faq-item" name="faq">
+            <summary><h3 class="faq-q">Is it free to use?</h3><span class="faq-item__ico" aria-hidden="true"></span></summary>
+            <div class="faq-item__a"><p>Yes. The editor on this site is free to try with no sign-in. The underlying <code>nepglish_norm</code> package is open source (MIT) and can run entirely on your own machine.</p></div>
+          </details>
+          <details class="faq-item" name="faq">
+            <summary><h3 class="faq-q">Does my text leave my machine?</h3><span class="faq-item__ico" aria-hidden="true"></span></summary>
+            <div class="faq-item__a"><p>In this hosted editor, the text you paste is sent to our server to run the same deterministic engine, then returned — nothing is stored. If you install the package locally, nothing leaves your machine at all: there are no API keys and no network calls in the pipeline.</p></div>
+          </details>
+          <details class="faq-item" name="faq">
+            <summary><h3 class="faq-q">How good is the English translation?</h3><span class="faq-item__ico" aria-hidden="true"></span></summary>
+            <div class="faq-item__a"><p>When the local fine-tuned NLLB model is running, Output 2 is a natural translation of the cleaned Nepali text. When it is not available, Output 2 falls back to a deterministic gloss mapper and the editor shows a clear “deterministic gloss mode” badge. Numbers, names, and English words already in the text are always kept.</p></div>
+          </details>
+          <details class="faq-item" name="faq">
+            <summary><h3 class="faq-q">Who makes Nepglish?</h3><span class="faq-item__ico" aria-hidden="true"></span></summary>
+            <div class="faq-item__a"><p><a href="https://hlenterprises.com.np" target="_blank" rel="noopener">Hira Laxmi Enterprises</a>, an independent software company in Nepal. It is one of our own products, alongside Khata Sathi, LeaseLens, and Baki.</p></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta" id="cta" aria-labelledby="cta-title">
+      <div class="wrap">
+        <div class="cta__box" data-reveal>
+          <p class="sec-label sec-label--light"><span>→</span> Ready when you are</p>
+          <h2 id="cta-title">Paste a messy line. <em class="em-warm">See it come out clean.</em></h2>
+          <p class="cta__lede">Open the Nepglish editor — free, no sign-in, with the full token inspector and Real53 review tools built in.</p>
+          <div class="cta__actions">
+            <a class="btn btn--light btn--lg" href="/app/">Open the editor <span aria-hidden="true">→</span></a>
+            <a class="btn btn--outline-light btn--lg" href="mailto:hello@hlenterprises.com.np">Talk to us <span aria-hidden="true">↗</span></a>
+          </div>
+          <p class="cta__fine">Deterministic engine · Nepali + English · Preeti-ready</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer__grid">
+      <div class="footer__brand">
+        <a class="brand" href="#top" aria-label="Nepglish — back to top">
+          <span class="brand__mark" lang="ne" aria-hidden="true">ने</span>
+          <span class="brand__text"><strong>Nepglish</strong></span>
+        </a>
+        <p>The Nepali you type in a hurry, read back clean. A product of Hira Laxmi Enterprises, Nepal.</p>
+        <span class="footer__deva" lang="ne">नेपाली + English · एकै ठाउँमा</span>
+      </div>
+      <nav class="footer__col" aria-labelledby="foot-product">
+        <h3 class="footer__h" id="foot-product">Product</h3>
+        <a href="/app/">Open the editor</a>
+        <a href="#mess">The mess</a>
+        <a href="#how">How it works</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <nav class="footer__col" aria-labelledby="foot-company">
+        <h3 class="footer__h" id="foot-company">Hira Laxmi</h3>
+        <a href="https://hlenterprises.com.np" target="_blank" rel="noopener">Hira Laxmi Enterprises ↗</a>
+        <a href="https://kathasathi.hlenterprises.com.np" target="_blank" rel="noopener">Khata Sathi ↗</a>
+        <a href="https://leaselens.hlenterprises.com.np" target="_blank" rel="noopener">LeaseLens ↗</a>
+        <a href="https://baki.hlenterprises.com.np/" target="_blank" rel="noopener">Baki ↗</a>
+      </nav>
+      <div class="footer__col">
+        <h3 class="footer__h">Contact</h3>
+        <a href="mailto:hello@hlenterprises.com.np">hello@hlenterprises.com.np</a>
+        <a href="tel:+9779765976319">+977 9765976319</a>
+        <span>Nepal</span>
+      </div>
+    </div>
+    <div class="wrap footer__bottom">
+      <p>© <span data-year>2026</span> Hira Laxmi Enterprises · Nepglish is a product of Hira Laxmi Enterprises.</p>
+      <a class="footer__top" href="#top">Back to top <span aria-hidden="true">↑</span></a>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,40 @@
+# Nepglish Editor on Oracle Cloud Always Free (A1) — full local model stack.
+#
+#   cp .env.example .env   # optional: SITE_DOMAIN=editor.example.com
+#   docker compose up -d --build
+#
+# Models are mounted read-only at /app/models. Put the fine-tuned NLLB folder in
+# ./models/nllb-ne-en-ft (see repo README / D40) to enable natural Output-2
+# translation; without it the editor falls back to deterministic gloss mode.
+services:
+  api:
+    build:
+      context: ../..
+      dockerfile: deploy/oracle/Dockerfile
+    restart: unless-stopped
+    environment:
+      NEPGLISH_NLLB_MODEL_DIR: /app/models/nllb-ne-en-ft
+      NEPGLISH_WHISPER_MODEL: ${NEPGLISH_WHISPER_MODEL:-small}
+    volumes:
+      - ./models:/app/models:ro
+    expose:
+      - "8000"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

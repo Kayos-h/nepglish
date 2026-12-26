@@ -1,0 +1,12 @@
+# Large local assets that must not be uploaded to Vercel (root-anchored)
+/models/
+/data/
+/benchmarks/
+/.benchmarks/
+/.pytest_cache/
+/.mypy_cache/
+/.ruff_cache/
+/.coverage
+*.zip
+.env*
+/.vercel

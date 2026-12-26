@@ -1,0 +1,11 @@
+# Caddy reverse proxy for the Nepglish Editor.
+# Point a DNS A record at the VM and set SITE_DOMAIN; Caddy gets Let's Encrypt automatically.
+{$SITE_DOMAIN:localhost} {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	reverse_proxy api:8000
+}

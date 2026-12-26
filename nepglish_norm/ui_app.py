@@ -16,6 +16,7 @@ Endpoints:
 
 from __future__ import annotations
 
+import json
 import logging
 from importlib import resources
 from pathlib import Path
@@ -74,6 +75,15 @@ def _load_ui_html() -> str:
     return resource.read_text(encoding="utf-8")
 
 
+class _SafeJSONResponse(JSONResponse):
+    """ASCII-escaped JSON so non-UTF-8 serverless runtimes cannot mangle Devanagari."""
+
+    def render(self, content: Any) -> bytes:
+        return json.dumps(
+            content, ensure_ascii=True, allow_nan=False, separators=(",", ":")
+        ).encode("utf-8")
+
+
 def create_app(*, real53_path: Path | None = None) -> FastAPI:
     """Build the FastAPI app; ``real53_path`` allows tests to use a temp fixture."""
     fixture_path = real53_path if real53_path is not None else DEFAULT_REAL53_PATH
@@ -81,6 +91,7 @@ def create_app(*, real53_path: Path | None = None) -> FastAPI:
         title="nepglish_norm Playground",
         version=nepglish_norm.__version__,
         description="Local interactive playground and token inspector for nepglish_norm.",
+        default_response_class=_SafeJSONResponse,
     )
 
     @app.get("/", response_class=HTMLResponse)
@@ -227,6 +238,14 @@ def create_app(*, real53_path: Path | None = None) -> FastAPI:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except FileNotFoundError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except OSError as exc:
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "Saving labels is disabled on the hosted editor (read-only file "
+                    "system). Run the local editor to save Real53 labels."
+                ),
+            ) from exc
 
     return app
 
