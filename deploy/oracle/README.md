@@ -6,6 +6,28 @@ compose stack runs the **full** backend: Output 1 + token inspector, Output 2
 with the local fine-tuned NLLB model, local Whisper mic input if installed, and
 the Real53 reviewer with disk persistence.
 
+## 0. If Oracle says "Out of host capacity" (A1)
+
+Ampere A1 capacity comes and goes. Run the retry helper in **Oracle Cloud Shell**
+(console → top-right `>_` icon, already authenticated — nothing to install):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Kayos-h/nepglish/main/deploy/oracle/oci-retry-cloudshell.sh | bash
+```
+
+It auto-discovers your compartment, public subnet, newest Ubuntu 24.04 A1 image and
+availability domains, then tries to launch `hle-models` (4 OCPU / 24 GB, public IP,
+SSH key = `ssh-key-2026-12-26.key`) every 60 seconds, rotating across ADs, for up to
+72 hours (`MAX_HOURS=12` to shorten). When it succeeds it prints the instance id and
+`PUBLIC IP: ...`. Keep the Cloud Shell tab open while it runs; if the session ends,
+open a new Cloud Shell tab and run the same command again.
+
+Local alternative (Git Bash + `pip install oci-cli` + `oci setup config`):
+`bash deploy/oracle/oci-retry-cloudshell.sh`
+
+If the script reports **no public subnet**, create one first: Console → Networking →
+VCN → **Create VCN** with default settings, then re-run.
+
 ## 1. What you need on the VM
 
 - Oracle Cloud Always Free **VM.Standard.A1.Flex** (4 OCPU / 24 GB, Ubuntu 24.04 ARM64) — or any x86/ARM Docker host.
