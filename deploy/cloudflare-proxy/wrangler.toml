@@ -1,0 +1,9 @@
+name = "hle-subdomains"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+routes = [
+  { pattern = "nepglsh.hlenterprises.com.np", custom_domain = true },
+  { pattern = "more.hlenterprises.com.np", custom_domain = true },
+]
